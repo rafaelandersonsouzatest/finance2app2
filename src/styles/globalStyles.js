@@ -146,21 +146,11 @@ export const globalStyles = StyleSheet.create({
     letterSpacing: -0.1,
   },
 
-  // Ações
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
 statusButton: {
   flexDirection: 'row',
   alignItems: 'center',
   padding: 6,
   borderRadius: 4,
-},
-statusButtonText: {
-  marginLeft: 6,
-  fontSize: 12,
-  fontWeight: '600',
 },
 
   // Estado vazio
@@ -209,17 +199,11 @@ statusButtonText: {
   centerContent: { justifyContent: 'center', alignItems: 'center' },
   flex1: { flex: 1 },
 
-  gap8: { gap: 8 },
   gap12: { gap: 12 },
   gap16: { gap: 16 },
   mb4:  { marginBottom: -10 },
-  mb8:  { marginBottom: 8 },
   mb12: { marginBottom: 12 },
   mb16: { marginBottom: 16 },
-  mb20: { marginBottom: 20 },
-  pl16: { paddingLeft: 16 },
-  ml8: { marginLeft: 8 },
-  ml12: { marginLeft: 12 },
   mt2: { marginTop: 2 },
   mt16: { marginTop: 16 },
 
@@ -244,21 +228,7 @@ statusButtonText: {
   valorEentrada: {
     color: colors.balance,
   },
-  valueGasto: {
-    color: colors.expense,
-  },
-  italic: {
-    fontStyle: 'italic',
-  },
 
-  // Indicadores e ícones
-  colorIndicator: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 8,
-    elevation: 0,
-  },
   iconContainer: {
     width: 32,
     height: 32,
@@ -271,59 +241,10 @@ statusButtonText: {
     shadowOpacity: 0.05,
     shadowRadius: 1,
   },
-  iconContainerColored: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    opacity: 0.12,
-    elevation: 0,
-  },
   iconText: {
     fontSize: 18,
   },
 
-  // // Estilos especiais para seções elegantes
-  // sectionHeaderModern: {
-  //   flexDirection: 'row',
-  //   alignItems: 'center',
-  //   marginBottom: 12,
-  //   paddingBottom: 8,
-  //   borderBottomWidth: 0.5,
-  //   borderBottomColor: colors.borderLight,
-  // },
-  // sectionTitleModern: {
-  //   fontSize: 18,
-  //   fontWeight: '600',
-  //   color: colors.textPrimary,
-  //   letterSpacing: 0.2,
-  //   flex: 1,
-  // },
-  // sectionIconModern: {
-  //   width: 24,
-  //   height: 24,
-  //   borderRadius: 12,
-  //   backgroundColor: colors.primary + '15',
-  //   justifyContent: 'center',
-  //   alignItems: 'center',
-  //   marginRight: 10,
-  // },
-  
-  // Cards com gradientes sutis
-  cardGradient: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    elevation: 3,
-    shadowColor: colors.shadowColor,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-  },
   
   // Estilos para valores destacados
   // valueHighlight: {
@@ -524,28 +445,6 @@ donutWrapper: {
     marginTop: 2,
   },
 
-  botaoGerarFixas:{position: 'absolute',
-    bottom: 65,
-    left: 20,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 3,
-    paddingVertical: 5,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: colors.shadowColor,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 30,
-    zIndex: 100,
-  },
-  textoBotao: {
-    color: colors.background,
-    marginLeft: 8,
-    fontSize: 14,
-    fontWeight: '600',
-  },
 
   // =================================================
   // 🔹 ESTILOS PARA MODAIS (ADICIONADOS/CENTRALIZADOS)
@@ -721,60 +620,6 @@ iconButton: {
 iconButtonWarning: {
   backgroundColor: colors.pending + '20',
 },
-// --- Cartões de lista menores (CartaoCard, etc)
-smallCard: {
-  padding: 16,
-  marginBottom: 12,
-  borderRadius: 12,
-  backgroundColor: colors.cardBackground,
-  borderLeftWidth: 4,
-  shadowColor: colors.shadowColor,
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.1,
-  shadowRadius: 3.84,
-  elevation: 3,
-},
-cardHeader: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  marginBottom: 12,
-},
-cardTitleSmall: {
-  fontSize: 14,
-  fontWeight: '600',
-  marginLeft: 6,
-},
-// descricao: {
-//   color: colors.textPrimary,
-//   fontSize: 16,
-//   fontWeight: '500',
-//   marginBottom: 12,
-//   lineHeight: 22,
-// },
-pessoaNome: {
-  color: colors.textSecondary,
-  fontSize: 14,
-  marginLeft: 6,
-},
-valorTotal: {
-  color: colors.textPrimary,
-  fontSize: 16,
-  fontWeight: 'bold',
-},
-valorLabel: {
-  color: colors.textSecondary,
-  fontSize: 12,
-},
-footerContainer: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  borderTopWidth: 1,
-  borderTopColor: colors.borderLight,
-  paddingTop: 12,
-  marginTop: 4,
-},
 
 // =================================================
 // 🔹 ESTILOS PARA O MENU FAB (Floating Action Button)
@@ -894,36 +739,7 @@ fabItemsWrapper: {
     marginTop: -24,
     paddingTop: 16,
   },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: 16,
-  },
 
-    // =================================================
-  // 🔹 ESTILOS PARA ABAS DAS CONFIGURAÇÕES DE MODELOS
-  // =================================================
-
-tabHeader: {
-  flexDirection: "row",
-  marginBottom: 12,
-},
-tabButton: {
-  flex: 1,
-  paddingVertical: 10,
-  alignItems: "center",
-  borderBottomWidth: 2,
-  borderBottomColor: "transparent",
-},
-tabButtonActive: {
-  borderBottomColor: colors.primary,
-},
-tabButtonText: {
-  fontSize: 16,
-  fontWeight: "600",
-  color: colors.textSecondary,
-},
 inputError: {
     borderColor: colors.error, // Borda vermelha para indicar erro
   },
@@ -1023,11 +839,6 @@ saveButtonText: {
 dataContainer: {
   marginVertical: 6,
 },
-dataLabel: {
-  fontSize: 14,
-  color: colors.textSecondary,
-  marginBottom: 6,
-},
 dataButton: {
   flexDirection: 'row',
   alignItems: 'center',
@@ -1060,27 +871,7 @@ dataModalBox: {
   elevation: 10,
 },
 
-// Botões do modal
-dataModalCloseButton: {
-  alignSelf: 'flex-end',
-  marginTop: 10,
-  paddingVertical: 6,
-  paddingHorizontal: 12,
-  borderRadius: 8,
-  backgroundColor: colors.primary,
-},
-dataModalCloseText: {
-  color: colors.textOnColor,
-  fontWeight: '600',
-},
 
-// 🔹 Scroll Picker (dia/mês/ano)
-datePickerRow: {
-  flexDirection: 'row',
-  justifyContent: 'space-evenly',
-  alignItems: 'center',
-  marginVertical: 12,
-},
 scrollPicker: {
   width: '30%',
   height: 220, // 🔹 fixo, não maxHeight
@@ -1148,18 +939,11 @@ modernTabButton: {
   borderWidth: 1,
   borderColor: 'transparent',
 },
-modernTabButtonActive: {
-  backgroundColor: colors.primary + '10',
-  borderColor: colors.primary,
-},
 modernTabText: {
   fontSize: 14,
   fontWeight: '600',
   color: colors.textSecondary,
   letterSpacing: 0.5,
-},
-modernTabTextActive: {
-  color: colors.textPrimary,
 },
 
 // add / update in styles/globalStyles.js (pode colar no final do arquivo)

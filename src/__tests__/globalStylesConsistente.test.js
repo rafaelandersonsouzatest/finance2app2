@@ -26,43 +26,10 @@ const FANTASMAS_CONHECIDOS = [
 ];
 
 // Definidos e sem uso — removidos na faxina (lote A). A lista só encolhe.
-const SEM_USO_PENDENTES = [
-  'actionButtons',
-  'statusButtonText',
-  'gap8',
-  'mb8',
-  'mb20',
-  'pl16',
-  'ml8',
-  'ml12',
-  'valueGasto',
-  'italic',
-  'colorIndicator',
-  'iconContainerColored',
-  'cardGradient',
-  'botaoGerarFixas',
-  'textoBotao',
-  'smallCard',
-  'cardHeader',
-  'cardTitleSmall',
-  'pessoaNome',
-  'valorTotal',
-  'valorLabel',
-  'footerContainer',
-  'formTitle',
-  'tabHeader',
-  'tabButton',
-  'tabButtonActive',
-  'tabButtonText',
-  'dataLabel',
-  'dataModalCloseButton',
-  'dataModalCloseText',
-  'modernTabButtonActive',
-  'modernTabTextActive',
-];
+const SEM_USO_PENDENTES = [];
 
 // Definidos duas vezes — corrigidos na faxina (lote A). A lista só encolhe.
-const DUPLICADOS_PENDENTES = ['datePickerRow'];
+const DUPLICADOS_PENDENTES = [];
 
 function definicoes() {
   const ast = parse(fs.readFileSync(ARQUIVO, 'utf8'), { sourceType: 'module', plugins: ['jsx'] });
