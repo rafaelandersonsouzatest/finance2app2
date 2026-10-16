@@ -205,8 +205,19 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   (`src/__tests__/coresCentralizadas.test.js`): falha com cor escrita à mão fora de `colors.js`
   ou com `colors.` usado sem import. Exceções permanentes: `utils/avatar.js`,
   `utils/categoriasPadrao.js` (dado). Código comentado ficou de fora (limpeza separada).
-- **Fase 2 (pendente)**: estilos repetidos escritos direto nos componentes (`style={{...}}`, ~510)
-  que valeria mover para `globalStyles` — trabalho de julgamento, arquivo a arquivo.
+- **Fase 2 — lote A ✅ (2026-10-16, faxina do `globalStyles`, sem mudança visual)**: 32 estilos sem uso e 1
+  definição duplicada (`datePickerRow`) removidos; `modalMetaText` unificado em `textSecondary`; arquivo
+  reorganizado em 15 seções com índice e indentação uniforme (1355 → 1082 linhas). Prova: foto dos
+  valores finais antes/depois — 0 diferenças nos 160 estilos em uso, simulando Android e iOS. Guardião
+  novo `src/__tests__/globalStylesConsistente.test.js` (nada duplicado, nada sem uso, nenhum nome usado
+  inexistente).
+- **Fase 2 — lote B (pendente)**: (1) 8 estilos **fantasma** — usados mas inexistentes, o elemento fica
+  sem estilo: `inputGroup` (formulários), `progressBarBackground`/`progressBarFill`/`cardAmount` (detalhes
+  do investimento — a barra de progresso da meta provavelmente não aparece), `sectionTitle` (Configurar
+  Modelos), `inputContainer` (antecipação), `mb30` (Resumo), `sectionTitleModern` (Saídas); criar muda a
+  aparência, decidir um a um. (2) estilos inline repetidos com significado (modal colado embaixo em 13
+  arquivos, texto de botão = `saveButtonText` em 6, texto auxiliar em 6, card de item em 5, erro em 5,
+  botão pequeno em 4).
 - **Tema de verdade (claro/escuro/automático)**: provedor de tema + estilos recalculados ao trocar;
   mexe em ~86 arquivos que usam `colors` e nos 73 que usam `globalStyles`. Alta dificuldade —
   depois da publicação, quando o tema virar prioridade.
