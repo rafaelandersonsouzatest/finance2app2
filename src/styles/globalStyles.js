@@ -497,10 +497,6 @@ donutWrapper: {
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  modalMetaText: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
   modalBotaoAdd: {
     backgroundColor: colors.primary,
     borderRadius: 10,

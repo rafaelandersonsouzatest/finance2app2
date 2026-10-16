@@ -209,13 +209,13 @@ export default function DetalhesInvestimentoModal({
                 <>
                   <ProgressBar progress={progresso} color={colors.primary} />
                   <View style={globalStyles.modalProgressLabels}>
-                    <Text style={globalStyles.modalMetaText}>
+                    <Text style={globalStyles.textSecondary}>
                       Meta: R${' '}
                       {metaSegura.toLocaleString('pt-BR', {
                         minimumFractionDigits: 2,
                       })}
                     </Text>
-                    <Text style={globalStyles.modalMetaText}>
+                    <Text style={globalStyles.textSecondary}>
                       {progresso.toFixed(1)}%
                     </Text>
                   </View>
