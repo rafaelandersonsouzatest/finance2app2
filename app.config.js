@@ -54,7 +54,9 @@ export default ({ config }) => {
       projectId: "ef2738e8-9756-4e34-9fd8-87e63b7cf9cd", // ID do projeto Marina no Expo
       updatesUrl: "https://u.expo.dev/ef2738e8-9756-4e34-9fd8-87e63b7cf9cd",
       icon: "./assets/icon.png",
-      owner: "rafael.anderson.souza",
+      // 🔹 O projeto Expo do marina pertence à organização "finance-app" (não à
+      // conta pessoal) — com o owner errado, a EAS recusava publicar.
+      owner: "finance-app",
       googleWebClientId: "", // TODO: preencher após configurar no Firebase Console do projeto "financeapp-teste-marina"
     },
     christian: {
