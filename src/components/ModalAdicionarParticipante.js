@@ -126,7 +126,7 @@ export default function ModalAdicionarParticipante({
               {adicionando ? (
                 <ActivityIndicator color={colors.textOnColor} />
               ) : (
-                <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>Adicionar</Text>
+                <Text style={globalStyles.saveButtonText}>Adicionar</Text>
               )}
             </TouchableOpacity>
           </AreaFormulario>

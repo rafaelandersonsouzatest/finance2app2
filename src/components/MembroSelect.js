@@ -239,7 +239,7 @@ export const MembroSelect = ({
                   }}
                   style={{ alignItems: "center", paddingVertical: 14 }}
                 >
-                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  <Text style={globalStyles.textSecondary}>
                     Gerenciar membros
                   </Text>
                 </TouchableOpacity>

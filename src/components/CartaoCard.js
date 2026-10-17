@@ -20,7 +20,7 @@ import CartaoVisual from './CartaoVisual';
 function Indicador({ label, valor, cor }) {
   return (
     <View style={{ width: '50%', paddingVertical: 8, paddingRight: 8 }}>
-      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{label}</Text>
+      <Text style={globalStyles.textSecondary}>{label}</Text>
       <Text style={{ color: cor || colors.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 2 }}>
         {valor}
       </Text>

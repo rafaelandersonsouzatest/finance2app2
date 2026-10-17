@@ -587,7 +587,7 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
                         <Text style={{ color: colors.textPrimary }}>
                           Entradas avulsas do mês
                         </Text>
-                        <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                        <Text style={globalStyles.textSecondary}>
                           Tudo que você lançar à mão, fora dos modelos
                         </Text>
                       </View>

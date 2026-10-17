@@ -191,7 +191,7 @@ export default function ModalCompartilharDespesa({
               {compartilhando ? (
                 <ActivityIndicator color={colors.textOnColor} />
               ) : (
-                <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>Compartilhar</Text>
+                <Text style={globalStyles.saveButtonText}>Compartilhar</Text>
               )}
             </TouchableOpacity>
           </AreaFormulario>

@@ -236,7 +236,7 @@ function AbaConexoes({
           color={colors.textOnColor}
           style={{ marginRight: 8 }}
         />
-        <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>
+        <Text style={globalStyles.saveButtonText}>
           Compartilhar código
         </Text>
       </TouchableOpacity>
@@ -378,7 +378,7 @@ function AbaSolicitacoes({
         {enviando ? (
           <ActivityIndicator color={colors.textOnColor} />
         ) : (
-          <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>Solicitar conexão</Text>
+          <Text style={globalStyles.saveButtonText}>Solicitar conexão</Text>
         )}
       </TouchableOpacity>
 

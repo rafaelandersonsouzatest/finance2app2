@@ -77,7 +77,7 @@ export default function OpcaoPersonalizarParcelas({
             marginLeft: 28,
           }}
         >
-          <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+          <Text style={globalStyles.textSecondary}>
             Total personalizado: R${' '}
             {somarParcelas(parcelasPersonalizadas).toLocaleString('pt-BR', {
               minimumFractionDigits: 2,

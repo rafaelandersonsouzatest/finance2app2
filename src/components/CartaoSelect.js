@@ -175,7 +175,7 @@ export const CartaoSelect = ({
                   }}
                   style={{ alignItems: 'center', paddingVertical: 14 }}
                 >
-                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Gerenciar cartões</Text>
+                  <Text style={globalStyles.textSecondary}>Gerenciar cartões</Text>
                 </TouchableOpacity>
               </View>
             }

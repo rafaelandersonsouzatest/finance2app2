@@ -134,7 +134,7 @@ export default function ModalProporAlteracao({
                 {propondo ? (
                   <ActivityIndicator color={colors.textOnColor} />
                 ) : (
-                  <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>
+                  <Text style={globalStyles.saveButtonText}>
                     {modoRemover ? 'Enviar pedido de remoção' : 'Propor'}
                   </Text>
                 )}

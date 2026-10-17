@@ -90,7 +90,7 @@ export default function ModalEditarCotaMembro({
               {editando ? (
                 <ActivityIndicator color={colors.textOnColor} />
               ) : (
-                <Text style={{ color: colors.textOnColor, fontSize: 16, fontWeight: '600' }}>Salvar</Text>
+                <Text style={globalStyles.saveButtonText}>Salvar</Text>
               )}
             </TouchableOpacity>
           </AreaFormulario>

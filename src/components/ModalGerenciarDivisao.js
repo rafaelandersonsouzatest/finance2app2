@@ -268,7 +268,7 @@ export default function ModalGerenciarDivisao({
                       <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '600' }}>
                         {p.nomeExibicao}
                       </Text>
-                      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                      <Text style={globalStyles.textSecondary}>
                         {formatValue((p.valorCentavos || 0) / 100)}
                       </Text>
                       {/* Sem isso, um Membro sem conta já aceito é
