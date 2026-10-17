@@ -18,7 +18,7 @@ export default function GerenciarCarteiraModal({ visivel, onFechar }) {
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
-      style={{ justifyContent: 'flex-end', margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { height: '85%', paddingBottom: 0 }]}>
         <View style={globalStyles.modalHeader}>

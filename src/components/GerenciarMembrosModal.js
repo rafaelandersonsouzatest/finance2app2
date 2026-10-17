@@ -101,7 +101,7 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
       backdropOpacity={0.5}
-      style={{ justifyContent: "flex-end", margin: 0 }}
+      style={globalStyles.bottomSheetModal}
       useNativeDriver
     >
       {/* Teclado tratado pelo AreaFormulario (antes: KeyboardAvoidingView

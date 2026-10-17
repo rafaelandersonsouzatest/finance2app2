@@ -71,6 +71,17 @@ export const globalStyles = StyleSheet.create({
     textAlign: "left",
     marginBottom: 16
   },
+  // Logo do topo das telas de login / senha
+  authLogoContainer: {
+    alignItems: 'center',
+    marginBottom: 40
+  },
+  authLogo: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+    marginBottom: 12
+  },
 
   // ── 2. Utilitários de layout ───────────────────────────────────────
   // Botão flutuante
@@ -157,6 +168,20 @@ export const globalStyles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: 6,
     marginTop: 12
+  },
+  // Texto auxiliar logo abaixo de um título (e-mail na Conta, versão no Sobre...)
+  helperText: {
+    color: colors.textSecondary,
+    marginTop: 4
+  },
+  errorText: {
+    color: colors.error,
+    marginTop: 8
+  },
+  // Link de texto centralizado ("Criar nova conta", "Voltar"...)
+  linkText: {
+    color: colors.primary,
+    textAlign: 'center'
   },
 
   // ── 4. Cards e resumo ──────────────────────────────────────────────
@@ -249,6 +274,23 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 5. Listas e itens ──────────────────────────────────────────────
+  // Card simples de item (convites, propostas, solicitações, seleção de conexões)
+  itemCard: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 10
+  },
+  itemCardTitle: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600'
+  },
+  itemCardSubtitle: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 2
+  },
   // Itens da lista
   listItem: {
     flexDirection: 'row',
@@ -542,6 +584,11 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 8. Modais de baixo (bottom sheet) ──────────────────────────────
+  // `style` do <Modal> (react-native-modal): cola o modal na base da tela
+  bottomSheetModal: {
+    justifyContent: 'flex-end',
+    margin: 0
+  },
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -765,6 +812,27 @@ export const globalStyles = StyleSheet.create({
   },
   iconButtonWarning: {
     backgroundColor: colors.pending + '20'
+  },
+  // Botões pequenos de ação dentro de um card (Aceitar / Recusar)
+  smallButton: {
+    backgroundColor: colors.primary,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8
+  },
+  smallButtonText: {
+    color: colors.textOnColor,
+    fontWeight: '600'
+  },
+  smallButtonGhost: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    marginRight: 8
+  },
+  smallButtonDangerText: {
+    color: colors.error,
+    fontWeight: '600'
   },
 
   // ── 12. Botão "+" (FAB) ─────────────────────────────────────────────

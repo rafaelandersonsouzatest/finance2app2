@@ -70,7 +70,7 @@ export default function UserMenu() {
         isVisible={isOpen}
         onBackdropPress={close}
         onBackButtonPress={close}
-        style={{ justifyContent: 'flex-end', margin: 0 }}
+        style={globalStyles.bottomSheetModal}
         useNativeDriver
       >
         {/* paddingBottom soma a barra de navegação do sistema (botões ou

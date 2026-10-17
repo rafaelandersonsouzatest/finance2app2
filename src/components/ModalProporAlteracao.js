@@ -115,7 +115,7 @@ export default function ModalProporAlteracao({
                 </Text>
               )}
 
-              {!!errorPropor && <Text style={{ color: colors.error, marginTop: 8 }}>{errorPropor}</Text>}
+              {!!errorPropor && <Text style={globalStyles.errorText}>{errorPropor}</Text>}
 
               <TouchableOpacity
                 style={{

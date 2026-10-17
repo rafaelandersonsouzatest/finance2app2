@@ -427,7 +427,7 @@ return (
     hideModalContentWhileAnimating
     backdropOpacity={0.4}
     propagateSwipe={true}
-    style={{ margin: 0, justifyContent: 'flex-end' }} // fixa na base
+    style={globalStyles.bottomSheetModal} // fixa na base
   >
     {/* Teclado tratado só pelo AreaFormulario — antes, no Android, a
         proteção estava desligada (behavior undefined) e o `avoidKeyboard`

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 import { useVisibility } from '../contexts/VisibilityContext';
 import { vibrarLeve } from '../utils/haptics';
 import ModalDecidirDestino from './ModalDecidirDestino';
@@ -32,14 +33,7 @@ export default function ItemValorSemDestino({
 
   return (
     <>
-      <View
-        style={{
-          backgroundColor: colors.cardBackground,
-          borderRadius: 10,
-          padding: 14,
-          marginBottom: 10,
-        }}
-      >
+      <View style={globalStyles.itemCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <MaterialCommunityIcons
             name="alert-circle-outline"
@@ -48,10 +42,10 @@ export default function ItemValorSemDestino({
             style={{ marginRight: 10 }}
           />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600' }}>
+            <Text style={globalStyles.itemCardTitle}>
               {despesa.descricao || 'Despesa compartilhada'}
             </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+            <Text style={globalStyles.itemCardSubtitle}>
               {formatValue((despesa.valorSemDestinoCentavos || 0) / 100)} sem destino
             </Text>
           </View>
@@ -63,18 +57,13 @@ export default function ItemValorSemDestino({
           ) : (
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               <TouchableOpacity
-                style={{
-                  backgroundColor: colors.primary,
-                  paddingVertical: 8,
-                  paddingHorizontal: 14,
-                  borderRadius: 8,
-                }}
+                style={globalStyles.smallButton}
                 onPress={() => {
                   vibrarLeve();
                   setModalAberto(true);
                 }}
               >
-                <Text style={{ color: colors.textOnColor, fontWeight: '600' }}>Decidir agora</Text>
+                <Text style={globalStyles.smallButtonText}>Decidir agora</Text>
               </TouchableOpacity>
             </View>
           )}

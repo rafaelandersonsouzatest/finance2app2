@@ -70,7 +70,7 @@ export default function EditarMembroModal({
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
-      style={{ justifyContent: "flex-end", margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>

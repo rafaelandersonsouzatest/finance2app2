@@ -71,7 +71,7 @@ export default function ModalEditarCotaMembro({
               </Text>
             )}
 
-            {!!errorEditar && <Text style={{ color: colors.error, marginTop: 8 }}>{errorEditar}</Text>}
+            {!!errorEditar && <Text style={globalStyles.errorText}>{errorEditar}</Text>}
 
             <TouchableOpacity
               style={{

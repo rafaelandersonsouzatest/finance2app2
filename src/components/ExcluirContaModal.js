@@ -189,7 +189,7 @@ export default function ExcluirContaModal({ visivel, onFechar }) {
     <View style={{ alignItems: 'center', paddingVertical: 32 }}>
       <ActivityIndicator size="large" color={colors.error} />
       <Text style={{ color: colors.textPrimary, marginTop: 16 }}>Excluindo seus dados…</Text>
-      <Text style={{ color: colors.textSecondary, marginTop: 4 }}>Não feche o app.</Text>
+      <Text style={globalStyles.helperText}>Não feche o app.</Text>
     </View>
   );
 
@@ -198,7 +198,7 @@ export default function ExcluirContaModal({ visivel, onFechar }) {
       isVisible={visivel}
       onBackdropPress={fechar}
       onBackButtonPress={fechar}
-      style={{ justifyContent: 'flex-end', margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { maxHeight: '90%' }]}>
         <View style={globalStyles.modalHeader}>

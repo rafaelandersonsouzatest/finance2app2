@@ -82,7 +82,7 @@ export default function FormularioCategoriaModal({
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
-      style={{ justifyContent: 'flex-end', margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { maxHeight: '85%' }]}>
         <View style={globalStyles.modalHeader}>

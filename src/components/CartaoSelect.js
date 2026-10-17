@@ -128,7 +128,7 @@ export const CartaoSelect = ({
         isVisible={modalVisivel}
         onBackdropPress={fecharModal}
         onDismiss={aoTerminarDeFechar}
-        style={{ justifyContent: 'flex-end', margin: 0 }}
+        style={globalStyles.bottomSheetModal}
       >
         <View style={[globalStyles.modalContainer, { maxHeight: '80%' }, { paddingBottom: 20 + insets.bottom }]}>
           <View style={globalStyles.modalHeader}>
@@ -189,7 +189,7 @@ export const CartaoSelect = ({
       <Modal statusBarTranslucent navigationBarTranslucent
         isVisible={modalOutroVisivel}
         onBackdropPress={fecharOutro}
-        style={{ justifyContent: 'flex-end', margin: 0 }}
+        style={globalStyles.bottomSheetModal}
       >
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>

@@ -34,7 +34,7 @@ export default function SobreScreen() {
         style={{ width: 72, height: 72, borderRadius: 16, marginTop: 24, marginBottom: 16 }}
       />
       <Text style={globalStyles.headerTitle}>{nomeApp}</Text>
-      <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
+      <Text style={globalStyles.helperText}>
         Versão {versao}
       </Text>
       <Text style={{ color: colors.textSecondary, marginTop: 2, fontSize: 12 }}>
@@ -46,7 +46,7 @@ export default function SobreScreen() {
       {ultimaMudanca && (
         <View style={{ marginTop: 24, alignSelf: 'stretch' }}>
           <Text style={[globalStyles.headerTitle, { fontSize: 16 }]}>O que mudou</Text>
-          <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
+          <Text style={globalStyles.helperText}>
             {/* changelog.js guarda ISO (yyyy-mm-dd); exibe dd/mm/aaaa */}
             {ultimaMudanca.data.split('-').reverse().join('/')} — {ultimaMudanca.texto}
           </Text>

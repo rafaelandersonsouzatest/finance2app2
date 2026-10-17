@@ -211,13 +211,24 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   valores finais antes/depois — 0 diferenças nos 160 estilos em uso, simulando Android e iOS. Guardião
   novo `src/__tests__/globalStylesConsistente.test.js` (nada duplicado, nada sem uso, nenhum nome usado
   inexistente).
-- **Fase 2 — lote B (pendente)**: (1) 8 estilos **fantasma** — usados mas inexistentes, o elemento fica
+- **Fase 2 — lote B2 ✅ (2026-10-17, estilos escritos direto e repetidos → `globalStyles`, sem mudança
+  visual)**: 81 trocas em 33 arquivos. B2.1 — 13 viraram estilos que já existiam com os mesmos valores
+  (`saveButtonText`, `textSecondary`). B2.2 — nomes novos: `bottomSheetModal` (`style` do modal colado na
+  base, 16×), `errorText`, `helperText`, `linkText`, `authLogoContainer`/`authLogo`, e o card de
+  Aceitar/Recusar (`itemCard`, `itemCardTitle`, `itemCardSubtitle`, `smallButton`, `smallButtonText`,
+  `smallButtonGhost`, `smallButtonDangerText`). Prova: os 15 conjuntos de valores trocados são idênticos
+  aos definidos. Ficou de fora de propósito: arranjos de layout (linha centralizada, `flex: 1`), que o
+  CLAUDE.md permite escrever direto, e variações que mudariam a aparência (erro 13/`marginTop: 4` em 3
+  lugares).
+- **Backlog — card de Aceitar/Recusar duplicado (Opção B do lote B2)**: `ItemConviteDivisao`,
+  `ItemPropostaAlteracao`, `ItemValorSemDestino` e o card de solicitação do `ConexoesScreen` repetem a
+  mesma estrutura; um componente único eliminaria a duplicação (exige teste manual dos 4 fluxos).
+  Depois da publicação.
+- **Fase 2 — lote B1 (pendente)**: 8 estilos **fantasma** — usados mas inexistentes, o elemento fica
   sem estilo: `inputGroup` (formulários), `progressBarBackground`/`progressBarFill`/`cardAmount` (detalhes
   do investimento — a barra de progresso da meta provavelmente não aparece), `sectionTitle` (Configurar
   Modelos), `inputContainer` (antecipação), `mb30` (Resumo), `sectionTitleModern` (Saídas); criar muda a
-  aparência, decidir um a um. (2) estilos inline repetidos com significado (modal colado embaixo em 13
-  arquivos, texto de botão = `saveButtonText` em 6, texto auxiliar em 6, card de item em 5, erro em 5,
-  botão pequeno em 4).
+  aparência, decidir um a um.
 - **Tema de verdade (claro/escuro/automático)**: provedor de tema + estilos recalculados ao trocar;
   mexe em ~86 arquivos que usam `colors` e nos 73 que usam `globalStyles`. Alta dificuldade —
   depois da publicação, quando o tema virar prioridade.

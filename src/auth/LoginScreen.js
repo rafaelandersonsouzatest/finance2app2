@@ -156,15 +156,15 @@ export default function LoginScreen({ navigation }) {
       ]}
     >
       {/* Logo */}
-      <View style={{ alignItems: "center", marginBottom: 40 }}>
+      <View style={globalStyles.authLogoContainer}>
         <Image
           source={require("../../assets/icon.png")}
-          style={{ width: 80, height: 80, borderRadius: 20, marginBottom: 12 }}
+          style={globalStyles.authLogo}
         />
         <Text style={[globalStyles.screenTitle, { textAlign: "center" }]}>
           FinanceApp
         </Text>
-        <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
+        <Text style={globalStyles.helperText}>
           Bem-vindo(a) de volta!
         </Text>
       </View>
@@ -318,7 +318,7 @@ export default function LoginScreen({ navigation }) {
         onPress={() => navigation.navigate("Register")}
         style={{ marginTop: 12 }}
       >
-        <Text style={{ color: colors.primary, textAlign: "center" }}>
+        <Text style={globalStyles.linkText}>
           Criar nova conta
         </Text>
       </TouchableOpacity>

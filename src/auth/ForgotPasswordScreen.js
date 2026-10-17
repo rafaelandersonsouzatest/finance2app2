@@ -49,7 +49,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 16 }}>
-        <Text style={{ color: colors.primary, textAlign: "center" }}>Voltar ao login</Text>
+        <Text style={globalStyles.linkText}>Voltar ao login</Text>
       </TouchableOpacity>
     </View>
   );

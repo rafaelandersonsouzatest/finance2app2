@@ -70,14 +70,7 @@ function CardConexao({ nome, status, avatar, bloqueando, onBloquear }) {
 // botão) — candidato a melhoria futura, não bloqueia a V1.
 function CardSolicitacaoRecebida({ conexao, respondendo, onResponder }) {
   return (
-    <View
-      style={{
-        backgroundColor: colors.cardBackground,
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
+    <View style={globalStyles.itemCard}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
         <AvatarRenderer avatar={conexao.avatarSnapshot} nome={conexao.nomeExibicao} variante="mini" />
         <Text
@@ -95,26 +88,16 @@ function CardSolicitacaoRecebida({ conexao, respondendo, onResponder }) {
         ) : (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
             <TouchableOpacity
-              style={{
-                paddingVertical: 8,
-                paddingHorizontal: 14,
-                borderRadius: 8,
-                marginRight: 8,
-              }}
+              style={globalStyles.smallButtonGhost}
               onPress={() => onResponder(conexao.id, false)}
             >
-              <Text style={{ color: colors.error, fontWeight: '600' }}>Recusar</Text>
+              <Text style={globalStyles.smallButtonDangerText}>Recusar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={{
-                backgroundColor: colors.primary,
-                paddingVertical: 8,
-                paddingHorizontal: 14,
-                borderRadius: 8,
-              }}
+              style={globalStyles.smallButton}
               onPress={() => onResponder(conexao.id, true)}
             >
-              <Text style={{ color: colors.textOnColor, fontWeight: '600' }}>Aceitar</Text>
+              <Text style={globalStyles.smallButtonText}>Aceitar</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -355,7 +338,7 @@ function AbaSolicitacoes({
       />
 
       {!!errorSolicitacao && (
-        <Text style={{ color: colors.error, marginTop: 8 }}>{errorSolicitacao}</Text>
+        <Text style={globalStyles.errorText}>{errorSolicitacao}</Text>
       )}
       {!!mensagemSucesso && (
         <Text style={{ color: colors.primary, marginTop: 8 }}>{mensagemSucesso}</Text>

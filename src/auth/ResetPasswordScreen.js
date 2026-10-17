@@ -59,10 +59,10 @@ export default function ResetPasswordScreen({ navigation }) {
   return (
     <View style={[globalStyles.container, { justifyContent: "center", paddingHorizontal: 24 }]}>
       {/* Logo / Cabeçalho */}
-      <View style={{ alignItems: "center", marginBottom: 40 }}>
+      <View style={globalStyles.authLogoContainer}>
         <Image
           source={require("../../assets/icon.png")}
-          style={{ width: 80, height: 80, borderRadius: 20, marginBottom: 12 }}
+          style={globalStyles.authLogo}
         />
         <Text style={[globalStyles.screenTitle, { textAlign: "center" }]}>Redefinir senha</Text>
         <Text style={{ color: colors.textSecondary, marginTop: 4, textAlign: "center" }}>
@@ -120,7 +120,7 @@ export default function ResetPasswordScreen({ navigation }) {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => navigation.navigate("Login")} style={{ marginTop: 16 }}>
-        <Text style={{ color: colors.primary, textAlign: "center" }}>Voltar ao login</Text>
+        <Text style={globalStyles.linkText}>Voltar ao login</Text>
       </TouchableOpacity>
     </View>
   );

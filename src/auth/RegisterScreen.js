@@ -472,7 +472,7 @@ export default function RegisterScreen({ navigation }) {
         onPress={() => navigation.goBack()}
         style={{ marginTop: 16 }}
       >
-        <Text style={{ color: colors.primary, textAlign: "center" }}>
+        <Text style={globalStyles.linkText}>
           Voltar ao login
         </Text>
       </TouchableOpacity>

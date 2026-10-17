@@ -349,7 +349,7 @@ export default function ModalGerenciarDivisao({
             </ScrollView>
 
             {!!errorRemoverMembro && (
-              <Text style={{ color: colors.error, marginTop: 8 }}>{errorRemoverMembro}</Text>
+              <Text style={globalStyles.errorText}>{errorRemoverMembro}</Text>
             )}
 
             {!encerrada && (
@@ -365,12 +365,12 @@ export default function ModalGerenciarDivisao({
             )}
 
             {!!errorCancelarConvite && (
-              <Text style={{ color: colors.error, marginTop: 8 }}>{errorCancelarConvite}</Text>
+              <Text style={globalStyles.errorText}>{errorCancelarConvite}</Text>
             )}
             {!!errorResolverValorSemDestino && (
-              <Text style={{ color: colors.error, marginTop: 8 }}>{errorResolverValorSemDestino}</Text>
+              <Text style={globalStyles.errorText}>{errorResolverValorSemDestino}</Text>
             )}
-            {!!errorEncerrar && <Text style={{ color: colors.error, marginTop: 8 }}>{errorEncerrar}</Text>}
+            {!!errorEncerrar && <Text style={globalStyles.errorText}>{errorEncerrar}</Text>}
 
             {!encerrada && (
               <TouchableOpacity

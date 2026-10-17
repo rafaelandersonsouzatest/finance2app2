@@ -26,7 +26,7 @@ function Secao({ titulo, eventos, textoVazio, onToggleStatus, onEditar, onExclui
     <View style={{ marginBottom: 20 }}>
       <Text style={styles.tituloSecao}>{titulo}</Text>
       {eventos.length === 0 ? (
-        <Text style={{ color: colors.textSecondary, marginTop: 4 }}>{textoVazio}</Text>
+        <Text style={globalStyles.helperText}>{textoVazio}</Text>
       ) : renderItem ? (
         eventos.map(renderItem)
       ) : (

@@ -67,7 +67,7 @@ export default function LinhaDoTempoEventos({ eventos = [], carregando = false, 
             <Text style={{ color: colors.textPrimary, fontSize: 14 }}>
               {montarDescricaoEvento(evento, meuUid)}
             </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+            <Text style={globalStyles.itemCardSubtitle}>
               {formatarDataHora(evento.criadoEm)}
             </Text>
           </View>

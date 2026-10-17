@@ -156,7 +156,7 @@ export default function AvatarEditor({
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
-      style={{ justifyContent: "flex-end", margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { maxHeight: "85%" }, { paddingBottom: 20 + insets.bottom }]}>
         <View style={globalStyles.modalHeader}>

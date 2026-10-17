@@ -6,6 +6,7 @@
 // ARQUITETURA.md seção 19).
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 import { useVisibility } from '../contexts/VisibilityContext';
 import { vibrarLeve } from '../utils/haptics';
 import AvatarRenderer from './AvatarRenderer';
@@ -28,21 +29,14 @@ export default function ItemPropostaAlteracao({ proposta, respondendo, onAceitar
   };
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.cardBackground,
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
+    <View style={globalStyles.itemCard}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
         <AvatarRenderer avatar={avatar} nome={proposta.deNome} variante="mini" />
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600' }}>
+          <Text style={globalStyles.itemCardTitle}>
             {proposta.descricao || 'Despesa compartilhada'}
           </Text>
-          <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+          <Text style={globalStyles.itemCardSubtitle}>
             {proposta.deNome || 'Alguém'} propôs mudar sua cota de{' '}
             {formatValue((proposta.valorAtualCentavos || 0) / 100)} para{' '}
             {formatValue((proposta.valorNovoCentavos || 0) / 100)}
@@ -56,21 +50,16 @@ export default function ItemPropostaAlteracao({ proposta, respondendo, onAceitar
         ) : (
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
             <TouchableOpacity
-              style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, marginRight: 8 }}
+              style={globalStyles.smallButtonGhost}
               onPress={handleRecusar}
             >
-              <Text style={{ color: colors.error, fontWeight: '600' }}>Recusar</Text>
+              <Text style={globalStyles.smallButtonDangerText}>Recusar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={{
-                backgroundColor: colors.primary,
-                paddingVertical: 8,
-                paddingHorizontal: 14,
-                borderRadius: 8,
-              }}
+              style={globalStyles.smallButton}
               onPress={handleAceitar}
             >
-              <Text style={{ color: colors.textOnColor, fontWeight: '600' }}>Aceitar</Text>
+              <Text style={globalStyles.smallButtonText}>Aceitar</Text>
             </TouchableOpacity>
           </View>
         )}

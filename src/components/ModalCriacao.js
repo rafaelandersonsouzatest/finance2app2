@@ -858,7 +858,7 @@ return (
       useNativeDriver
       hideModalContentWhileAnimating
       propagateSwipe={false}
-      style={{ justifyContent: 'flex-end', margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       {/* Teclado tratado só pelo AreaFormulario — antes havia duas proteções
           ao mesmo tempo (`avoidKeyboard` da lib + KeyboardAvoidingView

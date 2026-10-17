@@ -98,7 +98,7 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
-      style={{ justifyContent: 'flex-end', margin: 0 }}
+      style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { maxHeight: '90%' }]}>
         <View style={globalStyles.modalHeader}>

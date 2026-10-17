@@ -116,7 +116,7 @@ export default function ContaScreen() {
         )}
 
         {!!profile?.email && (
-          <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
+          <Text style={globalStyles.helperText}>
             {profile.email}
           </Text>
         )}

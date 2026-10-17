@@ -179,7 +179,7 @@ export default function CategoriaSelect({
         isVisible={visivel}
         onBackdropPress={fechar}
         onBackButtonPress={fechar}
-        style={{ justifyContent: 'flex-end', margin: 0 }}
+        style={globalStyles.bottomSheetModal}
       >
         <View style={[globalStyles.modalContainer, { maxHeight: '80%' }]}>
           <View style={globalStyles.modalHeader}>

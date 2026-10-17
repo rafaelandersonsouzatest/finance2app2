@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 import AvatarRenderer from './AvatarRenderer';
 
 function filtrarPorNome(lista, campoNome, termo) {
@@ -73,12 +74,7 @@ export default function SeletorConexoes({
             return (
               <View
                 key={c.id}
-                style={{
-                  backgroundColor: colors.cardBackground,
-                  borderRadius: 10,
-                  padding: 14,
-                  marginBottom: 10,
-                }}
+                style={globalStyles.itemCard}
               >
                 <TouchableOpacity
                   style={{ flexDirection: 'row', alignItems: 'center' }}
@@ -136,12 +132,7 @@ export default function SeletorConexoes({
               return (
                 <View
                   key={m.id}
-                  style={{
-                    backgroundColor: colors.cardBackground,
-                    borderRadius: 10,
-                    padding: 14,
-                    marginBottom: 10,
-                  }}
+                  style={globalStyles.itemCard}
                 >
                   <TouchableOpacity
                     style={{ flexDirection: 'row', alignItems: 'center' }}

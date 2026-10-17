@@ -106,7 +106,7 @@ export default function ModalAdicionarParticipante({
             )}
 
             {!!errorAdicionar && (
-              <Text style={{ color: colors.error, marginTop: 8 }}>{errorAdicionar}</Text>
+              <Text style={globalStyles.errorText}>{errorAdicionar}</Text>
             )}
 
             <TouchableOpacity
