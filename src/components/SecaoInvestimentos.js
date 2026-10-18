@@ -17,7 +17,7 @@ const SecaoInvestimentos = ({ investimentos = [] }) => {
   }
 
   return (
-    <View style={[globalStyles.card, globalStyles.mb4]}>
+    <View style={[globalStyles.card, globalStyles.summaryCard]}>
       <Text style={globalStyles.subtitle}>Investimentos</Text>
 
       <View style={globalStyles.gap16}>

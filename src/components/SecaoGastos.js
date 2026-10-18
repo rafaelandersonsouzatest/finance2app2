@@ -34,7 +34,7 @@ const SecaoGastos = ({ gastos = [] }) => {
   };
 
   return (
-    <View style={[globalStyles.card, globalStyles.mb4]}>
+    <View style={[globalStyles.card, globalStyles.summaryCard]}>
       <Text style={globalStyles.subtitle}>Gastos</Text>
 
       <View style={globalStyles.gap12}>

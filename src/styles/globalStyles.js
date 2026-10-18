@@ -84,24 +84,6 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 2. Utilitários de layout ───────────────────────────────────────
-  // Botão flutuante
-  // BotaoAddFlutuante: {
-  //   position: 'absolute',
-  //   right: 20,
-  //   bottom: 30,
-  //   backgroundColor: colors.primary,
-  //   width: 56,
-  //   height: 56,
-  //   borderRadius: 28,
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  //   elevation: 5,
-  //   shadowColor: colors.shadowColor,
-  //   shadowOffset: { width: 0, height: 2 },
-  //   shadowOpacity: 0.25,
-  //   shadowRadius: 3.84,
-  // },
-  // UTILITÁRIOS DE LAYOUT E TIPOGRAFIA
   row: {
     flexDirection: 'row'
   },
@@ -124,9 +106,6 @@ export const globalStyles = StyleSheet.create({
   },
   gap16: {
     gap: 16
-  },
-  mb4: {
-    marginBottom: -10
   },
   mb12: {
     marginBottom: 12
@@ -201,6 +180,11 @@ export const globalStyles = StyleSheet.create({
     shadowRadius: 6,
     borderWidth: 1,
     borderColor: colors.borderLight
+  },
+  // Card de cada seção do Resumo mensal (usado junto com `card`): a margem
+  // negativa aproxima um card do seguinte — valor validado visualmente.
+  summaryCard: {
+    marginBottom: -10
   },
   cardElegant: {
     backgroundColor: colors.cardBackground,
@@ -444,33 +428,6 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 7. Investimentos e quadro financeiro ───────────────────────────
-  // Estilos para valores destacados
-  // valueHighlight: {
-  //   fontSize: 20,
-  //   fontWeight: '600',
-  //   letterSpacing: -0.2,
-  // },
-  // // Container com bordas elegantes
-  // elegantBorder: {
-  //   borderWidth: 0.5,
-  //   borderColor: colors.borderLight,
-  //   borderRadius: 10,
-  //   backgroundColor: colors.background + '60',
-  // },
-  // Estilos para seções de investimentos
-  // investmentCard: {
-  //   backgroundColor: colors.cardBackground,
-  //   borderRadius: 10,
-  //   padding: 14,
-  //   marginBottom: 10,
-  //   elevation: 2,
-  //   shadowColor: colors.balance,
-  //   shadowOffset: { width: 0, height: 2 },
-  //   shadowOpacity: 0.06,
-  //   shadowRadius: 4,
-  //   borderLeftWidth: 3,
-  //   borderLeftColor: colors.balance,
-  // },
   investmentItem: {
     gap: 5,
     paddingBottom: 8,
@@ -484,58 +441,6 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 2,
     fontStyle: 'italic'
   },
-  // // Estilos para seções de empréstimos
-  // loanCard: {
-  //   backgroundColor: colors.cardBackground,
-  //   borderRadius: 10,
-  //   padding: 14,
-  //   marginBottom: 10,
-  //   elevation: 2,
-  //   shadowColor: colors.pending,
-  //   shadowOffset: { width: 0, height: 2 },
-  //   shadowOpacity: 0.06,
-  //   shadowRadius: 4,
-  //   borderLeftWidth: 3,
-  //   borderLeftColor: colors.pending,
-  // },
-  // // Estilos para seções de gastos fixos
-  // expenseCard: {
-  //   backgroundColor: colors.cardBackground,
-  //   borderRadius: 10,
-  //   padding: 14,
-  //   marginBottom: 10,
-  //   elevation: 2,
-  //   shadowColor: colors.expense,
-  //   shadowOffset: { width: 0, height: 2 },
-  //   shadowOpacity: 0.06,
-  //   shadowRadius: 4,
-  //   borderLeftWidth: 3,
-  //   borderLeftColor: colors.expense,
-  // },
-  // donutWrapper: {
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  // },
-  // donutChartLarge: {
-  //   height: 100,
-  //   width: 100,
-  // },
-  // avatarWrapper: {
-  //   position: 'absolute',
-  //   alignItems: 'center',
-  // },
-  // avatarImage: {
-  //   width: 40,
-  //   height: 40,
-  //   borderRadius: 20,
-  //   borderWidth: 2,
-  //   bordercolor: colors.textOnColor,
-  // },
-  // avatarPercent: {
-  //   fontSize: 10,
-  //   marginTop: 2,
-  //   color: colors.textPrimary,
-  // },
   // Avatares no donut
   donutWrapper: {
     alignItems: 'center',
@@ -1051,7 +956,6 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 15. Seletor de mês (MonthYearPicker) ────────────────────────────
-  // add / update in styles/globalStyles.js (pode colar no final do arquivo)
   datePickerContainer: {
     alignItems: 'center',
     marginTop: 10,

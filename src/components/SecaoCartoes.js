@@ -7,7 +7,7 @@ const SecaoCartoes = ({ cartoes = [] }) => {
 
   if (!cartoes || cartoes.length === 0) {
     return (
-      <View style={[globalStyles.card, globalStyles.mb4]}>
+      <View style={[globalStyles.card, globalStyles.summaryCard]}>
         <Text style={globalStyles.subtitle}>Cartões</Text>
         <Text style={globalStyles.noDataText}>Nenhum gasto no cartão neste mês.</Text>
       </View>
@@ -15,7 +15,7 @@ const SecaoCartoes = ({ cartoes = [] }) => {
   }
 
   return (
-    <View style={[globalStyles.card, globalStyles.mb4]}>
+    <View style={[globalStyles.card, globalStyles.summaryCard]}>
       <Text style={globalStyles.subtitle}>Cartões</Text>
 
       <View style={globalStyles.gap12}>

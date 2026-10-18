@@ -154,7 +154,7 @@ export default function SecaoEntradas({ entradas = [] }) {
   }, [groupedByMember, totalPrevisto, totalRealizado]);
 
   return (
-    <View style={[globalStyles.card, globalStyles.mb4]}>
+    <View style={[globalStyles.card, globalStyles.summaryCard]}>
       <Text style={globalStyles.subtitle}>Entradas</Text>
 
       <View

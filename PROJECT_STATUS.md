@@ -237,6 +237,10 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   validados sem ele), `mb30` (Resumo; era `marginBottom: -25` antigamente) e `sectionTitle` (Configurar
   Modelos) apagadas; `ConteudoAba` (Saídas, único uso de `sectionTitleModern`) era código morto e foi
   removido. Guardião agora sem nenhuma exceção de fantasma.
+- **Faxina final do `globalStyles` ✅ (2026-10-17, sem mudança visual)**: 98 linhas de estilos comentados
+  (versões antigas: `BotaoAddFlutuante`, `investmentCard`, `loanCard`, `expenseCard`, avatares do donut…)
+  removidas; `mb4` (na verdade `marginBottom: -10`, nome enganoso) renomeado para `summaryCard`, usado
+  nos 6 cards das seções do Resumo.
 - **Tema de verdade (claro/escuro/automático)**: provedor de tema + estilos recalculados ao trocar;
   mexe em ~86 arquivos que usam `colors` e nos 73 que usam `globalStyles`. Alta dificuldade —
   depois da publicação, quando o tema virar prioridade.

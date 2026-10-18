@@ -8,7 +8,7 @@ const SecaoEmprestimos = ({ emprestimos = [] }) => {
   const { formatValue } = useVisibility(); // 👈 usar o contexto
 
   return (
-    <View style={[globalStyles.card, globalStyles.mb4]}>
+    <View style={[globalStyles.card, globalStyles.summaryCard]}>
       <Text style={globalStyles.subtitle}>Empréstimos</Text>
 
       <View style={globalStyles.gap12}>
