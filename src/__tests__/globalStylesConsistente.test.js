@@ -11,15 +11,9 @@ const { parse } = require('@babel/parser');
 const RAIZ = path.join(__dirname, '..');
 const ARQUIVO = path.join(RAIZ, 'styles', 'globalStyles.js');
 
-// Usados mas inexistentes, encontrados em 2026-10-16. Criar o estilo MUDA a
-// aparência (o elemento passa a ter estilo que nunca teve) — cada um será
-// decidido com o usuário (lote B). A lista só encolhe.
-const FANTASMAS_CONHECIDOS = [
-  'inputGroup',
-  'sectionTitle',
-  'mb30',
-  'sectionTitleModern',
-];
+// Usados mas inexistentes — os 8 encontrados em 2026-10-16 foram resolvidos
+// no lote B1 (2026-10-17). A lista só encolhe.
+const FANTASMAS_CONHECIDOS = [];
 
 // Definidos e sem uso — removidos na faxina (lote A). A lista só encolhe.
 const SEM_USO_PENDENTES = [];

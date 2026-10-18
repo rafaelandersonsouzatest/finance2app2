@@ -25,7 +25,7 @@ const CampoMonetario = memo(
     }, [valor]);
 
     return (
-      <View style={[globalStyles.inputGroup, style]}>
+      <View style={style}>
         {!!label && <Text style={globalStyles.label}>{label}</Text>}
         <TextInput
           style={[globalStyles.input, textInputStyle]}

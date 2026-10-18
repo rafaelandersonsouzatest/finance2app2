@@ -125,11 +125,11 @@ const ResumoMensal = () => {
             />
           </View>
 
-          <View style={globalStyles.mb30}>
+          <View>
             <SecaoEntradas entradas={entradas} />
           </View>
 
-          <View style={globalStyles.mb30}>
+          <View>
             <SecaoGastos
               gastos={gastos.map((gasto) => ({
                 name: gasto.nome || gasto.name || gasto.descricao,
@@ -140,7 +140,7 @@ const ResumoMensal = () => {
             />
           </View>
 
-          <View style={globalStyles.mb30}>
+          <View>
             <SecaoEmprestimos
               emprestimos={emprestimos.map((emprestimo) => ({
                 description: emprestimo.descricao || 'Empréstimo sem nome',
@@ -152,7 +152,7 @@ const ResumoMensal = () => {
             />
           </View>
 
-          <View style={globalStyles.mb30}>
+          <View>
             <SecaoCartoes cartoes={cartoes} />
           </View>
 

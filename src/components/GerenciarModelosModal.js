@@ -332,15 +332,12 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
             }}
           >
             <Text
-              style={[
-                globalStyles.sectionTitle,
-                {
-                  marginBottom: 10,
-                  fontSize: 16,
-                  fontWeight: "600",
-                  color: colors.textPrimary,
-                },
-              ]}
+              style={{
+                marginBottom: 10,
+                fontSize: 16,
+                fontWeight: "600",
+                color: colors.textPrimary,
+              }}
             >
               Base de cálculo
             </Text>
@@ -402,15 +399,12 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
             }}
           >
             <Text
-              style={[
-                globalStyles.sectionTitle,
-                {
-                  marginBottom: 10,
-                  fontSize: 16,
-                  fontWeight: "600",
-                  color: colors.textPrimary,
-                },
-              ]}
+              style={{
+                marginBottom: 10,
+                fontSize: 16,
+                fontWeight: "600",
+                color: colors.textPrimary,
+              }}
             >
               Atualização de valor
             </Text>

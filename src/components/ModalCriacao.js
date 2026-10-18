@@ -348,7 +348,7 @@ useEffect(() => {
       case 'entrada':
         return (
           <>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Descrição *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -358,7 +358,7 @@ useEffect(() => {
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <MembroSelect
                 membroSelecionado={valores.membro}
                 onSelecionar={(m) => handleChange('membro', m)}
@@ -367,7 +367,7 @@ useEffect(() => {
               />
             </View>
 
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Valor *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -379,7 +379,7 @@ useEffect(() => {
               />
             </View>
             {!datasPadraoPorDescricao[valores.descricao] && (
-              <View style={globalStyles.inputGroup}>
+              <View>
                 <Text style={globalStyles.label}>Data de Recebimento *</Text>
                 <SeletorData
                   value={valores.data || ''}
@@ -387,7 +387,7 @@ useEffect(() => {
                 />
               </View>
             )}
-            <View style={globalStyles.inputGroup}>
+            <View>
               <CategoriaSelect
                 categoria={valores.categoria}
                 onSelecionar={(cat) => handleChange('categoria', cat)}
@@ -401,7 +401,7 @@ useEffect(() => {
       case 'gasto':
         return (
           <>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Descrição *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -411,7 +411,7 @@ useEffect(() => {
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Valor *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -423,7 +423,7 @@ useEffect(() => {
               />
             </View>
             {!datasPadraoPorDescricao[valores.descricao] && (
-              <View style={globalStyles.inputGroup}>
+              <View>
                 <Text style={globalStyles.label}>Data de Vencimento *</Text>
                 <SeletorData
                   value={valores.dataVencimento || ''}
@@ -431,7 +431,7 @@ useEffect(() => {
                 />
               </View>
             )}
-            <View style={globalStyles.inputGroup}>
+            <View>
               <CategoriaSelect
                 categoria={valores.categoria}
                 onSelecionar={(cat) => handleChange('categoria', cat)}
@@ -445,7 +445,7 @@ useEffect(() => {
             case 'emprestimo':
               return (
                 <>
-                  <View style={globalStyles.inputGroup}>
+                  <View>
                     <Text style={globalStyles.label}>Descrição *</Text>
                     <TextInput
                       style={globalStyles.input}
@@ -457,7 +457,7 @@ useEffect(() => {
                   </View>
 
                   {/* BOTÕES DE SELEÇÃO */}
-                  <View style={[globalStyles.inputGroup, { alignItems: 'center', marginTop: 10 }]}>
+                  <View style={{ alignItems: 'center', marginTop: 10 }}>
                     <View
                       style={{
                         flexDirection: 'row',
@@ -524,7 +524,7 @@ useEffect(() => {
 
                   {modoCalculo === 'total' && (
                     <>
-                      <View style={globalStyles.inputGroup}>
+                      <View>
                         <Text style={globalStyles.label}>Valor Total *</Text>
                         <TextInput
                           style={globalStyles.input}
@@ -536,7 +536,7 @@ useEffect(() => {
                         />
                       </View>
 
-                      <View style={globalStyles.inputGroup}>
+                      <View>
                         <Text style={globalStyles.label}>Número de Parcelas *</Text>
                         <TextInput
                           style={globalStyles.input}
@@ -552,7 +552,7 @@ useEffect(() => {
 
                   {modoCalculo === 'parcela' && (
                     <>
-                      <View style={globalStyles.inputGroup}>
+                      <View>
                         <Text style={globalStyles.label}>Valor da Parcela *</Text>
                         <TextInput
                           style={globalStyles.input}
@@ -564,7 +564,7 @@ useEffect(() => {
                         />
                       </View>
 
-                      <View style={globalStyles.inputGroup}>
+                      <View>
                         <Text style={globalStyles.label}>Número de Parcelas *</Text>
                         <TextInput
                           style={globalStyles.input}
@@ -579,7 +579,7 @@ useEffect(() => {
                   )}
 
                   {!datasPadraoPorDescricao[valores.descricao] && (
-                    <View style={globalStyles.inputGroup}>
+                    <View>
                       <Text style={globalStyles.label}>Data de Início *</Text>
                       <SeletorData
                         value={valores.dataInicio || ''}
@@ -588,7 +588,7 @@ useEffect(() => {
                     </View>
                   )}
 
-                  <View style={globalStyles.inputGroup}>
+                  <View>
                     <Text style={globalStyles.label}>Pessoa/Instituição</Text>
                     <TextInput
                       style={globalStyles.input}
@@ -599,7 +599,7 @@ useEffect(() => {
                     />
                   </View>
 
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <CategoriaSelect
                     categoria={valores.categoria}
                     onSelecionar={(cat) => handleChange('categoria', cat)}
@@ -615,7 +615,7 @@ useEffect(() => {
           Array.isArray(valores.parcelasPersonalizadas) && valores.parcelasPersonalizadas.length > 0;
         return (
     <>
-      <View style={globalStyles.inputGroup}>
+      <View>
         <Text style={globalStyles.label}>Descrição *</Text>
         <TextInput
           style={globalStyles.input}
@@ -626,7 +626,7 @@ useEffect(() => {
         />
       </View>
 
-      <View style={globalStyles.inputGroup}>
+      <View>
             <MembroSelect
               membroSelecionado={valores.pessoa}
               onSelecionar={(p) => handleChange('pessoa', p)}
@@ -635,7 +635,7 @@ useEffect(() => {
             />
           </View>
 
-            <View style={globalStyles.inputGroup}>
+            <View>
               <CartaoSelect
                 cartaoSelecionado={valores.cartao}
                 onSelecionar={(c) => handleChange('cartao', c)}
@@ -644,7 +644,7 @@ useEffect(() => {
               />
             </View>
       {/* BOTÕES DE SELEÇÃO */}
-<View style={[globalStyles.inputGroup, { alignItems: 'center', marginTop: 10}]}>
+<View style={{ alignItems: 'center', marginTop: 10}}>
   <View
     style={{
       flexDirection: 'row',
@@ -698,7 +698,7 @@ useEffect(() => {
             {/* Renderização condicional dos campos */}
             {modoCalculo === 'total' && (
               <>
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <Text style={globalStyles.label}>Valor Total *</Text>
                   <TextInput
                     style={[globalStyles.input, temParcelasPersonalizadas && { opacity: 0.5 }]}
@@ -710,7 +710,7 @@ useEffect(() => {
                     placeholderTextColor={colors.textSecondary}
                   />
                 </View>
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <Text style={globalStyles.label}>Número de Parcelas *</Text>
                   <TextInput
                     style={[globalStyles.input, temParcelasPersonalizadas && { opacity: 0.5 }]}
@@ -727,7 +727,7 @@ useEffect(() => {
 
             {modoCalculo === 'parcela' && (
               <>
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <Text style={globalStyles.label}>Valor da Parcela *</Text>
                   <TextInput
                     style={[globalStyles.input, temParcelasPersonalizadas && { opacity: 0.5 }]}
@@ -739,7 +739,7 @@ useEffect(() => {
                     placeholderTextColor={colors.textSecondary}
                   />
                 </View>
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <Text style={globalStyles.label}>Número de Parcelas *</Text>
                   <TextInput
                     style={[globalStyles.input, temParcelasPersonalizadas && { opacity: 0.5 }]}
@@ -770,7 +770,7 @@ useEffect(() => {
             )}
 
             {!datasPadraoPorDescricao[valores.descricao] && (
-              <View style={globalStyles.inputGroup}>
+              <View>
                 <Text style={globalStyles.label}>Data da Compra *</Text>
                 <SeletorData
                   value={valores.dataCompra || ''}
@@ -779,7 +779,7 @@ useEffect(() => {
               </View>
             )}
 
-                <View style={globalStyles.inputGroup}>
+                <View>
                   <CategoriaSelect
                     categoria={valores.categoria}
                     onSelecionar={(cat) => handleChange('categoria', cat)}
@@ -794,7 +794,7 @@ useEffect(() => {
 case 'investimento':
         return (
           <>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Nome do Investimento *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -804,7 +804,7 @@ case 'investimento':
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Valor Inicial *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -815,7 +815,7 @@ case 'investimento':
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Instituição *</Text>
               <TextInput
                 style={globalStyles.input}
@@ -825,7 +825,7 @@ case 'investimento':
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
-            <View style={globalStyles.inputGroup}>
+            <View>
               <Text style={globalStyles.label}>Definir uma meta? (Opcional)</Text>
               <TextInput
                 style={globalStyles.input}
@@ -841,7 +841,7 @@ case 'investimento':
 
       default:
         return (
-          <View style={globalStyles.inputGroup}>
+          <View>
             <Text style={globalStyles.label}>Tipo não suportado</Text>
           </View>
         );

@@ -229,11 +229,14 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   `ItemPropostaAlteracao`, `ItemValorSemDestino` e o card de solicitação do `ConexoesScreen` repetem a
   mesma estrutura; um componente único eliminaria a duplicação (exige teste manual dos 4 fluxos).
   Depois da publicação.
-- **Fase 2 — lote B1 (pendente)**: 8 estilos **fantasma** — usados mas inexistentes, o elemento fica
-  sem estilo: `inputGroup` (formulários), `progressBarBackground`/`progressBarFill`/`cardAmount` (detalhes
-  do investimento — a barra de progresso da meta provavelmente não aparece), `sectionTitle` (Configurar
-  Modelos), `inputContainer` (antecipação), `mb30` (Resumo), `sectionTitleModern` (Saídas); criar muda a
-  aparência, decidir um a um.
+- **Fase 2 — lote B1 ✅ (2026-10-17, os 8 estilos fantasma — usados mas inexistentes)**: 3 correções
+  visíveis — barra de progresso da meta nos detalhes do investimento (não aparecia: agora usa
+  `progressBackground`/`progressFill`, a mesma barra das outras telas), valor do histórico do
+  investimento com `value`, ícone ao lado do campo "Valor com desconto" da antecipação (`inputWithIcon`,
+  novo). 4 limpezas sem mudança visual — referências a `inputGroup` (41 lugares nos formulários, já
+  validados sem ele), `mb30` (Resumo; era `marginBottom: -25` antigamente) e `sectionTitle` (Configurar
+  Modelos) apagadas; `ConteudoAba` (Saídas, único uso de `sectionTitleModern`) era código morto e foi
+  removido. Guardião agora sem nenhuma exceção de fantasma.
 - **Tema de verdade (claro/escuro/automático)**: provedor de tema + estilos recalculados ao trocar;
   mexe em ~86 arquivos que usam `colors` e nos 73 que usam `globalStyles`. Alta dificuldade —
   depois da publicação, quando o tema virar prioridade.

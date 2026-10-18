@@ -52,7 +52,7 @@ export default function OpcaoPersonalizarParcelas({
     : dividirValorIgualmente(valorBaseParaDivisaoIgual, quantidade);
 
   return (
-    <View style={globalStyles.inputGroup}>
+    <View>
       <TouchableOpacity
         onPress={abrirEditor}
         style={{ flexDirection: 'row', alignItems: 'center' }}

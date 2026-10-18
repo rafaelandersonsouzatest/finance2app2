@@ -30,7 +30,7 @@ import OpcaoPersonalizarParcelas from './OpcaoPersonalizarParcelas';
 // 🔹 CAMPOS REUTILIZÁVEIS
 // ==========================================================
 const CampoTexto = memo(({ label, campo, placeholder, valores, atualizarCampo }) => (
-  <View style={globalStyles.inputGroup}>
+  <View>
     <Text style={globalStyles.label}>{label}</Text>
     <TextInput
       style={globalStyles.input}
@@ -55,7 +55,7 @@ const CampoMonetario = memo(({ label, campo, valores, atualizarCampo }) => (
 ));
 
 const CampoData = memo(({ label, campo, valores, atualizarCampo }) => (
-  <View style={globalStyles.inputGroup}>
+  <View>
     <Text style={globalStyles.label}>{label}</Text>
     <SeletorData value={valores[campo] || ''} onChangeText={(t) => atualizarCampo(campo, t)} />
   </View>
@@ -63,15 +63,12 @@ const CampoData = memo(({ label, campo, valores, atualizarCampo }) => (
 
 const CampoStatusPago = memo(({ label, pago, aoAlternar }) => (
   <View
-    style={[
-      globalStyles.inputGroup,
-      {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginTop: 4,
-      },
-    ]}
+    style={{
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 4,
+    }}
   >
     <Text style={globalStyles.label}>{label}</Text>
     <TouchableOpacity
@@ -95,7 +92,7 @@ const CampoStatusPago = memo(({ label, pago, aoAlternar }) => (
   </View>
 ));
   const CampoCategoria = memo(({ valores, atualizarCampo, tipoTransacao }) => (
-    <View style={globalStyles.inputGroup}>
+    <View>
       <CategoriaSelect
         categoria={valores.categoria}
         onSelecionar={(cat) => atualizarCampo('categoria', cat)}
@@ -165,7 +162,7 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
             <CartaoSelect label="Cartão *" cartaoSelecionado={valores.cartao} onSelecionar={(cartao) => atualizarCampo('cartao', cartao)} />
 
             {valores.pago || valores.adiantada ? (
-              <View style={globalStyles.inputGroup}>
+              <View>
                 <Text style={globalStyles.label}>Valor *</Text>
                 <Text style={[globalStyles.text, { color: colors.textSecondary }]}>
                   R$ {Number(valores.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -175,7 +172,7 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
             ) : !(Array.isArray(valores.parcelasPersonalizadas) && valores.parcelasPersonalizadas.length > 0) ? (
               <CampoMonetario label="Valor *" campo="valor" valores={valores} atualizarCampo={atualizarCampo} />
             ) : (
-              <View style={globalStyles.inputGroup}>
+              <View>
                 <Text style={globalStyles.label}>Valor desta parcela</Text>
                 <Text style={[globalStyles.text, { color: colors.textSecondary }]}>
                   R${' '}

@@ -1,12 +1,10 @@
 import { useState, useMemo } from 'react';
-import { View, Text, FlatList, TouchableOpacity } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useDateFilter } from '../contexts/DateFilterContext';
 import { useCartoes } from '../hooks/useCartoes';
 import { useEmprestimos } from '../hooks/useEmprestimos';
 import { useGastos } from '../hooks/useGastos';
 import { useEntradas } from '../hooks/useEntradas';
-import { useVisibility } from '../contexts/VisibilityContext';
 import TelaPadrao from '../components/TelaPadrao';
 import ModalCriacao from '../components/ModalCriacao';
 import GerenciarModelosModal from '../components/GerenciarModelosModal';
@@ -207,35 +205,6 @@ const TabSwitcher = ({ abaAtiva, setAbaAtiva }) => (
     ))}
   </View>
 );
-
-// ===================================================
-// 🔹 CONTEÚDO DE CADA ABA
-// ===================================================
-const ConteudoAba = ({ titulo, dados, renderItem, tipo, estatisticas }) => {
-  const { formatValue } = useVisibility();
-
-  return (
-    <View>
-      <Text style={globalStyles.sectionTitleModern}>{titulo}</Text>
-
-      <FlatList
-        data={dados}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        scrollEnabled={false}
-        ListEmptyComponent={() => (
-          <View style={globalStyles.emptyContainer}>
-            <MaterialCommunityIcons name="receipt" size={48} color={colors.textEmptySecondary} />
-            <Text style={globalStyles.noDataText}>Nenhum registro para este mês.</Text>
-            <Text style={globalStyles.emptySubtext}>
-              Clique no '+' para adicionar seu primeiro {tipo}.
-            </Text>
-          </View>
-        )}
-      />
-    </View>
-  );
-};
 
 // ===================================================
 // 🔹 TELA PRINCIPAL - SAÍDAS
