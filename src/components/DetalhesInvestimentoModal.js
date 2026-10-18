@@ -22,10 +22,10 @@ import { calcularProgressoMeta } from '../utils/metas';
 // função recebia 0–1 e multiplicava por 100 de novo, um dos 3 cálculos
 // divergentes unificados nesta sprint (ver SPRINT4_DISCOVERY.md, seção 7).
 const ProgressBar = ({ progress, color }) => (
-  <View style={globalStyles.progressBarBackground}>
+  <View style={globalStyles.progressBackground}>
     <View
       style={[
-        globalStyles.progressBarFill,
+        globalStyles.progressFill,
         { width: `${progress}%`, backgroundColor: color },
       ]}
     />
@@ -261,7 +261,7 @@ export default function DetalhesInvestimentoModal({
                         </View>
                         <Text
                           style={[
-                            globalStyles.cardAmount,
+                            globalStyles.value,
                             {
                               color:
                                 item.tipo === 'Aporte'

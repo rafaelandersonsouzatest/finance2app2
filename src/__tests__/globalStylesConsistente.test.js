@@ -16,11 +16,7 @@ const ARQUIVO = path.join(RAIZ, 'styles', 'globalStyles.js');
 // decidido com o usuário (lote B). A lista só encolhe.
 const FANTASMAS_CONHECIDOS = [
   'inputGroup',
-  'progressBarBackground',
-  'progressBarFill',
-  'cardAmount',
   'sectionTitle',
-  'inputContainer',
   'mb30',
   'sectionTitleModern',
 ];

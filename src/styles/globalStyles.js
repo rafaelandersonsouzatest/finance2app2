@@ -718,6 +718,12 @@ export const globalStyles = StyleSheet.create({
   inputError: {
     borderColor: colors.error // Borda vermelha para indicar erro
   },
+  // Ícone ao lado do campo (o TextInput dentro usa [input, flex1])
+  inputWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
   errorMessage: {
     color: colors.error,
     fontSize: 12,

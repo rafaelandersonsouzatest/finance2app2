@@ -177,10 +177,10 @@ export default function ModalParcelasAdiantamento({
               {!usarValorIntegral && (
                 <View style={{ marginTop: 6 }}>
                   <Text style={globalStyles.label}>Valor com desconto:</Text>
-                  <View style={globalStyles.inputContainer}>
+                  <View style={globalStyles.inputWithIcon}>
                     <MaterialCommunityIcons name="cash-minus" size={20} color={colors.textSecondary} />
                     <TextInput
-                      style={globalStyles.input}
+                      style={[globalStyles.input, globalStyles.flex1]}
                       placeholder="R$ 0,00"
                       placeholderTextColor={colors.textSecondary}
                       keyboardType="numeric"

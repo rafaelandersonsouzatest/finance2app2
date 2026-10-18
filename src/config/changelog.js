@@ -17,7 +17,7 @@ export const CHANGELOG = [
   {
     versao: '1.10.2',
     data: '2026-10-17',
-    texto: 'Mensagens de sucesso (login, troca e redefinição de senha) agora aparecem com o ✓ verde, em vez do ícone vermelho de erro.',
+    texto: 'Mensagens de sucesso (login, troca e redefinição de senha) agora aparecem com o ✓ verde, em vez do ícone vermelho de erro. Nos detalhes do investimento, a barra de progresso da meta voltou a aparecer e os valores do histórico ficaram em destaque. Ao antecipar parcelas, o ícone do campo "Valor com desconto" fica ao lado do campo.',
   },
   {
     versao: '1.10.1',
