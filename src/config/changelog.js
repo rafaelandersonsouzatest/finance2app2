@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.10.2',
+    data: '2026-10-17',
+    texto: 'Mensagens de sucesso (login, troca e redefinição de senha) agora aparecem com o ✓ verde, em vez do ícone vermelho de erro.',
+  },
+  {
     versao: '1.10.1',
     data: '2026-10-15',
     texto: 'No iPhone, os botões "Valor Total" e "Valor da Parcela" (novo empréstimo e nova compra no cartão) voltaram a funcionar.',

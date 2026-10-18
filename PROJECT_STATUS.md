@@ -219,7 +219,12 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   `smallButtonGhost`, `smallButtonDangerText`). Prova: os 15 conjuntos de valores trocados são idênticos
   aos definidos. Ficou de fora de propósito: arranjos de layout (linha centralizada, `flex: 1`), que o
   CLAUDE.md permite escrever direto, e variações que mudariam a aparência (erro 13/`marginTop: 4` em 3
-  lugares).
+  lugares). **Teste manual pendente**: card de Aceitar/Recusar (Central de Avisos) e tela de Conexões —
+  ainda "em breve" no app, testar quando forem liberadas.
+- **Alerta de sucesso com ícone de erro ✅ (2026-10-17, 1.10.2)**: o `AlertaModal` ignorava o `tipo` que as
+  telas mandavam — todo `tipo: "success"` (login, esqueci/redefinir/alterar senha) saía com o ícone de
+  alerta vermelho. Agora `tipo: "success"` usa ✓ em `colors.success` (nova); `icone`/`corIcone`
+  explícitos continuam valendo.
 - **Backlog — card de Aceitar/Recusar duplicado (Opção B do lote B2)**: `ItemConviteDivisao`,
   `ItemPropostaAlteracao`, `ItemValorSemDestino` e o card de solicitação do `ConexoesScreen` repetem a
   mesma estrutura; um componente único eliminaria a duplicação (exige teste manual dos 4 fluxos).

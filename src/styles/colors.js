@@ -13,6 +13,9 @@ export const colors = {
   shadowColor: '#000',
   primary: '#4FC3F7',
   error: '#EF5350',
+  // Mensagem de sucesso (ícone do alerta). Mesmo valor de `balance` por
+  // coincidência: funções diferentes, podem divergir num tema.
+  success: '#81C784',
 
   // --- Cores de texto ---
   textPrimary: '#ffffff',

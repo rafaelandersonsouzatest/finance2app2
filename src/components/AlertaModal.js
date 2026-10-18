@@ -2,13 +2,20 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet, TouchableWithoutFeedba
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 
+// Ícone/cor padrão por `tipo` (quem passa `icone`/`corIcone` explícitos manda).
+// Sem `tipo` ou com outro valor, continua o alerta de sempre.
+const PADRAO_POR_TIPO = {
+  success: { icone: 'check-circle-outline', corIcone: colors.success },
+};
+
 export default function AlertaModal({
   visible,
   onClose,
   titulo = 'Atenção',
   mensagem = 'Ocorreu um erro inesperado.',
-  icone = 'alert-circle-outline',
-  corIcone = colors.expense,
+  tipo,
+  icone = PADRAO_POR_TIPO[tipo]?.icone ?? 'alert-circle-outline',
+  corIcone = PADRAO_POR_TIPO[tipo]?.corIcone ?? colors.expense,
   // ✨ LÓGICA DE BOTÕES CORRIGIDA E RESTAURADA
   // A prop 'botoes' continua existindo para múltiplos botões
   botoes,
