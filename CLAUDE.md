@@ -144,8 +144,11 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
 - `npm run start:dev` / `start:rafael` / `start:marina` / `start:christian` — roda o
   Expo com o ambiente correspondente.
 - `npm run android` / `npm run ios` / `npm run web` — build nativo local.
-- `npm run publish:dev` / `publish:rafael` / `publish:marina` / `publish:christian` —
-  EAS Update para o branch correspondente.
+- `.\publish-all.ps1` — publica a atualização (EAS Update) em `meu-app`, `rafael` e `christian` de
+  uma vez. Para um ambiente só: `npm run publish:dev` (meu-app) / `publish:rafael` /
+  `publish:marina` / `publish:christian`. **Todos publicam no branch `main`** — é o único que os
+  apps leem (canal `meuapp` do APK, canal `main` do link Expo Go). Publicar em outro branch não
+  dá erro, mas a atualização não chega a ninguém (aconteceu na 1.10.2).
 
 ## Armadilhas conhecidas neste código
 

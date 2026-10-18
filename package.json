@@ -11,10 +11,10 @@
     "start:rafael": "cross-env APP_ENV=rafael expo start",
     "start:marina": "cross-env APP_ENV=marina expo start",
     "start:christian": "cross-env APP_ENV=christian expo start",
-    "publish:dev": "cross-env APP_ENV=meu-app eas update --branch dev --message \"Atualização DEV\"",
-    "publish:rafael": "cross-env APP_ENV=rafael eas update --branch rafael --message \"Versão Rafael atualizada\"",
-    "publish:marina": "cross-env APP_ENV=marina eas update --branch marina --message \"Versão Marina atualizada\"",
-    "publish:christian": "cross-env APP_ENV=christian eas update --branch christian --message \"Versão Christian atualizada\"",
+    "publish:dev": "cross-env APP_ENV=meu-app eas update --branch main --message \"Atualização DEV\"",
+    "publish:rafael": "cross-env APP_ENV=rafael eas update --branch main --message \"Versão Rafael atualizada\"",
+    "publish:marina": "cross-env APP_ENV=marina eas update --branch main --message \"Versão Marina atualizada\"",
+    "publish:christian": "cross-env APP_ENV=christian eas update --branch main --message \"Versão Christian atualizada\"",
     "test": "jest"
   },
   "dependencies": {
