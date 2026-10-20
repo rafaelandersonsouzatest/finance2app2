@@ -10,6 +10,7 @@ import { useEntradas } from "../hooks/useEntradas";
 import { colors } from '../styles/colors';
 import { useGerarFixos } from '../hooks/useGerarFixos';
 import ModalGerarPendentes from '../components/ModalGerarPendentes';
+import { useAtalhoCriacao } from '../hooks/useAtalhoCriacao';
 
 export default function EntradasScreen() {
   // O estado do alerta agora precisa da prop 'botoes' para o caso de exclusão
@@ -29,6 +30,8 @@ export default function EntradasScreen() {
 
   // Modais
   const [modalCriacaoVisivel, setModalCriacaoVisivel] = useState(false);
+  // Atalho "+ Entrada" da tela inicial abre o formulário de sempre.
+  useAtalhoCriacao(() => setModalCriacaoVisivel(true));
   const [modalModelosVisivel, setModalModelosVisivel] = useState(false);
   const [historicoModalVisivel, setHistoricoModalVisivel] = useState(false);
   const [itemHistorico, setItemHistorico] = useState(null);

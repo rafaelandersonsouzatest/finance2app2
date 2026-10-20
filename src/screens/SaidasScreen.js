@@ -13,6 +13,7 @@ import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import ModalDetalhes from '../components/ModalDetalhes';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useAtalhoCriacao } from '../hooks/useAtalhoCriacao';
 import ModalEdicao from '../components/ModalEdicao';
 import ModalHistoricoParcelas from '../components/ModalHistoricoParcelas';
 import ModalEditorParcelas from '../components/ModalEditorParcelas';
@@ -267,6 +268,12 @@ export default function SaidasScreen() {
 
 
   const [modalCriacaoVisivel, setModalCriacaoVisivel] = useState(false);
+  // Atalhos "+ Gasto" / "+ Compra" da tela inicial: vai para a aba certa e
+  // abre o formulário de sempre.
+  useAtalhoCriacao((tipo) => {
+    setAbaAtiva(tipo === 'cartao' ? 'cartoes' : 'gastos');
+    setModalCriacaoVisivel(true);
+  });
   const [modalModelosVisivel, setModalModelosVisivel] = useState(false);
   const [alerta, setAlerta] = useState({ visivel: false, titulo: '', mensagem: '', botoes: [] });
   const [itemSelecionado, setItemSelecionado] = useState(null);

@@ -205,6 +205,9 @@ export const useProximosEventos = (dias = 7) => {
     vencidos,
     venceHoje,
     proximosDias,
+    // Todos os eventos do mês atual (pagos ou não) — resumo do card de
+    // Finanças na tela inicial; mesma busca, nenhuma a mais.
+    eventosDoMes: atual.eventos,
     loading: atual.loading || seguinte.loading,
     error: atual.error || seguinte.error || null,
     // As ações não dependem de qual instância (mês atual/seguinte) as expôs —

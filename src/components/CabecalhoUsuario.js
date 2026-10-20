@@ -9,6 +9,7 @@ import { useUserMenu } from '../contexts/UserMenuContext';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
 import { getNomeExibicao } from '../utils/perfil';
 import AvatarRenderer from './AvatarRenderer';
+import ToggleVisibilidade from './ToggleVisibilidade';
 
 // Bolinha vermelha com o número de pendências, no canto do sino.
 function Contador({ total }) {
@@ -46,7 +47,8 @@ function Contador({ total }) {
 //   - mostrarAgenda: atalho da Agenda Financeira (é de Finanças — some na
 //     tela inicial);
 //   - destaque: versão grande da tela inicial — avatar, "Olá 👋" + nome em
-//     destaque e o sino num botão quadrado (2026-10-20).
+//     destaque e, em botões quadrados, o olho (ocultar valores), a engrenagem
+//     e o sino (2026-10-20).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
 // dados próprio (ARQUITETURA.md seção 19).
 export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda = true, destaque = false }) {
@@ -89,6 +91,9 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
             </Text>
           </View>
         </TouchableOpacity>
+
+        {/* Olho de mostrar/ocultar valores (mesmo do topo de Finanças). */}
+        <ToggleVisibilidade size={22} style={globalStyles.cabecalhoDestaqueBotao} />
 
         <TouchableOpacity onPress={abrirMenu} style={globalStyles.cabecalhoDestaqueBotao} accessibilityLabel="Configurações">
           <MaterialCommunityIcons name="cog-outline" size={22} color={colors.textPrimary} />

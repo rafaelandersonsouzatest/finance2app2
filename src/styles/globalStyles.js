@@ -274,7 +274,7 @@ export const globalStyles = StyleSheet.create({
     borderColor: colors.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 12
+    marginLeft: 8
   },
   // Tela inicial: cards dos módulos (InicioScreen)
   moduleGrid: {
@@ -313,6 +313,66 @@ export const globalStyles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: 12
+  },
+  // Resumo dentro do card de Finanças ("A pagar · A receber")
+  moduleCardResumo: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: 4
+  },
+  // Título de seção da tela inicial ("Para hoje" + "Ver todos ›")
+  inicioSecaoCabecalho: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 10
+  },
+  inicioSecaoTitulo: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary
+  },
+  // Card de destaque no topo da tela inicial
+  destaqueCard: {
+    backgroundColor: colors.primary + '15',
+    borderWidth: 1,
+    borderColor: colors.primary + '40',
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 16
+  },
+  destaqueRotulo: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.primary
+  },
+  destaqueTexto: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 4
+  },
+  // Atalhos rápidos ("+ Gasto", "+ Entrada", "+ Compra")
+  atalhosLinha: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 16
+  },
+  atalhoBotao: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: colors.cardBackground,
+    borderWidth: 1,
+    borderColor: colors.borderLight
+  },
+  atalhoTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginTop: 6
   },
   // Mini Resumo
   miniResumoContainer: {
