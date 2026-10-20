@@ -122,7 +122,7 @@ export const useEmprestimos = (mes, ano) => {
           economiaTotal: 0,
           parcelaAtual: i + 1,
           totalParcelas,
-          dataVencimento: dataParcela.toISOString().split("T")[0],
+          dataVencimento: normalizarParaISO(dataParcela),
           pago: false,
           mes: dataParcela.getMonth() + 1,
           ano: dataParcela.getFullYear(),
@@ -264,7 +264,7 @@ export const useEmprestimos = (mes, ano) => {
       // 🔹 Ajusta data de pagamento se marcado como pago
       const dadosAtualizados = { ...dados };
       if (dadosAtualizados.pago && !dadosAtualizados.dataPagamento) {
-        dadosAtualizados.dataPagamento = new Date().toISOString().split("T")[0];
+        dadosAtualizados.dataPagamento = normalizarParaISO(new Date());
       } else if (!dadosAtualizados.pago) {
         dadosAtualizados.dataPagamento = null;
       }

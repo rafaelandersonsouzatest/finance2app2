@@ -166,6 +166,9 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   tratar como o mesmo recurso em graus diferentes.
 - `App.js` e alguns componentes têm blocos grandes de código comentado (versões
   antigas) — não copiar esse padrão em código novo.
+- Data para salvar (yyyy-mm-dd) sempre com `normalizarParaISO` (`src/utils/formatarData.js`), que
+  usa o horário do celular — nunca `toISOString().split('T')[0]` (é UTC: das 21h à meia-noite vira o
+  dia seguinte). Verificado pelo `npm test` (`padroesProibidos.test.js`).
 - Toda entrada/exibição de valor monetário deve usar `useCurrencyInput`/`parseBRL`
   (`src/utils/formatarValor.js`) — nunca `parseFloat`/regex própria num campo novo.
 - `ModernTabs` dentro de um modal (bottom-sheet) precisa que o container pai tenha

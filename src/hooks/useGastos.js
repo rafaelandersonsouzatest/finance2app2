@@ -290,7 +290,7 @@ export const useGastos = (mes, ano) => {
 
       if (dadosAtualizados.pago === true && !dadosAtualizados.dataPagamento)
         dadosAtualizados.dataPagamento =
-          new Date().toISOString().split("T")[0];
+          normalizarParaISO(new Date());
       if (dadosAtualizados.pago === false)
         dadosAtualizados.dataPagamento = null;
 

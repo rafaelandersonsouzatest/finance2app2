@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
+import { normalizarParaISO } from '../utils/formatarData';
 import CartaoVisual from './CartaoVisual';
 
 function Indicador({ label, valor, cor }) {
@@ -141,7 +142,7 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
       return { ...representativa, quitada };
     });
 
-    const hojeISO = new Date().toISOString().split('T')[0];
+    const hojeISO = normalizarParaISO(new Date());
 
     const saldoUtilizado = parcelas.reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
     const totalCompras = compras.reduce((acc, c) => acc + (Number(c.valorTotal) || 0), 0);

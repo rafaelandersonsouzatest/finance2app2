@@ -34,4 +34,13 @@ describe('padrões proibidos', () => {
   it("nenhum import('react-native') dinâmico", () => {
     expect(ocorrencias(/import\(\s*['"]react-native['"]\s*\)/)).toEqual([]);
   });
+
+  // Data (yyyy-mm-dd) cortada do toISOString(): é o dia em UTC — no Brasil,
+  // das 21h à meia-noite vira o dia seguinte (data de pagamento errada,
+  // 2026-10-20). Use normalizarParaISO(data) de utils/formatarData.js, que
+  // usa o horário do celular. (toISOString() inteiro, como carimbo de
+  // horário, continua permitido.)
+  it('nenhuma data cortada do toISOString()', () => {
+    expect(ocorrencias(/toISOString\(\)\s*\.\s*(split\(\s*['"]T['"]\s*\)|slice\(\s*0\s*,\s*10\s*\)|substring\(\s*0\s*,\s*10\s*\))/)).toEqual([]);
+  });
 });

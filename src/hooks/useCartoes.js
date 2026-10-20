@@ -232,7 +232,7 @@ export const useCartoes = (month, year) => {
           dataCompra: dataBaseISO,
           parcelaAtual: i + 1,
           totalParcelas: parcelas,
-          dataVencimento: dataVencimentoFinal.toISOString().split('T')[0],
+          dataVencimento: normalizarParaISO(dataVencimentoFinal),
           pago: false,
           adiantada: false,
           mes: dataVencimentoFinal.getMonth() + 1,
@@ -364,7 +364,7 @@ export const useCartoes = (month, year) => {
       }
 
       if (dadosAtualizados.pago === true && !dadosAtualizados.dataPagamento) {
-        dadosAtualizados.dataPagamento = new Date().toISOString().split('T')[0];
+        dadosAtualizados.dataPagamento = normalizarParaISO(new Date());
       } else if (dadosAtualizados.pago === false && dadosAtualizados.dataPagamento) {
         dadosAtualizados.dataPagamento = null;
       }
@@ -700,7 +700,7 @@ export const useCartoes = (month, year) => {
       const dadosAtualizados = {
         pago: novoStatus,
         dataPagamento: novoStatus
-          ? new Date().toISOString().split('T')[0]
+          ? normalizarParaISO(new Date())
           : null,
         atualizadoEm: serverTimestamp(),
       };
