@@ -40,7 +40,11 @@ function Roda({ itens, indice, onMudar }) {
   const doUsuario = useRef(false);
 
   // Valor mudou por fora (toque num item, dia 31 → fevereiro): leva a roda até ele.
+  // Nunca enquanto o dedo/deslize está ativo: num giro forte a tela chega a
+  // receber um valor já ultrapassado, e voltar até ele brigava com o giro
+  // (vai e volta sem fim — 2026-10-20).
   useEffect(() => {
+    if (doUsuario.current) return;
     if (indice !== indiceNaTela.current) {
       indiceNaTela.current = indice;
       ref.current?.scrollToOffset({ offset: indice * ITEM_HEIGHT, animated: true });
