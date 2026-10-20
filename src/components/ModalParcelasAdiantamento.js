@@ -14,6 +14,8 @@ import { vibrarLeve } from '../utils/haptics';
 import SeletorData from './SeletorData';
 import { useCurrencyInput } from '../hooks/useCurrencyInput';
 import AreaFormulario from './AreaFormulario';
+import { normalizarParaISO } from '../utils/formatarData';
+import { lerData, formatarData } from '../utils/roletaData';
 
 
 
@@ -26,10 +28,8 @@ export default function ModalParcelasAdiantamento({
 }) {
   const [selecionadas, setSelecionadas] = useState([]);
   const [usarDataAtual, setUsarDataAtual] = useState(true);
-  const [dataEscolhida, setDataEscolhida] = useState({
-    mes: new Date().getMonth() + 1,
-    ano: new Date().getFullYear(),
-  });
+  // Data personalizada em dd-mm-aaaa (com o dia: é o dia em que foi pago).
+  const [dataEscolhida, setDataEscolhida] = useState(() => formatarData(lerData('')));
   const [usarValorIntegral, setUsarValorIntegral] = useState(true);
   const [valorComDesconto, setValorComDesconto] = useState(0);
   const {
@@ -42,10 +42,7 @@ export default function ModalParcelasAdiantamento({
     if (visivel) {
       setSelecionadas([]);
       setUsarDataAtual(true);
-      setDataEscolhida({
-        mes: new Date().getMonth() + 1,
-        ano: new Date().getFullYear(),
-      });
+      setDataEscolhida(formatarData(lerData('')));
       setUsarValorIntegral(true);
       setValorComDesconto(0);
       setValorComDescontoTexto('');
@@ -62,9 +59,10 @@ export default function ModalParcelasAdiantamento({
   const confirmar = async () => {
     if (selecionadas.length === 0) return;
 
-    const dataFinal = usarDataAtual
-      ? new Date().toISOString().split('T')[0]
-      : `${dataEscolhida.ano}-${String(dataEscolhida.mes).padStart(2, '0')}-01`;
+    // Sempre no horário local: toISOString() é UTC e, das 21h à meia-noite,
+    // gravava "hoje" como amanhã. A data personalizada guardava só mês/ano
+    // (dia 01) — agora vale o dia escolhido (2026-10-20).
+    const dataFinal = normalizarParaISO(usarDataAtual ? new Date() : dataEscolhida);
 
     const valorFinal = usarValorIntegral ? null : valorComDesconto;
 
@@ -148,11 +146,8 @@ export default function ModalParcelasAdiantamento({
                 <>
                   <Text style={globalStyles.label}>Data personalizada:</Text>
                   <SeletorData
-                    value={`${String(dataEscolhida.mes).padStart(2, '0')}-${dataEscolhida.ano}`}
-                    onChangeText={(novaData) => {
-                      const [dia, mes, ano] = novaData.split('-');
-                      setDataEscolhida({ mes: parseInt(mes), ano: parseInt(ano) });
-                    }}
+                    value={dataEscolhida}
+                    onChangeText={setDataEscolhida}
                   />
                 </>
               )}
