@@ -4,9 +4,12 @@ Este arquivo orienta o Claude Code ao trabalhar neste repositório.
 
 ## Visão do produto
 
-Este projeto **não é apenas um aplicativo de controle financeiro**. O objetivo de
-longo prazo é construir uma plataforma financeira usando a mesma base de código para
-Pessoa Física, Casais, Famílias, Pequenas Empresas e Empresas.
+Este projeto **não é apenas um aplicativo de controle financeiro**: desde 2026-10-20 é um
+app de **organização pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único
+funcional); planejados: hábitos, crianças (vacinas, consultas), lista de tarefas, compras —
+um por vez, priorizando os que se conectam às finanças. A tela inicial (`InicioScreen`)
+mostra os módulos. Para Finanças, o objetivo de longo prazo continua: a mesma base de
+código para Pessoa Física, Casais, Famílias, Pequenas Empresas e Empresas.
 
 Toda decisão técnica deve considerar essa visão — **mas sem sacrificar a simplicidade
 do MVP atual**. Ver `ROADMAP.md` para as fases (MVP Mobile → Publicação → Modo Família

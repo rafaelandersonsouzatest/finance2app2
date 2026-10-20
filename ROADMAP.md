@@ -222,6 +222,20 @@ desenho técnico completo.
 | Fase 6 — IA | `cartaoId` estável é a mesma chave que reconhecimento de padrão de gasto por cartão (ex.: "esse cartão você usa mais para Lazer") precisaria — sem ela, esse tipo de recurso ficaria refém de comparação de texto frágil, mesmo raciocínio já registrado para `categoriaId` acima. |
 | Nova fase a considerar (Open Finance, seção Product Discovery) | Um cartão cadastrado com identidade própria (nome, banco, cor, vencimento) é a estrutura de dados natural para receber, no futuro, uma importação automática de fatura por Open Finance — não implementado, só uma base que não precisaria ser redesenhada quando essa fase for avaliada. |
 
+## Atualização — App de organização pessoal com módulos (2026-10-20)
+
+Decisão do usuário: o app deixa de ser só de organização financeira e passa a ser de **organização
+pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcional).
+
+- **Feito (2026-10-20):** tela inicial ("casa", `InicioScreen`) é a 1ª tela do app — card de
+  Finanças (só o nome) + 4 cards "Em breve" **sem nome** (decisão do usuário). Finanças abre as abas
+  de sempre; o ⌂ no cabeçalho volta à tela inicial.
+- **Módulos planejados** (um por vez, cada um com proposta própria): controle de **hábitos**; coisas
+  das **crianças** (vacinas, consultas…); **lista de tarefas** (to-do); **compras**.
+- **Para depois:** em Configurações, o usuário escolher **abrir o app direto num módulo** (em vez da
+  tela inicial).
+- Pendente antes da loja: **nome do app** mais amplo que "Financeiro".
+
 ## Ideias registradas para depois (2026-10-14)
 
 Anotadas a pedido do usuário — **não iniciar sem alinhar**.

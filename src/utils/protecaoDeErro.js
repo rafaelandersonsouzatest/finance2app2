@@ -5,7 +5,7 @@ export const TAMANHO_MAXIMO_MENSAGEM = 500;
 
 // O que o botão do aviso oferece: na 1ª falha, tentar de novo; se falhar de
 // novo logo depois, sair dali — o usuário nunca fica preso num ciclo.
-// nivel 'tela' → volta ao Resumo; nivel 'app' → recarrega o app.
+// nivel 'tela' → volta à tela inicial (módulos); nivel 'app' → recarrega o app.
 export function acaoDoAviso(falhasSeguidas, nivel = 'tela') {
   if (falhasSeguidas <= 1) return 'tentar';
   return nivel === 'app' ? 'recarregar' : 'inicio';

@@ -49,7 +49,7 @@ export default class ProtecaoDeErro extends Component {
   tentarDeNovo = () => this.setState({ erro: null });
 
   voltarAoInicio = () => {
-    navigate('Tabs', { screen: 'Resumo' });
+    navigate('Inicio');
     this.rearmar();
   };
 

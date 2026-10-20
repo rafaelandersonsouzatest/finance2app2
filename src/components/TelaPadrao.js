@@ -21,14 +21,10 @@ import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import ToggleVisibilidade from '../components/ToggleVisibilidade';
 import { vibrarLeve, vibrarSucesso, vibrarAlerta, vibrarMedio } from '../utils/haptics';
 import FabMenu from '../components/FabMenu';
-import { useNavigation } from '@react-navigation/native';
-import { useAuth } from '../auth/useAuth';
-import { useUserMenu } from '../contexts/UserMenuContext';
-import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
-import { getNomeExibicao } from '../utils/perfil';
 import { calcularProgressoMeta } from '../utils/metas';
 import { useFabPosition } from '../hooks/useFabPosition';
 import BotaoStatusPagamento from './BotaoStatusPagamento';
+import CabecalhoUsuario from './CabecalhoUsuario';
 
 
 
@@ -99,15 +95,6 @@ export default function TelaPadrao({
   } = useDateFilter();
 
   const { formatValue } = useVisibility();
-  const { profile } = useAuth();
-  const { open: abrirMenuUsuario } = useUserMenu();
-  const { convitesPendentes, propostasPendentes, despesasComValorSemDestino } = useDivisaoDespesaContext();
-  const navigation = useNavigation();
-  // Tudo que precisa de uma decisão do usuário sobre divisão de despesa
-  // (seção 11.3): convite recebido, proposta de alteração recebida, ou valor
-  // "sem destino" de um cancelamento anterior ainda não resolvido.
-  const totalPendencias =
-    convitesPendentes.length + propostasPendentes.length + despesasComValorSemDestino.length;
 
   const handleAbrirDetalhes = (item) => {
     onPressItem?.(item);
@@ -315,75 +302,8 @@ export default function TelaPadrao({
 
 const renderHeader = () => (
   <View style={[globalStyles.header, { flexDirection: 'column', alignItems: 'stretch' }]}>
-    {/* Identidade do usuário (abre o Menu do Usuário/Configurações) + atalhos
-        diretos para Central de Avisos e Agenda Financeira — ver
-        SPRINT3_DISCOVERY.md seção 6. Aparece em todas as telas que usam
-        TelaPadrao. */}
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-      <TouchableOpacity
-        onPress={() => {
-          vibrarLeve();
-          abrirMenuUsuario();
-        }}
-        style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
-      >
-        <MaterialCommunityIcons
-          name="account-circle-outline"
-          size={16}
-          color={colors.textSecondary}
-          style={{ marginRight: 4 }}
-        />
-        <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-          Olá, {getNomeExibicao(profile)}
-        </Text>
-        <MaterialCommunityIcons
-          name="chevron-down"
-          size={16}
-          color={colors.textSecondary}
-          style={{ marginLeft: 2 }}
-        />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        onPress={() => {
-          vibrarLeve();
-          navigation.navigate('CentralAvisos');
-        }}
-        style={{ marginLeft: 12, padding: 2 }}
-      >
-        <MaterialCommunityIcons name="bell-outline" size={20} color={colors.textSecondary} />
-        {totalPendencias > 0 && (
-          <View
-            style={{
-              position: 'absolute',
-              top: -2,
-              right: -4,
-              minWidth: 14,
-              height: 14,
-              borderRadius: 7,
-              paddingHorizontal: 2,
-              backgroundColor: colors.error,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: colors.textOnColor, fontSize: 9, fontWeight: '700' }}>
-              {totalPendencias > 9 ? '9+' : totalPendencias}
-            </Text>
-          </View>
-        )}
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        onPress={() => {
-          vibrarLeve();
-          navigation.navigate('AgendaFinanceira');
-        }}
-        style={{ marginLeft: 12, padding: 2 }}
-      >
-        <MaterialCommunityIcons name="calendar-month-outline" size={20} color={colors.textSecondary} />
-      </TouchableOpacity>
-    </View>
+    {/* Identidade + avisos + agenda, e o ⌂ que volta à tela inicial dos módulos. */}
+    <CabecalhoUsuario mostrarInicio />
 
     {/* Linha superior: título */}
     <View style={{ alignItems: 'flex-start' }}>

@@ -5,6 +5,7 @@
 // ganham botão de voltar e gesto nativo de graça.
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabs from './BottomTabs';
+import InicioScreen from '../screens/InicioScreen';
 import ContaScreen from '../screens/ContaScreen';
 import AlterarSenhaScreen from '../screens/AlterarSenhaScreen';
 import FinanceiroScreen from '../screens/FinanceiroScreen';
@@ -34,6 +35,14 @@ export default function MainStack() {
         headerTitleStyle: { fontWeight: '600' },
       }}
     >
+      {/* Tela inicial com os módulos (1ª da pilha = onde o app abre).
+          "Tabs" é o módulo Finanças — o nome ficou para não quebrar os
+          atalhos que já navegam para ele. */}
+      <Stack.Screen
+        name="Inicio"
+        component={InicioScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name="Tabs"
         component={BottomTabs}

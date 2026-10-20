@@ -244,6 +244,44 @@ export const globalStyles = StyleSheet.create({
     color: colors.expense,
     letterSpacing: -0.3
   },
+  // Tela inicial: cards dos módulos (InicioScreen)
+  moduleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 12
+  },
+  moduleCard: {
+    width: '48%',
+    minHeight: 120,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: colors.cardBackground,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    justifyContent: 'space-between'
+  },
+  // Módulo principal (Finanças): largura inteira, borda na cor do app
+  moduleCardFeatured: {
+    width: '100%',
+    borderColor: colors.primary
+  },
+  // Módulo ainda não disponível
+  moduleCardSoon: {
+    opacity: 0.5,
+    borderStyle: 'dashed'
+  },
+  moduleCardTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 12
+  },
+  moduleCardSoonText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginTop: 12
+  },
   // Mini Resumo
   miniResumoContainer: {
     flexDirection: 'row',
