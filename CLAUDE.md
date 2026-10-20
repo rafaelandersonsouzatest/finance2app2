@@ -190,6 +190,12 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   "Sucesso!", detalhes → edição/histórico, edição → confirmar exclusão) usar
   `useTrocaDeModal` (`src/hooks/useTrocaDeModal.js`): fecha o atual, `abrirDepoisDeFechar(...)` e
   `onDismiss={aoTerminarDeFechar}` no modal que fecha. Android não tem o problema — testar no iPhone.
+- **Elemento que some com animação deve SAIR da tela quando fechado** (renderização condicional +
+  `entering`/`exiting` do `react-native-reanimated`), nunca só ficar encolhido/invisível montado:
+  uma animação interrompida o deixa preso, por cima do conteúdo, recebendo os toques. Também nunca
+  criar animações uma vez com o tamanho inicial de uma lista que pode crescer. Os dois juntos
+  deixavam a tela branca (iPhone) / fechavam o app (Android) e bloqueavam o "pago" dos cards
+  (`FabMenu.js`, 2026-10-20).
 - **Teste de teclado/modal no Expo Go não garante o APK** — já enganou uma vez (ver
   `PROJECT_STATUS.md` seção 24). Mudança de layout com teclado se valida no APK.
 - **Número de versão:** o que o usuário vê no Sobre é o `versao` da primeira entrada de

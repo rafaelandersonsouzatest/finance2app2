@@ -1,13 +1,30 @@
-import { useState, useRef } from 'react';
-import { View, TouchableOpacity, Animated, Text } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, TouchableOpacity, Text } from 'react-native';
+import Animated, {
+  ZoomIn,
+  ZoomOut,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { useFabPosition } from '../hooks/useFabPosition';
 import { colors } from '../styles/colors';
 
-// O componente FabMenuItem não precisa de alterações
-const FabMenuItem = ({ icon, label, onPress, style }) => (
-  <Animated.View style={[globalStyles.fabMenuItemContainer, style]}>
+// As opções SÓ EXISTEM enquanto o menu está aberto: fechou, saem da tela de
+// verdade — a animação de entrar/sair fica com o Reanimated (`entering`/
+// `exiting`), que tira o elemento da árvore no fim. Antes as opções ficavam
+// sempre montadas, só encolhidas e invisíveis, e uma animação que parava no
+// meio as deixava pequenas no fundo bloqueando o toque nos cards; e as
+// animações eram criadas uma vez com o nº de opções inicial — passar de 1
+// opção (Cartões/Empréstimos) para 3 (Gastos) quebrava a tela (2026-10-20).
+const FabMenuItem = ({ label, onPress, index }) => (
+  <Animated.View
+    style={globalStyles.fabMenuItemContainer}
+    entering={ZoomIn.delay(index * 50).springify().damping(14)}
+    exiting={ZoomOut.duration(150)}
+  >
     <Text style={globalStyles.fabMenuItemLabel}>{label}</Text>
     <TouchableOpacity
       style={globalStyles.fabMenuItemButton}
@@ -23,90 +40,44 @@ export default function FabMenu({ actions }) {
   // 🔹 `globalStyles.fabMenuContainer` tem sua própria fórmula de `bottom`,
   // fixa e sem considerar safe area — uma 3ª implementação independente da
   // mesma lógica que `TelaPadrao.js`/`CategoriasManager.js` já centralizaram
-  // em `useFabPosition`. Sobrepomos aqui em vez de editar o estilo estático
-  // (globalStyles.js é dependência de 39 arquivos — risco desnecessário).
+  // em `useFabPosition`. Sobrepomos aqui em vez de editar o estilo estático.
   const fabPosition = useFabPosition();
   const [isOpen, setIsOpen] = useState(false);
-  const toggleAnimation = useRef(new Animated.Value(0)).current;
-  const itemAnimations = useRef(actions.map(() => new Animated.Value(0))).current;
 
-  const toggleMenu = () => {
-    const toValue = isOpen ? 0 : 1;
-
-    Animated.spring(toggleAnimation, {
-      toValue,
-      friction: 6,
-      useNativeDriver: true,
-    }).start();
-
-    const animations = itemAnimations.map(anim =>
-      Animated.spring(anim, {
-        toValue,
-        friction: 7,
-        tension: 50,
-        useNativeDriver: true,
-      })
-    );
-
-    if (isOpen) {
-      Animated.stagger(50, animations.reverse()).start();
-    } else {
-      Animated.stagger(50, animations).start();
-    }
-
-    setIsOpen(!isOpen);
-  };
-
-  const rotation = {
-    transform: [
-      {
-        rotate: toggleAnimation.interpolate({
-          inputRange: [0, 1],
-          outputRange: ['0deg', '45deg'],
-        }),
-      },
-    ],
-  };
+  // Giro do "+" (vira "x" aberto). Sempre acompanha `isOpen`: mesmo que uma
+  // animação seja interrompida, o próximo render manda para o valor certo.
+  const giro = useSharedValue(0);
+  useEffect(() => {
+    giro.value = withSpring(isOpen ? 1 : 0, { damping: 12 });
+  }, [isOpen]);
+  const estiloGiro = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${giro.value * 45}deg` }],
+  }));
 
   return (
-    <View style={[globalStyles.fabMenuContainer, fabPosition]}>
-      {/* ✨ Container APENAS para os itens do menu */}
-      <View style={globalStyles.fabItemsWrapper}>
-        {actions.map((action, index) => {
-          const itemStyle = {
-            transform: [
-              {
-                scale: itemAnimations[index].interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 1], // Começa invisível e escala para 1
-                }),
-              },
-            ],
-            opacity: itemAnimations[index],
-          };
-
-          return (
+    <View style={[globalStyles.fabMenuContainer, fabPosition]} pointerEvents="box-none">
+      <View style={globalStyles.fabItemsWrapper} pointerEvents="box-none">
+        {isOpen &&
+          actions.map((action, index) => (
             <FabMenuItem
               key={action.name}
-              icon={action.icon}
+              index={index}
               label={action.label}
               onPress={() => {
+                setIsOpen(false);
                 action.onPress();
-                if (isOpen) toggleMenu();
               }}
-              style={itemStyle}
             />
-          );
-        })}
+          ))}
       </View>
 
-      {/* Botão Principal renderizado DEPOIS para ficar por cima */}
+      {/* Botão principal renderizado DEPOIS para ficar por cima */}
       <TouchableOpacity
         style={globalStyles.fabPrimary}
-        onPress={toggleMenu}
+        onPress={() => setIsOpen((aberto) => !aberto)}
         activeOpacity={1}
       >
-        <Animated.View style={rotation}>
+        <Animated.View style={estiloGiro}>
           <MaterialCommunityIcons name="plus" size={30} color={colors.textOnColor} />
         </Animated.View>
       </TouchableOpacity>
