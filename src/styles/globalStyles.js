@@ -996,23 +996,32 @@ export const globalStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight
   },
-  modalSelectorRow: {
+  // Ano entre setas ‹ 2026 ›
+  monthYearHeader: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 8
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: 8,
+    marginBottom: 12
   },
-  modalScroll: {
-    flex: 1,
-    maxHeight: 240
+  // Grade 3×4 dos meses
+  monthGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10
   },
-  modalOption: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
-    height: 40 // 👈 necessário para centralizar o scroll com precisão
+  monthGridItem: {
+    width: '31%',
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderLight
   },
-  modalOptionSelected: {
-    backgroundColor: colors.primary + '15'
+  monthGridItemSelected: {
+    backgroundColor: colors.primary + '15',
+    borderColor: colors.primary
   },
   modalOptionText: {
     textAlign: 'center',
@@ -1038,16 +1047,5 @@ export const globalStyles = StyleSheet.create({
   modalCancelText: {
     color: colors.textSecondary,
     fontWeight: '600'
-  },
-  modalConfirmBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14
-  },
-  modalConfirmText: {
-    color: colors.textOnColor,
-    fontWeight: 'bold',
-    textAlign: 'center'
   },
 });

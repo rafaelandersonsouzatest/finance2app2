@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   Modal,
-  ScrollView,
   StyleSheet,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -37,14 +36,16 @@ export default function MonthYearPicker({
   isCurrentMonth,
 }) {
   const [modalVisible, setModalVisible] = useState(false);
-  const [tempMonth, setTempMonth] = useState(selectedMonth);
+  // Ano mostrado na janela (as setas ‹ › trocam; o mês é escolhido num toque).
   const [tempYear, setTempYear] = useState(selectedYear);
 
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 15 }, (_, i) => currentYear - 7 + i);
+  const abrirJanela = () => {
+    setTempYear(selectedYear);
+    setModalVisible(true);
+  };
 
-  const handleConfirm = () => {
-    onSelect(tempMonth, tempYear);
+  const escolherMes = (mes) => {
+    onSelect(mes, tempYear);
     setModalVisible(false);
   };
 
@@ -88,7 +89,7 @@ export default function MonthYearPicker({
         </TouchableOpacity>
 
         <TouchableOpacity
-          onPress={() => setModalVisible(true)}
+          onPress={abrirJanela}
           activeOpacity={0.85}
           style={globalStyles.datePickerCenterBtn}
         >
@@ -119,108 +120,50 @@ export default function MonthYearPicker({
         )}
       </View>
 
-      {/* Modal centralizado */}
-<Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-  <View style={globalStyles.modalOverlayCenter}>
-    <View style={globalStyles.modalBox}>
-      <Text style={globalStyles.modalTitle}>Selecionar mês e ano</Text>
+      {/* Janela de mês/ano: grade dos 12 meses (um toque escolhe e fecha) e o
+          ano entre setas — sem listas roláveis (antes pulavam de volta para o
+          item selecionado a cada toque, e a conta da rolagem usava 45 de
+          altura para linhas de 40). */}
+      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
+        <View style={globalStyles.modalOverlayCenter}>
+          <View style={globalStyles.modalBox}>
+            <Text style={globalStyles.modalTitle}>Selecionar mês e ano</Text>
 
-      <View style={globalStyles.modalSelectorRow}>
-        {/* SCROLL DE MESES */}
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          style={globalStyles.modalScroll}
-          ref={(ref) => {
-            if (ref && tempMonth) {
-              setTimeout(() => {
-                const index = months.findIndex((m) => m.value === tempMonth);
-                if (index >= 0) ref.scrollTo({ y: index * 45 - 90, animated: false });
-              }, 10);
-            }
-          }}
-        >
-          {months.map((month) => (
-            <TouchableOpacity
-              key={month.value}
-              style={[
-                globalStyles.modalOption,
-                tempMonth === month.value && globalStyles.modalOptionSelected,
-              ]}
-              onPress={() => {
-                setTempMonth(month.value);
-              }}
-            >
-              <Text
-                style={[
-                  globalStyles.modalOptionText,
-                  tempMonth === month.value && globalStyles.modalOptionTextSelected,
-                  tempMonth === month.value && { fontSize: 18, fontWeight: '800' }, // 👈 destaque
-                ]}
-              >
-                {month.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+            <View style={globalStyles.monthYearHeader}>
+              <TouchableOpacity onPress={() => setTempYear((a) => a - 1)} style={styles.iconPad}>
+                <MaterialCommunityIcons name="chevron-left" size={26} color={colors.textSecondary} />
+              </TouchableOpacity>
+              <Text style={globalStyles.datePickerText}>{tempYear}</Text>
+              <TouchableOpacity onPress={() => setTempYear((a) => a + 1)} style={styles.iconPad}>
+                <MaterialCommunityIcons name="chevron-right" size={26} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
 
-        {/* SCROLL DE ANOS */}
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          style={globalStyles.modalScroll}
-          ref={(ref) => {
-            if (ref && tempYear) {
-              setTimeout(() => {
-                const index = years.findIndex((y) => y === tempYear);
-                if (index >= 0) ref.scrollTo({ y: index * 45 - 90, animated: false });
-              }, 10);
-            }
-          }}
-        >
-          {years.map((year) => (
-            <TouchableOpacity
-              key={year}
-              style={[
-                globalStyles.modalOption,
-                tempYear === year && globalStyles.modalOptionSelected,
-              ]}
-              onPress={() => {
-                setTempYear(year);
-              }}
-            >
-              <Text
-                style={[
-                  globalStyles.modalOptionText,
-                  tempYear === year && globalStyles.modalOptionTextSelected,
-                  tempYear === year && { fontSize: 18, fontWeight: '800' }, // 👈 destaque
-                ]}
-              >
-                {year}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
+            <View style={globalStyles.monthGrid}>
+              {months.map((month) => {
+                const selecionado = month.value === selectedMonth && tempYear === selectedYear;
+                return (
+                  <TouchableOpacity
+                    key={month.value}
+                    style={[globalStyles.monthGridItem, selecionado && globalStyles.monthGridItemSelected]}
+                    onPress={() => escolherMes(month.value)}
+                  >
+                    <Text style={[globalStyles.modalOptionText, selecionado && globalStyles.modalOptionTextSelected]}>
+                      {month.label.slice(0, 3)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
-      {/* Botões confirm/cancel */}
-      <View style={globalStyles.modalButtonsRow}>
-        <TouchableOpacity
-          onPress={() => {
-            setTempMonth(selectedMonth);
-            setTempYear(selectedYear);
-            setModalVisible(false);
-          }}
-          style={globalStyles.modalCancelBtn}
-        >
-          <Text style={globalStyles.modalCancelText}>Cancelar</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={handleConfirm} style={globalStyles.modalConfirmBtn}>
-          <Text style={globalStyles.modalConfirmText}>Confirmar</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </View>
-</Modal>
+            <View style={globalStyles.modalButtonsRow}>
+              <TouchableOpacity onPress={() => setModalVisible(false)} style={globalStyles.modalCancelBtn}>
+                <Text style={globalStyles.modalCancelText}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
