@@ -202,6 +202,10 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   criar animações uma vez com o tamanho inicial de uma lista que pode crescer. Os dois juntos
   deixavam a tela branca (iPhone) / fechavam o app (Android) e bloqueavam o "pago" dos cards
   (`FabMenu.js`, 2026-10-20).
+- **Toda tela já tem rede de proteção contra erros** (`ProtecaoDeErro`, aplicada pelos navegadores
+  via `screenLayout` — tela nova registrada no `MainStack`/`BottomTabs` fica protegida sozinha; não
+  embrulhar à mão). Ela só pega erro ao desenhar; erro em `onPress`/async continua precisando de
+  `try/catch` + alerta. Erros ficam em `registrosErro` (anônimo, ver Console do Firebase).
 - **Teste de teclado/modal no Expo Go não garante o APK** — já enganou uma vez (ver
   `PROJECT_STATUS.md` seção 24). Mudança de layout com teclado se valida no APK.
 - **Número de versão:** o que o usuário vê no Sobre é o `versao` da primeira entrada de
