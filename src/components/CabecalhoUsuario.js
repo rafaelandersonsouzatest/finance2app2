@@ -35,9 +35,11 @@ function Contador({ total }) {
   );
 }
 
-// Linha de identidade do topo: "Olá, Nome ▼" (abre o Menu do Usuário) +
-// atalhos para a Central de Avisos e a Agenda Financeira (ver
-// SPRINT3_DISCOVERY.md seção 6). Antes ficava dentro do TelaPadrao; virou
+// Linha de identidade do topo: "Olá, Nome" (abre a Conta/perfil) + atalhos
+// para a Central de Avisos, a Agenda Financeira e o ⚙️ do Menu do Usuário
+// (configurações) — ver SPRINT3_DISCOVERY.md seção 6. Até 2026-10-20 o menu
+// abria tocando no nome; agora o nome/avatar leva ao perfil e a engrenagem às
+// configurações (padrão dos apps, decisão do usuário). Antes ficava dentro do TelaPadrao; virou
 // componente para a tela inicial (InicioScreen) usar a mesma (2026-10-20).
 //   - mostrarInicio: botão "⌂" que volta à tela inicial dos módulos (telas
 //     de Finanças);
@@ -62,6 +64,10 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
     vibrarLeve();
     abrirMenuUsuario();
   };
+  const abrirConta = () => {
+    vibrarLeve();
+    navigation.navigate('Conta');
+  };
   const abrirAvisos = () => {
     vibrarLeve();
     navigation.navigate('CentralAvisos');
@@ -71,9 +77,9 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
     return (
       <View style={globalStyles.cabecalhoDestaque}>
         <TouchableOpacity
-          onPress={abrirMenu}
+          onPress={abrirConta}
           style={globalStyles.cabecalhoDestaqueIdentidade}
-          accessibilityLabel="Abrir o menu do usuário"
+          accessibilityLabel="Abrir minha conta"
         >
           <AvatarRenderer avatar={profile?.avatarUrl} nome={getNomeExibicao(profile)} tamanho={52} />
           <View style={{ marginLeft: 12, flex: 1 }}>
@@ -82,6 +88,10 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
               {getNomeExibicao(profile)}
             </Text>
           </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={abrirMenu} style={globalStyles.cabecalhoDestaqueBotao} accessibilityLabel="Configurações">
+          <MaterialCommunityIcons name="cog-outline" size={22} color={colors.textPrimary} />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={abrirAvisos} style={globalStyles.cabecalhoDestaqueBotao} accessibilityLabel="Avisos">
@@ -107,7 +117,7 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity onPress={abrirMenu} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      <TouchableOpacity onPress={abrirConta} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <MaterialCommunityIcons
           name="account-circle-outline"
           size={16}
@@ -117,12 +127,6 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
           Olá, {getNomeExibicao(profile)}
         </Text>
-        <MaterialCommunityIcons
-          name="chevron-down"
-          size={16}
-          color={colors.textSecondary}
-          style={{ marginLeft: 2 }}
-        />
       </TouchableOpacity>
 
       <TouchableOpacity onPress={abrirAvisos} style={{ marginLeft: 12, padding: 2 }}>
@@ -141,6 +145,10 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
           <MaterialCommunityIcons name="calendar-month-outline" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       )}
+
+      <TouchableOpacity onPress={abrirMenu} style={{ marginLeft: 12, padding: 2 }} accessibilityLabel="Configurações">
+        <MaterialCommunityIcons name="cog-outline" size={20} color={colors.textSecondary} />
+      </TouchableOpacity>
     </View>
   );
 }
