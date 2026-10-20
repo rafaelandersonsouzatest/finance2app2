@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, Image } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Image, TouchableOpacity } from 'react-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { globalStyles } from '../styles/globalStyles';
@@ -7,6 +7,11 @@ import { colors } from '../styles/colors';
 import { CHANGELOG } from '../config/changelog';
 
 export default function SobreScreen() {
+  // Só no modo de desenvolvimento: provoca um erro de desenho para testar a
+  // rede de proteção (ProtecaoDeErro.js). Não aparece para o usuário.
+  const [simularErro, setSimularErro] = useState(false);
+  if (__DEV__ && simularErro) throw new Error('Erro simulado (teste da rede de proteção)');
+
   const nomeApp = Constants.expoConfig?.name || 'Financeiro';
   // Número de publicação (changelog.js) — a versão interna do app.json só muda
   // em build novo; ver o comentário no topo de changelog.js.
@@ -55,6 +60,12 @@ export default function SobreScreen() {
 
       {/* 🔹 Futuro (ver PROJECT_STATUS.md): changelog completo (lista, não só
           o último item), política de privacidade, termos de uso, contato. */}
+
+      {__DEV__ && (
+        <TouchableOpacity onPress={() => setSimularErro(true)} style={{ marginTop: 32 }}>
+          <Text style={globalStyles.linkText}>Simular erro (só no desenvolvimento)</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

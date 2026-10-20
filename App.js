@@ -50,6 +50,7 @@ import { UserMenuProvider } from "./src/contexts/UserMenuContext";
 import { DivisaoDespesaProvider } from "./src/contexts/DivisaoDespesaContext";
 
 import AlertaModal from "./src/components/AlertaModal";
+import ProtecaoDeErro from "./src/components/ProtecaoDeErro";
 import UserMenu from "./src/components/UserMenu";
 import {
   AuthProvider,
@@ -191,15 +192,20 @@ export default function App() {
             de status/navegação translúcidas também dentro dos modais, para
             o Expo Go se comportar igual ao APK. */}
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
-          <AuthProvider>
-            <VisibilityProvider>
-              <DateFilterProvider>
-                <DivisaoDespesaProvider>
-                  <AppContent />
-                </DivisaoDespesaProvider>
-              </DateFilterProvider>
-            </VisibilityProvider>
-          </AuthProvider>
+          {/* 🔹 Rede de proteção da raiz: último recurso para erro fora de
+              qualquer tela (cada tela tem a sua, via screenLayout nos
+              navegadores) — aviso em tela cheia em vez de tela branca. */}
+          <ProtecaoDeErro nivel="app" tela="App">
+            <AuthProvider>
+              <VisibilityProvider>
+                <DateFilterProvider>
+                  <DivisaoDespesaProvider>
+                    <AppContent />
+                  </DivisaoDespesaProvider>
+                </DateFilterProvider>
+              </VisibilityProvider>
+            </AuthProvider>
+          </ProtecaoDeErro>
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

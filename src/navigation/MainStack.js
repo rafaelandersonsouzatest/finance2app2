@@ -19,12 +19,15 @@ import SobreScreen from '../screens/SobreScreen';
 import AgendaFinanceiraScreen from '../screens/AgendaFinanceiraScreen';
 import CentralAvisosScreen from '../screens/CentralAvisosScreen';
 import { colors } from '../styles/colors';
+import { TelaProtegida } from '../components/ProtecaoDeErro';
 
 const Stack = createNativeStackNavigator();
 
 export default function MainStack() {
   return (
     <Stack.Navigator
+      // Cada tela com a sua rede de proteção contra erros (ProtecaoDeErro.js).
+      screenLayout={(props) => <TelaProtegida {...props} />}
       screenOptions={{
         headerStyle: { backgroundColor: colors.cardBackground },
         headerTintColor: colors.textPrimary,

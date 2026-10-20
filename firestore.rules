@@ -62,6 +62,25 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Erro de tela capturado pela rede de proteção (components/ProtecaoDeErro.js).
+    // ANÔNIMO: só a tela, a mensagem técnica curta, a versão e a plataforma —
+    // nada que identifique a pessoa. Exige login (evita gravação de fora do
+    // app). Só gravação; leitura só pelo console do Firebase.
+    match /registrosErro/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['tela', 'mensagem', 'versaoApp', 'plataforma', 'criadoEm'])
+                    && request.resource.data.tela is string
+                    && request.resource.data.tela.size() <= 60
+                    && request.resource.data.mensagem is string
+                    && request.resource.data.mensagem.size() <= 500
+                    && request.resource.data.versaoApp is string
+                    && request.resource.data.versaoApp.size() <= 20
+                    && request.resource.data.plataforma is string
+                    && request.resource.data.plataforma.size() <= 20
+                    && request.resource.data.criadoEm == request.time;
+      allow read, update, delete: if false;
+    }
+
     // Código de conexão entre usuários (Colaboração — Etapa 2 de
     // COLABORACAO_ARQUITETURA_V1.md). Existe só para permitir "dado um código
     // conhecido, qual é o uid do dono", sem dar acesso de leitura a nenhum

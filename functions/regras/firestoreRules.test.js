@@ -209,6 +209,45 @@ describe("motivosExclusao — motivo (anônimo) ao excluir a conta", () => {
   });
 });
 
+describe("registrosErro — erro de tela (anônimo) da rede de proteção", () => {
+  const registro = (extra = {}) => ({
+    tela: "Saidas",
+    mensagem: "Cannot read property 'interpolate' of undefined",
+    versaoApp: "1.10.3",
+    plataforma: "ios",
+    criadoEm: serverTimestamp(),
+    ...extra,
+  });
+
+  it("usuário logado grava um erro anônimo", async () => {
+    await assertSucceeds(addDoc(collection(comoUsuario("ana"), "registrosErro"), registro()));
+  });
+
+  it("não aceita dado que identifique a pessoa (campo extra)", async () => {
+    await assertFails(addDoc(collection(comoUsuario("ana"), "registrosErro"), registro({ uid: "ana" })));
+  });
+
+  it("não aceita texto gigante, tipo errado nem data inventada pelo celular", async () => {
+    const db = comoUsuario("ana");
+    await assertFails(addDoc(collection(db, "registrosErro"), registro({ mensagem: "x".repeat(501) })));
+    await assertFails(addDoc(collection(db, "registrosErro"), registro({ tela: "x".repeat(61) })));
+    await assertFails(addDoc(collection(db, "registrosErro"), registro({ versaoApp: 1103 })));
+    await assertFails(
+      addDoc(collection(db, "registrosErro"), registro({ criadoEm: Timestamp.fromDate(new Date(2020, 0, 1)) }))
+    );
+  });
+
+  it("sem login não grava; ninguém lê, altera ou apaga", async () => {
+    await assertFails(addDoc(collection(semLogin(), "registrosErro"), registro()));
+    await prepararDados((db) => setDoc(doc(db, "registrosErro/e1"), { tela: "Resumo" }));
+    const db = comoUsuario("ana");
+    await assertFails(getDoc(doc(db, "registrosErro/e1")));
+    await assertFails(getDocs(collection(db, "registrosErro")));
+    await assertFails(updateDoc(doc(db, "registrosErro/e1"), { tela: "x" }));
+    await assertFails(deleteDoc(doc(db, "registrosErro/e1")));
+  });
+});
+
 describe("qualquer outro caminho", () => {
   it("é bloqueado (ex.: tenants/ do futuro Modo Família)", async () => {
     const db = comoUsuario("ana");

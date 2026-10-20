@@ -82,6 +82,35 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 12
   },
+  // Aviso da rede de proteção contra erros (ProtecaoDeErro.js)
+  errorFallbackContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    backgroundColor: colors.background
+  },
+  errorFallbackTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginTop: 16
+  },
+  errorFallbackText: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 8
+  },
+  errorFallbackButton: {
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 28,
+    borderRadius: 10,
+    marginTop: 28
+  },
 
   // ── 2. Utilitários de layout ───────────────────────────────────────
   row: {

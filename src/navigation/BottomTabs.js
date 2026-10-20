@@ -7,12 +7,16 @@ import InvestimentosScreen from '../screens/InvestimentosScreen';
 import ResumoMensal from '../screens/ResumoMensal';
 import CustomTabBar from '../components/CustomTabBar';
 import SaidasScreen from '../screens/SaidasScreen';
+import { TelaProtegida } from '../components/ProtecaoDeErro';
 
 const Tab = createBottomTabNavigator();
 
 export default function BottomTabs() {
   return (
     <Tab.Navigator
+      // Cada aba com a sua rede de proteção contra erros (ProtecaoDeErro.js):
+      // se uma aba falhar, a barra de abas continua funcionando.
+      screenLayout={(props) => <TelaProtegida {...props} />}
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
