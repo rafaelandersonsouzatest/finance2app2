@@ -152,7 +152,13 @@ export default function SeletorData({ value, onChangeText }) {
         </Text>
       </TouchableOpacity>
 
-      <Modal visible={mostrarModal} transparent animationType="fade">
+      {/* Voltar do Android (botão ou gesto) = Cancelar. */}
+      <Modal
+        visible={mostrarModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMostrarModal(false)}
+      >
         <View style={globalStyles.dataModalOverlay}>
           <View style={globalStyles.dataModalBox}>
             <Text style={[globalStyles.managementModalTitle, { textAlign: 'center', marginBottom: 10 }]}>

@@ -127,6 +127,7 @@ export const CartaoSelect = ({
       <Modal statusBarTranslucent navigationBarTranslucent
         isVisible={modalVisivel}
         onBackdropPress={fecharModal}
+        onBackButtonPress={fecharModal}
         onDismiss={aoTerminarDeFechar}
         style={globalStyles.bottomSheetModal}
       >
@@ -189,6 +190,7 @@ export const CartaoSelect = ({
       <Modal statusBarTranslucent navigationBarTranslucent
         isVisible={modalOutroVisivel}
         onBackdropPress={fecharOutro}
+        onBackButtonPress={fecharOutro}
         style={globalStyles.bottomSheetModal}
       >
         <View style={globalStyles.modalContainer}>

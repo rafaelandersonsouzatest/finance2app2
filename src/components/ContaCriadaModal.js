@@ -122,6 +122,7 @@ export const ContaCriadaModal = ({
   backdropOpacity={0.97} 
   style={{ margin: 0, justifyContent: "center", alignItems: "center" }}
   onBackdropPress={onFechar}
+  onBackButtonPress={onFechar}
 >
       {/* FUNDO COM BLUR */}
       <BlurView

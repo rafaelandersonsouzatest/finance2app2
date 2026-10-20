@@ -175,6 +175,7 @@ export const MembroSelect = ({
       <Modal statusBarTranslucent navigationBarTranslucent
         isVisible={modalVisivel}
         onBackdropPress={fecharModal}
+        onBackButtonPress={fecharModal}
         onDismiss={aoTerminarDeFechar}
         style={globalStyles.bottomSheetModal}
       >
@@ -255,6 +256,7 @@ export const MembroSelect = ({
       <Modal statusBarTranslucent navigationBarTranslucent
         isVisible={modalOutraPessoaVisivel}
         onBackdropPress={fecharOutraPessoa}
+        onBackButtonPress={fecharOutraPessoa}
         style={globalStyles.bottomSheetModal}
       >
         <View style={globalStyles.modalContainer}>
