@@ -145,10 +145,13 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
   Expo com o ambiente correspondente.
 - `npm run android` / `npm run ios` / `npm run web` — build nativo local.
 - `.\publish-all.ps1` — publica a atualização (EAS Update) em `meu-app`, `rafael` e `christian` de
-  uma vez. Para um ambiente só: `npm run publish:dev` (meu-app) / `publish:rafael` /
-  `publish:marina` / `publish:christian`. **Todos publicam no branch `main`** — é o único que os
-  apps leem (canal `meuapp` do APK, canal `main` do link Expo Go). Publicar em outro branch não
-  dá erro, mas a atualização não chega a ninguém (aconteceu na 1.10.2).
+  uma vez (pede a mensagem pelo teclado). Para um ambiente só: `.\publicar.ps1 <ambiente>
+  "<mensagem>"` — no `meu-app`, confere antes se a etiqueta bate com a do APK instalado. Os dois
+  publicam no branch **`main`**, o único que os apps leem (canal `meuapp` do APK, canal `main` do
+  link Expo Go).
+- **NÃO usar `npm run publish:*`**: publicam nos branches `dev`/`rafael`/`marina`/`christian`, que
+  nenhum app lê (não dá erro, só não chega a ninguém — aconteceu na 1.10.2). Ficaram assim de
+  propósito até o próximo APK (ver armadilha dos `scripts` abaixo).
 
 ## Armadilhas conhecidas neste código
 
@@ -209,6 +212,12 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   demais usam `sdkVersion` (exigido pelo Expo Go). Entrou biblioteca com parte nativa → a
   etiqueta do `meu-app` muda sozinha → **gerar APK novo antes de publicar**; o APK antigo para de
   receber atualização (não quebra).
+- **Mexer nos `scripts` do `package.json` também muda a etiqueta do APK** (o cálculo inclui essa
+  parte) — em 2026-10-20 a correção dos atalhos `publish:*` fez o APK parar de receber a 1.10.3, e
+  foi desfeita. Não alterar `scripts` fora de um build novo; no próximo APK, corrigir os
+  `publish:*` e configurar o fingerprint para ignorar `scripts`. Antes de publicar no `meu-app`,
+  conferir a etiqueta: `APP_ENV=meu-app npx expo-updates runtimeversion:resolve --platform
+  android` tem que dar a do APK (o `publicar.ps1` já faz isso).
 - As pastas `android/` e `ios/` **não** são versionadas (estão no `.gitignore` desde a remoção
   em `PROJECT_STATUS.md` seção 20) — o projeto é *managed workflow* e o `runtimeVersion` usa
   política automática. Não commitar essas pastas de novo (gerar build nativo local as cria): com
