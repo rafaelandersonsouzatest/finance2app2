@@ -232,6 +232,7 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
   de sempre; o ⌂ no cabeçalho volta à tela inicial.
 - **Módulos planejados** (um por vez, cada um com proposta própria): controle de **hábitos**; coisas
   das **crianças** (vacinas, consultas…); **lista de tarefas** (to-do); **compras**.
+- **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** destaque da semana, atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças, "Para hoje" e o olho no cabeçalho.
 - **Para depois:** em Configurações, o usuário escolher **abrir o app direto num módulo** (em vez da
   tela inicial).
 - Pendente antes da loja: **nome do app** mais amplo que "Financeiro".
