@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.10.4',
+    data: '2026-10-20',
+    texto: 'Se alguma tela tiver um problema, o app mostra um aviso e continua funcionando, em vez de travar. Investimentos em ordem de criação (o mais antigo em cima). O Sobre agora mostra o histórico de todas as atualizações.',
+  },
+  {
     versao: '1.10.3',
     data: '2026-10-20',
     texto: 'Corrigida a tela que ficava em branco (ou o app que fechava) ao trocar de aba em Saídas, e o botão "+" que às vezes impedia marcar uma conta como paga. Parcelas que começam nos dias 29 a 31 não pulam mais fevereiro. Datas de pagamento ficam certas em qualquer horário. Seletores de data e de mês mais fluidos.',

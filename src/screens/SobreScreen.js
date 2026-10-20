@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ScrollView } from 'react-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { globalStyles } from '../styles/globalStyles';
@@ -30,10 +30,8 @@ export default function SobreScreen() {
       })
     : null;
 
-  const ultimaMudanca = CHANGELOG[0];
-
   return (
-    <View style={[globalStyles.container, { padding: 24, alignItems: 'center' }]}>
+    <ScrollView style={globalStyles.container} contentContainerStyle={{ padding: 24, alignItems: 'center' }}>
       <Image
         source={require('../../assets/icon.png')}
         style={{ width: 72, height: 72, borderRadius: 16, marginTop: 24, marginBottom: 16 }}
@@ -48,24 +46,34 @@ export default function SobreScreen() {
           : 'Rodando a versão original do instalador'}
       </Text>
 
-      {ultimaMudanca && (
+      {/* Histórico completo, da mais nova para a mais antiga — antes só a
+          última aparecia, e quem pulava uma atualização não via o que tinha
+          mudado nela (2026-10-20). */}
+      {CHANGELOG.length > 0 && (
         <View style={{ marginTop: 24, alignSelf: 'stretch' }}>
-          <Text style={[globalStyles.headerTitle, { fontSize: 16 }]}>O que mudou</Text>
-          <Text style={globalStyles.helperText}>
-            {/* changelog.js guarda ISO (yyyy-mm-dd); exibe dd/mm/aaaa */}
-            {ultimaMudanca.data.split('-').reverse().join('/')} — {ultimaMudanca.texto}
+          <Text style={[globalStyles.headerTitle, { fontSize: 16, marginBottom: 12 }]}>
+            Histórico de atualizações
           </Text>
+          {CHANGELOG.map((entrada) => (
+            <View key={entrada.versao} style={globalStyles.itemCard}>
+              <Text style={globalStyles.itemCardTitle}>
+                {/* changelog.js guarda ISO (yyyy-mm-dd); exibe dd/mm/aaaa */}
+                Versão {entrada.versao} · {entrada.data.split('-').reverse().join('/')}
+              </Text>
+              <Text style={globalStyles.helperText}>{entrada.texto}</Text>
+            </View>
+          ))}
         </View>
       )}
 
-      {/* 🔹 Futuro (ver PROJECT_STATUS.md): changelog completo (lista, não só
-          o último item), política de privacidade, termos de uso, contato. */}
+      {/* 🔹 Futuro (ver PROJECT_STATUS.md): política de privacidade, termos de
+          uso, contato. */}
 
       {__DEV__ && (
         <TouchableOpacity onPress={() => setSimularErro(true)} style={{ marginTop: 32 }}>
           <Text style={globalStyles.linkText}>Simular erro (só no desenvolvimento)</Text>
         </TouchableOpacity>
       )}
-    </View>
+    </ScrollView>
   );
 }
