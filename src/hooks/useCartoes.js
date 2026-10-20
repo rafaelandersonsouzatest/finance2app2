@@ -17,6 +17,7 @@ import { useAuth } from '../auth/useAuth';
 import { getBasePath } from '../utils/firestorePaths';
 import { colors } from '../styles/colors';
 import { normalizarParaISO } from '../utils/formatarData';
+import { dataNoMes } from '../utils/datasMensais';
 import { vencimentoCartaoPorNome } from '../utils/datasPadrao';
 import { parseBRL } from '../utils/formatarValor';
 import { dividirValorIgualmente, somarParcelas } from '../utils/parcelamento';
@@ -202,10 +203,14 @@ export const useCartoes = (month, year) => {
       const mesOffset = dataBase > dataFechamentoEstimada ? 1 : 0;
 
       const loteParcelas = Array.from({ length: parcelas }, (_, i) => {
-        const dataReferencia = new Date(dataBase);
-        dataReferencia.setMonth(dataReferencia.getMonth() + mesOffset + i);
-        dataReferencia.setDate(diaVencimento);
-        const dataVencimentoFinal = dataReferencia;
+        // Dia de vencimento que não existe no mês vira o último dia dele; antes
+        // `setMonth` sobre uma compra do dia 29–31 transbordava e pulava
+        // fevereiro (duas parcelas em março — 2026-10-20).
+        const dataVencimentoFinal = dataNoMes(
+          dataBase.getFullYear(),
+          dataBase.getMonth() + 1 + mesOffset + i,
+          diaVencimento
+        );
 
         return {
           descricao,

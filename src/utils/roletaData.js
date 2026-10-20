@@ -1,11 +1,9 @@
 // Contas da roleta de data (SeletorData.js), separadas da tela para serem
 // testadas (src/utils/__tests__/roletaData.test.js): a data salva tem que ser
 // exatamente a que aparece no centro da roleta.
+import { ultimoDiaDoMes } from './datasMensais';
 
-// Último dia do mês (mes 1–12): fevereiro de ano bissexto → 29.
-export function ultimoDiaDoMes(mes, ano) {
-  return new Date(ano, mes, 0).getDate();
-}
+export { ultimoDiaDoMes };
 
 // Qual item está no centro da roleta para uma posição de rolagem. Parado entre
 // dois itens, vale o mais próximo; fora da lista (puxão além do fim), o limite.

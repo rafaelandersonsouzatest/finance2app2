@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { doc, getDoc, getDocs, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, where,} from "firebase/firestore";
 import { db } from "../config/firebase";
 import { normalizarParaISO } from "../utils/formatarData";
+import { dataNoMes } from "../utils/datasMensais";
 import { useAuth } from "../auth/useAuth";
 import { getBasePath } from "../utils/firestorePaths";
 import { colors } from "../styles/colors";
@@ -100,8 +101,13 @@ export const useEmprestimos = (mes, ano) => {
       const idCompra = `${credor}-${descricao.replace(/\s+/g, "-")}-${Date.now()}`;
 
       const parcelas = Array.from({ length: totalParcelas }, (_, i) => {
-        const dataParcela = new Date(dataBase);
-        dataParcela.setMonth(dataBase.getMonth() + i);
+        // Dia que não existe no mês vira o último dia dele (31/01 → 28/02 →
+        // 31/03); `setMonth` transbordava e pulava fevereiro (2026-10-20).
+        const dataParcela = dataNoMes(
+          dataBase.getFullYear(),
+          dataBase.getMonth() + 1 + i,
+          dataBase.getDate()
+        );
         return {
           descricao,
           credor,
