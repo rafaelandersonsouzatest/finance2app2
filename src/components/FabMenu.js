@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
 import Animated, {
-  ZoomIn,
-  ZoomOut,
+  Keyframe,
+  FadeOut,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -19,11 +19,22 @@ import { colors } from '../styles/colors';
 // meio as deixava pequenas no fundo bloqueando o toque nos cards; e as
 // animações eram criadas uma vez com o nº de opções inicial — passar de 1
 // opção (Cartões/Empréstimos) para 3 (Gastos) quebrava a tela (2026-10-20).
+// Entrada discreta: aparece e cresce só de 85% a 100%, sem "mola" (com mola
+// ficava exagerado — feedback do usuário, 2026-10-20). Uma por opção: o
+// `.delay()` do Keyframe altera o próprio objeto, não dá pra compartilhar.
+const entrada = (index) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.85 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }] },
+  })
+    .duration(150)
+    .delay(index * 30);
+
 const FabMenuItem = ({ label, onPress, index }) => (
   <Animated.View
     style={globalStyles.fabMenuItemContainer}
-    entering={ZoomIn.delay(index * 50).springify().damping(14)}
-    exiting={ZoomOut.duration(150)}
+    entering={entrada(index)}
+    exiting={FadeOut.duration(100)}
   >
     <Text style={globalStyles.fabMenuItemLabel}>{label}</Text>
     <TouchableOpacity
@@ -48,7 +59,7 @@ export default function FabMenu({ actions }) {
   // animação seja interrompida, o próximo render manda para o valor certo.
   const giro = useSharedValue(0);
   useEffect(() => {
-    giro.value = withSpring(isOpen ? 1 : 0, { damping: 12 });
+    giro.value = withTiming(isOpen ? 1 : 0, { duration: 180 });
   }, [isOpen]);
   const estiloGiro = useAnimatedStyle(() => ({
     transform: [{ rotate: `${giro.value * 45}deg` }],
