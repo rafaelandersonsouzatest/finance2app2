@@ -66,7 +66,9 @@ export const useInvestimentos = () => {
 
     const basePath = getBasePath(user);
     const ref = collection(db, `${basePath}/investimentos`);
-    const q = query(ref, orderBy('criadoEm', 'desc'));
+    // Ordem de criação: mais antigo em cima, mais novo embaixo (regra do
+    // usuário, 2026-10-20 — antes era o mais recente em cima).
+    const q = query(ref, orderBy('criadoEm', 'asc'));
 
     const unsubscribe = onSnapshot(
       q,
