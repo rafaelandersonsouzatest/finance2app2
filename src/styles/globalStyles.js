@@ -244,6 +244,38 @@ export const globalStyles = StyleSheet.create({
     color: colors.expense,
     letterSpacing: -0.3
   },
+  // Tela inicial: cabeçalho grande (CabecalhoUsuario destaque)
+  cabecalhoDestaque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8
+  },
+  cabecalhoDestaqueIdentidade: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1
+  },
+  cabecalhoDestaqueSaudacao: {
+    fontSize: 14,
+    color: colors.textSecondary
+  },
+  cabecalhoDestaqueNome: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: colors.textPrimary
+  },
+  // Botão quadrado de cantos arredondados (sino)
+  cabecalhoDestaqueBotao: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.cardBackground,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 12
+  },
   // Tela inicial: cards dos módulos (InicioScreen)
   moduleGrid: {
     flexDirection: 'row',

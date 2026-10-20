@@ -17,12 +17,10 @@ export default function InicioScreen({ navigation }) {
   return (
     <SafeAreaView style={globalStyles.container}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        <View style={[globalStyles.header, { flexDirection: 'column', alignItems: 'stretch' }]}>
-          <CabecalhoUsuario mostrarAgenda={false} />
-        </View>
+        {/* Cabeçalho grande: avatar, "Olá 👋" + nome e o sino (avisos). */}
+        <CabecalhoUsuario destaque />
 
-        {/* A saudação "Olá, Nome" já está no cabeçalho. */}
-        <Text style={[globalStyles.headerTitle, { marginTop: 12, marginBottom: 24 }]}>
+        <Text style={[globalStyles.helperText, { marginTop: 20, marginBottom: 16 }]}>
           O que vamos organizar hoje?
         </Text>
 

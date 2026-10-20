@@ -2,11 +2,38 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 import { vibrarLeve } from '../utils/haptics';
 import { useAuth } from '../auth/useAuth';
 import { useUserMenu } from '../contexts/UserMenuContext';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
 import { getNomeExibicao } from '../utils/perfil';
+import AvatarRenderer from './AvatarRenderer';
+
+// Bolinha vermelha com o número de pendências, no canto do sino.
+function Contador({ total }) {
+  if (!(total > 0)) return null;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        top: -2,
+        right: -4,
+        minWidth: 14,
+        height: 14,
+        borderRadius: 7,
+        paddingHorizontal: 2,
+        backgroundColor: colors.error,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: colors.textOnColor, fontSize: 9, fontWeight: '700' }}>
+        {total > 9 ? '9+' : total}
+      </Text>
+    </View>
+  );
+}
 
 // Linha de identidade do topo: "Olá, Nome ▼" (abre o Menu do Usuário) +
 // atalhos para a Central de Avisos e a Agenda Financeira (ver
@@ -15,10 +42,12 @@ import { getNomeExibicao } from '../utils/perfil';
 //   - mostrarInicio: botão "⌂" que volta à tela inicial dos módulos (telas
 //     de Finanças);
 //   - mostrarAgenda: atalho da Agenda Financeira (é de Finanças — some na
-//     tela inicial).
+//     tela inicial);
+//   - destaque: versão grande da tela inicial — avatar, "Olá 👋" + nome em
+//     destaque e o sino num botão quadrado (2026-10-20).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
 // dados próprio (ARQUITETURA.md seção 19).
-export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda = true }) {
+export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda = true, destaque = false }) {
   const navigation = useNavigation();
   const { profile } = useAuth();
   const { open: abrirMenuUsuario } = useUserMenu();
@@ -28,6 +57,40 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
   // "sem destino" de um cancelamento anterior ainda não resolvido.
   const totalPendencias =
     convitesPendentes.length + propostasPendentes.length + despesasComValorSemDestino.length;
+
+  const abrirMenu = () => {
+    vibrarLeve();
+    abrirMenuUsuario();
+  };
+  const abrirAvisos = () => {
+    vibrarLeve();
+    navigation.navigate('CentralAvisos');
+  };
+
+  if (destaque) {
+    return (
+      <View style={globalStyles.cabecalhoDestaque}>
+        <TouchableOpacity
+          onPress={abrirMenu}
+          style={globalStyles.cabecalhoDestaqueIdentidade}
+          accessibilityLabel="Abrir o menu do usuário"
+        >
+          <AvatarRenderer avatar={profile?.avatarUrl} nome={getNomeExibicao(profile)} tamanho={52} />
+          <View style={{ marginLeft: 12, flex: 1 }}>
+            <Text style={globalStyles.cabecalhoDestaqueSaudacao}>Olá 👋</Text>
+            <Text style={globalStyles.cabecalhoDestaqueNome} numberOfLines={1}>
+              {getNomeExibicao(profile)}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={abrirAvisos} style={globalStyles.cabecalhoDestaqueBotao} accessibilityLabel="Avisos">
+          <MaterialCommunityIcons name="bell-outline" size={22} color={colors.textPrimary} />
+          <Contador total={totalPendencias} />
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
@@ -44,13 +107,7 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        onPress={() => {
-          vibrarLeve();
-          abrirMenuUsuario();
-        }}
-        style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
-      >
+      <TouchableOpacity onPress={abrirMenu} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <MaterialCommunityIcons
           name="account-circle-outline"
           size={16}
@@ -68,34 +125,9 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         />
       </TouchableOpacity>
 
-      <TouchableOpacity
-        onPress={() => {
-          vibrarLeve();
-          navigation.navigate('CentralAvisos');
-        }}
-        style={{ marginLeft: 12, padding: 2 }}
-      >
+      <TouchableOpacity onPress={abrirAvisos} style={{ marginLeft: 12, padding: 2 }}>
         <MaterialCommunityIcons name="bell-outline" size={20} color={colors.textSecondary} />
-        {totalPendencias > 0 && (
-          <View
-            style={{
-              position: 'absolute',
-              top: -2,
-              right: -4,
-              minWidth: 14,
-              height: 14,
-              borderRadius: 7,
-              paddingHorizontal: 2,
-              backgroundColor: colors.error,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: colors.textOnColor, fontSize: 9, fontWeight: '700' }}>
-              {totalPendencias > 9 ? '9+' : totalPendencias}
-            </Text>
-          </View>
-        )}
+        <Contador total={totalPendencias} />
       </TouchableOpacity>
 
       {mostrarAgenda && (
