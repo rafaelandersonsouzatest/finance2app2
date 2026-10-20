@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.10.3',
+    data: '2026-10-20',
+    texto: 'Corrigida a tela que ficava em branco (ou o app que fechava) ao trocar de aba em Saídas, e o botão "+" que às vezes impedia marcar uma conta como paga. Parcelas que começam nos dias 29 a 31 não pulam mais fevereiro. Datas de pagamento ficam certas em qualquer horário. Seletores de data e de mês mais fluidos.',
+  },
+  {
     versao: '1.10.2',
     data: '2026-10-17',
     texto: 'Mensagens de sucesso (login, troca e redefinição de senha) agora aparecem com o ✓ verde, em vez do ícone vermelho de erro. Nos detalhes do investimento, a barra de progresso da meta voltou a aparecer e os valores do histórico ficaram em destaque. Ao antecipar parcelas, o ícone do campo "Valor com desconto" fica ao lado do campo.',
