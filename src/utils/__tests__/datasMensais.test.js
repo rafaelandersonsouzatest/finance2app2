@@ -1,5 +1,34 @@
-import { dataNoMes, ultimoDiaDoMes } from '../datasMensais';
+import { dataNoMes, ultimoDiaDoMes, vencimentosDasParcelas } from '../datasMensais';
 import { gerarDataComDia } from '../gerarDataComDia';
+import { normalizarParaISO } from '../formatarData';
+
+// Mesmo caminho do app: data digitada (dd-mm-aaaa) → ISO → Date local
+// (useEmprestimos/useCartoes) → vencimentos → ISO salvo no Firestore.
+const comoOApp = (digitada, quantidade, opcoes) => {
+  const dataBase = new Date(normalizarParaISO(digitada) + 'T00:00:00');
+  return vencimentosDasParcelas(dataBase, quantidade, opcoes).map(normalizarParaISO);
+};
+
+describe('vencimentosDasParcelas — o que o app grava', () => {
+  it('empréstimo iniciado em 31/01/2027, 4 parcelas', () => {
+    expect(comoOApp('31-01-2027', 4)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+  });
+
+  it('empréstimo de 12 parcelas a partir do dia 31: um vencimento por mês, sempre no 31 ou no último dia', () => {
+    expect(comoOApp('31-01-2027', 12)).toEqual([
+      '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30',
+      '2027-07-31', '2027-08-31', '2027-09-30', '2027-10-31', '2027-11-30', '2027-12-31',
+    ]);
+  });
+
+  it('compra no cartão em 31/01/2027, vencimento dia 10, depois do fechamento (1ª no mês seguinte)', () => {
+    expect(comoOApp('31-01-2027', 3, { dia: 10, mesesDepois: 1 })).toEqual(['2027-02-10', '2027-03-10', '2027-04-10']);
+  });
+
+  it('cartão com vencimento no dia 31', () => {
+    expect(comoOApp('15-01-2027', 3, { dia: 31 })).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
+  });
+});
 
 const br = (d) => d.toLocaleDateString('pt-BR');
 const parcelas = (ano, mes, dia, n) =>

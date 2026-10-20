@@ -21,3 +21,13 @@ export function dataNoMes(ano, mes, dia) {
   const mesReal = primeiro.getMonth() + 1;
   return new Date(anoReal, mesReal - 1, Math.min(dia, ultimoDiaDoMes(mesReal, anoReal)));
 }
+
+// Vencimentos de `quantidade` parcelas mensais a partir de `dataBase` (Date).
+// `dia`: dia de vencimento (padrão: o dia da data base — empréstimo); o cartão
+// passa o dia de vencimento do cartão. `mesesDepois`: a 1ª parcela cai tantos
+// meses depois da data base (cartão: compra depois do fechamento → mês seguinte).
+export function vencimentosDasParcelas(dataBase, quantidade, { dia = dataBase.getDate(), mesesDepois = 0 } = {}) {
+  return Array.from({ length: quantidade }, (_, i) =>
+    dataNoMes(dataBase.getFullYear(), dataBase.getMonth() + 1 + mesesDepois + i, dia)
+  );
+}
