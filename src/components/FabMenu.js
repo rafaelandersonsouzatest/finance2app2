@@ -48,10 +48,8 @@ const FabMenuItem = ({ label, onPress, index }) => (
 );
 
 export default function FabMenu({ actions }) {
-  // 🔹 `globalStyles.fabMenuContainer` tem sua própria fórmula de `bottom`,
-  // fixa e sem considerar safe area — uma 3ª implementação independente da
-  // mesma lógica que `TelaPadrao.js`/`CategoriasManager.js` já centralizaram
-  // em `useFabPosition`. Sobrepomos aqui em vez de editar o estilo estático.
+  // Mesma posição do botão simples (TelaPadrao.js/CategoriasManager.js):
+  // considera a barra de navegação do celular (gestos ou botões).
   const fabPosition = useFabPosition();
   const [isOpen, setIsOpen] = useState(false);
 

@@ -20,7 +20,7 @@
 //   13. Abas
 //   14. Seletor de data (SeletorData)
 //   15. Seletor de mês (MonthYearPicker)
-import { StyleSheet, Platform, Dimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { colors } from './colors';
 
 export const globalStyles = StyleSheet.create({
@@ -747,15 +747,9 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 12. Botão "+" (FAB) ─────────────────────────────────────────────
+  // Posição (position/right/bottom) vem do `useFabPosition`, a mesma regra do
+  // botão simples — considera a barra de navegação do celular.
   fabMenuContainer: {
-    position: 'absolute',
-    right: 20,
-    // 🔹 Ajuste dinâmico de altura com base no sistema e tamanho da tela
-    bottom: Platform.OS === 'ios' ? Dimensions.get('window').height < 750 ? 70 // iPhones menores
-    : 100 // iPhones normais
-    : Dimensions.get('window').height < 750 ? 80 // Android menor
-    : 65,
-    // Android normal
     alignItems: 'flex-end'
   },
   // 👇 REMOVIDO: 'position: absolute' daqui. O container pai já é absoluto.
