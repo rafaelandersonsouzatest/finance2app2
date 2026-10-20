@@ -35,7 +35,7 @@ function Contador({ total }) {
   );
 }
 
-// Linha de identidade do topo: "Olá, Nome" (abre a Conta/perfil) + atalhos
+// Linha de identidade do topo: "Olá, Nome" (na tela inicial abre a Conta) + atalhos
 // para a Central de Avisos, a Agenda Financeira e o ⚙️ do Menu do Usuário
 // (configurações) — ver SPRINT3_DISCOVERY.md seção 6. Até 2026-10-20 o menu
 // abria tocando no nome; agora o nome/avatar leva ao perfil e a engrenagem às
@@ -117,7 +117,9 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity onPress={abrirConta} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      {/* Só texto aqui (Finanças): levar à Conta pelo nome ficou só na tela
+          inicial — decisão do usuário, 2026-10-20. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <MaterialCommunityIcons
           name="account-circle-outline"
           size={16}
@@ -127,7 +129,7 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
           Olá, {getNomeExibicao(profile)}
         </Text>
-      </TouchableOpacity>
+      </View>
 
       <TouchableOpacity onPress={abrirAvisos} style={{ marginLeft: 12, padding: 2 }}>
         <MaterialCommunityIcons name="bell-outline" size={20} color={colors.textSecondary} />
