@@ -5,6 +5,7 @@ import { datasPadraoPorDescricao } from '../utils/datasPadrao';
 import { gerarDataComDia } from '../utils/gerarDataComDia';
 import { colors } from '../styles/colors';
 import { normalizarParaISO } from '../utils/formatarData';
+import { ordenarPorDataENome } from '../utils/ordenarLancamentos';
 import { useAuth } from "../auth/useAuth";
 import { getBasePath } from "../utils/firestorePaths";
 import { removerIndefinidos } from "../utils/firestoreSanitize";
@@ -66,13 +67,8 @@ export const useEntradas = (mes, ano) => {
           };
         });
 
-        // 🔸 Ordenar por data
-        dados.sort(
-          (a, b) =>
-            new Date(a.data || "2100-12-31") - new Date(b.data || "2100-12-31")
-        );
-
-        setEntradas(dados);
+        // Data; empate → nome; sem data no fim (mesma regra da tela e do Resumo).
+        setEntradas(ordenarPorDataENome(dados, "data"));
         setCarregando(false);
       },
       (err) => {

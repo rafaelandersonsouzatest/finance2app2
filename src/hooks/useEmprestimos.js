@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { doc, getDoc, getDocs, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, where,} from "firebase/firestore";
 import { db } from "../config/firebase";
 import { normalizarParaISO } from "../utils/formatarData";
+import { ordenarPorDataENome } from "../utils/ordenarLancamentos";
 import { vencimentosDasParcelas } from "../utils/datasMensais";
 import { useAuth } from "../auth/useAuth";
 import { getBasePath } from "../utils/firestorePaths";
@@ -51,12 +52,8 @@ export const useEmprestimos = (mes, ano) => {
           valor: parseBRL(d.data().valor),
         }));
 
-        // Ordenar por data de vencimento
-        dados.sort(
-          (a, b) => new Date(a.dataVencimento) - new Date(b.dataVencimento)
-        );
-
-        setEmprestimos(dados);
+        // Vencimento; empate → nome (mesma regra da tela e do Resumo).
+        setEmprestimos(ordenarPorDataENome(dados, "dataVencimento"));
         setLoading(false);
       },
       (err) => {

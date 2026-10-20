@@ -4,6 +4,7 @@ import { db } from "../config/firebase";
 import { datasPadraoPorDescricao } from "../utils/datasPadrao";
 import { gerarDataComDia } from "../utils/gerarDataComDia";
 import { normalizarParaISO } from "../utils/formatarData";
+import { ordenarPorDataENome } from "../utils/ordenarLancamentos";
 import { useAuth } from "../auth/useAuth";
 import { getBasePath } from "../utils/firestorePaths";
 import { parseBRL } from "../utils/formatarValor";
@@ -45,11 +46,8 @@ export const useGastos = (mes, ano) => {
           valor: parseBRL(d.data().valor),
         }));
 
-        data.sort(
-          (a, b) => new Date(a.dataVencimento) - new Date(b.dataVencimento)
-        );
-
-        setGastos(data);
+        // Vencimento; empate → nome (mesma regra da tela e do Resumo).
+        setGastos(ordenarPorDataENome(data, "dataVencimento"));
         setLoading(false);
       },
       (err) => {

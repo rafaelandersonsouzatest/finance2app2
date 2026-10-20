@@ -17,6 +17,7 @@ import { useAuth } from '../auth/useAuth';
 import { getBasePath } from '../utils/firestorePaths';
 import { colors } from '../styles/colors';
 import { normalizarParaISO } from '../utils/formatarData';
+import { ordenarCartoes } from '../utils/ordenarLancamentos';
 import { vencimentosDasParcelas } from '../utils/datasMensais';
 import { vencimentoCartaoPorNome } from '../utils/datasPadrao';
 import { parseBRL } from '../utils/formatarValor';
@@ -97,11 +98,8 @@ export const useCartoes = (month, year) => {
           };
         });
 
-        // ✅ Ordenar por data de vencimento
-        dados.sort(
-          (a, b) => new Date(a.dataVencimento) - new Date(b.dataVencimento)
-        );
-        setCartoes(dados);
+        // Vencimento; empate → data da compra (mais antiga em cima) → nome.
+        setCartoes(ordenarCartoes(dados));
         setLoading(false);
       },
       (err) => {

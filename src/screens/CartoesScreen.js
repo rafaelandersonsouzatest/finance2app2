@@ -9,23 +9,6 @@ import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import ModernTabs from '../components/ModernTabs';
 
-const extractDate = (item) => {
-  const possible = [
-    item.dataVencimento,
-    item.vencimento,
-    item.dataPagamento,
-    item.data,
-    item.createdAt,
-  ];
-  for (const d of possible) {
-    if (!d) continue;
-    if (d instanceof Date) return d;
-    const parsed = new Date(d);
-    if (!isNaN(parsed)) return parsed;
-  }
-  return new Date(8640000000000000);
-};
-
 // =========================================================
 // 🔹 Componente de apresentação pura para os gastos do mês (`cartoes`,
 // `onToggleStatus`, `onDeleteItem`, `onAdiantarParcelas`, `buscarParcelasDoCartao`
@@ -49,15 +32,9 @@ export default function CartoesScreen({
 
   const [abaInterna, setAbaInterna] = useState('mes');
 
-  const sortedCartoes = useMemo(() => {
-    return [...cartoesData].sort((a, b) => {
-      const dateA = extractDate(a);
-      const dateB = extractDate(b);
-      const diff = dateA - dateB;
-      if (diff !== 0) return diff;
-      return (a.descricao || '').localeCompare(b.descricao || '');
-    });
-  }, [cartoesData]);
+  // Já vem ordenado de useCartoes (vencimento → data da compra → nome,
+  // utils/ordenarLancamentos.js) — a mesma ordem do Resumo.
+  const sortedCartoes = cartoesData;
 
   // 🔹 Agrupa por cartaoId quando o lançamento referencia um cartão
   // cadastrado (Sprint 6) — usa o cadastro (cor/banco/últimos dígitos) para
