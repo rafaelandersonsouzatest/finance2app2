@@ -51,6 +51,7 @@ export default function InicioScreen({ navigation }) {
         <CabecalhoUsuario destaque />
 
         {/* Atalhos rápidos (posição a decidir com o usuário). */}
+        <Text style={globalStyles.inicioSecaoTitulo}>Atalhos</Text>
         <View style={globalStyles.atalhosLinha}>
           {ATALHOS.map((atalho) => (
             <TouchableOpacity
@@ -65,7 +66,7 @@ export default function InicioScreen({ navigation }) {
           ))}
         </View>
 
-        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 24, marginBottom: 10 }]}>
+        <Text style={globalStyles.inicioSecaoTitulo}>
           O que vamos organizar hoje?
         </Text>
 

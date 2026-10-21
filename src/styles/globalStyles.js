@@ -328,16 +328,18 @@ export const globalStyles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 4
   },
+  // Título de seção da tela inicial ("Atalhos", "O que vamos organizar hoje?")
   inicioSecaoTitulo: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '600',
-    color: colors.textPrimary
+    color: colors.textPrimary,
+    marginTop: 24,
+    marginBottom: 10
   },
   // Atalhos rápidos ("+ Gasto", "+ Entrada", "+ Compra")
   atalhosLinha: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 16
+    gap: 10
   },
   atalhoBotao: {
     flex: 1,
