@@ -36,11 +36,11 @@ function Contador({ total }) {
   );
 }
 
-// Linha do topo: na tela inicial, avatar (abre a Conta) + "Olá, Nome"; em Finanças, só os atalhos
-// para a Central de Avisos, a Agenda Financeira e o ⚙️ do Menu do Usuário
-// (configurações) — ver SPRINT3_DISCOVERY.md seção 6. Até 2026-10-20 o menu
-// abria tocando no nome; agora o nome/avatar leva ao perfil e a engrenagem às
-// configurações (padrão dos apps, decisão do usuário). Antes ficava dentro do TelaPadrao; virou
+// Linha do topo. Tela inicial: avatar (abre a Conta) + "Olá 👋 / Nome" (só
+// texto) + olho, ⚙️ e sino. Finanças: ⌂ (volta à tela inicial) + sino, agenda
+// e ⚙️, sem saudação (já está na tela inicial). A ⚙️ abre o Menu do Usuário
+// (configurações) — até 2026-10-20 ele abria tocando no nome. Ver
+// SPRINT3_DISCOVERY.md seção 6. Antes ficava dentro do TelaPadrao; virou
 // componente para a tela inicial (InicioScreen) usar a mesma (2026-10-20).
 //   - mostrarInicio: botão "⌂" que volta à tela inicial dos módulos (telas
 //     de Finanças);
