@@ -15,23 +15,8 @@ import ToggleVisibilidade from './ToggleVisibilidade';
 function Contador({ total }) {
   if (!(total > 0)) return null;
   return (
-    <View
-      style={{
-        position: 'absolute',
-        top: -2,
-        right: -4,
-        minWidth: 14,
-        height: 14,
-        borderRadius: 7,
-        paddingHorizontal: 2,
-        backgroundColor: colors.error,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color: colors.textOnColor, fontSize: 9, fontWeight: '700' }}>
-        {total > 9 ? '9+' : total}
-      </Text>
+    <View style={globalStyles.contadorPendencias}>
+      <Text style={globalStyles.contadorPendenciasTexto}>{total > 9 ? '9+' : total}</Text>
     </View>
   );
 }
@@ -120,10 +105,11 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
       {mostrarInicio && (
-        // Botão quadrado na cor do app, para ter cara de botão (cinza como os
-        // outros ícones passava despercebido — usuário, 2026-10-21).
+        // "‹ ⌂" na cor do app, como um voltar — cinza como os outros ícones
+        // passava despercebido (usuário, 2026-10-21; opção C).
         <TouchableOpacity onPress={ir('Inicio')} style={globalStyles.botaoInicio} accessibilityLabel="Voltar ao início">
-          <MaterialCommunityIcons name="home-outline" size={18} color={colors.primary} />
+          <MaterialCommunityIcons name="chevron-left" size={22} color={colors.primary} />
+          <MaterialCommunityIcons name="home-outline" size={20} color={colors.primary} />
         </TouchableOpacity>
       )}
 

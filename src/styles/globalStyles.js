@@ -244,18 +244,33 @@ export const globalStyles = StyleSheet.create({
     color: colors.expense,
     letterSpacing: -0.3
   },
-  // ⌂ que volta à tela inicial, no topo das telas de um módulo: quadrado na
-  // cor do app (mesmo formato dos botões da tela inicial)
-  botaoInicio: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: colors.primary + '15',
-    borderWidth: 1,
-    borderColor: colors.primary + '40',
+  // Bolinha vermelha com o número de pendências, no canto do sino
+  contadorPendencias: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    minWidth: 14,
+    height: 14,
+    borderRadius: 7,
+    paddingHorizontal: 2,
+    backgroundColor: colors.error,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10
+    justifyContent: 'center'
+  },
+  contadorPendenciasTexto: {
+    color: colors.textOnColor,
+    fontSize: 9,
+    fontWeight: '700'
+  },
+  // "‹ ⌂" que volta à tela inicial, no topo das telas de um módulo (ícones na
+  // cor do app, lado a lado, como um voltar)
+  botaoInicio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingRight: 4,
+    marginLeft: -6,
+    marginRight: 8
   },
   // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
   cabecalhoModuloNome: {
