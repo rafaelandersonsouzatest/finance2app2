@@ -31,7 +31,8 @@ const LAYOUT = new Set([
   'position', 'top', 'left', 'right', 'bottom', 'zIndex', 'overflow', 'aspectRatio', 'display',
 ]);
 
-// Estilos com aparência escritos direto que já existiam (2026-10-21). Só encolhe.
+// Estilos com aparência escritos direto que já existiam (2026-10-21; 298 em 62
+// arquivos). Só encolhe. Já zerados: ConexoesScreen (32, 2026-10-21).
 const PENDENTES = {
   'auth/ForgotPasswordScreen.js': 1,
   'auth/LoginScreen.js': 7,
@@ -90,7 +91,6 @@ const PENDENTES = {
   'components/ToggleVisibilidade.js': 2,
   'components/UserMenu.js': 4,
   'screens/AlterarSenhaScreen.js': 2,
-  'screens/ConexoesScreen.js': 32,
   'screens/ContaScreen.js': 6,
   'screens/MembrosScreen.js': 2,
   'screens/PlanejamentoFinanceiroScreen.js': 1,

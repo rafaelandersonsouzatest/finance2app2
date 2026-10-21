@@ -191,6 +191,35 @@ export const globalStyles = StyleSheet.create({
     color: colors.primary,
     textAlign: 'center'
   },
+  // Texto cinza simples (aviso de lista vazia, descrição curta)
+  mutedText: {
+    color: colors.textSecondary
+  },
+  textCenter: {
+    textAlign: 'center'
+  },
+  // Mensagem de confirmação na cor do app ("Solicitação enviada")
+  infoText: {
+    color: colors.primary,
+    marginTop: 8
+  },
+  // Ação em texto pequeno dentro de um card ("Desbloquear", "Cancelar")
+  textoAcaoPequena: {
+    color: colors.primary,
+    fontWeight: '600',
+    fontSize: 12
+  },
+  textoAcaoPequenaPerigo: {
+    color: colors.error,
+    fontWeight: '600',
+    fontSize: 12
+  },
+  // Título de seção dentro de uma tela de conteúdo ("Suas conexões", "Recebidas")
+  // — usado junto com headerTitle
+  tituloSecaoTela: {
+    fontSize: 18,
+    marginBottom: 12
+  },
 
   // ── 4. Cards e resumo ──────────────────────────────────────────────
   // Cartões principais
@@ -915,6 +944,52 @@ export const globalStyles = StyleSheet.create({
   smallButtonDangerText: {
     color: colors.error,
     fontWeight: '600'
+  },
+  // Botão principal de largura inteira ("Compartilhar código", "Solicitar conexão")
+  botaoPrimarioLargo: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginTop: 16
+  },
+  // Qualquer botão ainda indisponível (usar junto com o estilo do botão)
+  botaoDesabilitado: {
+    opacity: 0.5
+  },
+  // Código de conexão: caixa, texto grande e campo de digitação (Conexões)
+  codigoConexaoCaixa: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center'
+  },
+  codigoConexaoTexto: {
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: 4,
+    color: colors.textPrimary
+  },
+  codigoConexaoInput: {
+    backgroundColor: colors.cardBackground,
+    color: colors.textPrimary,
+    fontSize: 16,
+    padding: 14,
+    borderRadius: 8,
+    letterSpacing: 2
+  },
+  // Situação de uma conexão no card ("Pendente" / "Conectado")
+  conexaoStatusTexto: {
+    fontSize: 12,
+    fontWeight: '600'
+  },
+  conexaoStatusPendente: {
+    color: colors.pending
+  },
+  conexaoStatusAceita: {
+    color: colors.balance
   },
 
   // ── 12. Botão "+" (FAB) ─────────────────────────────────────────────

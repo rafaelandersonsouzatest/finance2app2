@@ -20,34 +20,22 @@ function CardConexao({ nome, status, avatar, bloqueando, onBloquear }) {
   // (colors.balance/colors.pending — ver ARQUITETURA.md seção 18) — cinza
   // aqui parecia "informação inativa", não uma conexão de verdade.
   const legenda = {
-    pendente: { texto: 'Pendente', cor: colors.pending },
-    aceita: { texto: 'Conectado', cor: colors.balance },
+    pendente: { texto: 'Pendente', estilo: globalStyles.conexaoStatusPendente },
+    aceita: { texto: 'Conectado', estilo: globalStyles.conexaoStatusAceita },
   }[status];
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: colors.cardBackground,
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
+    <View style={[globalStyles.itemCard, globalStyles.rowBetween, globalStyles.alignCenter]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <AvatarRenderer avatar={avatar} nome={nome} variante="mini" />
-        <Text
-          style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600', marginLeft: 10 }}
-        >
+        <Text style={[globalStyles.itemCardTitle, { marginLeft: 10 }]}>
           {nome || 'Usuário'}
         </Text>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {!!legenda && (
-          <Text style={{ color: legenda.cor, fontSize: 12, fontWeight: '600', marginRight: 10 }}>
+          <Text style={[globalStyles.conexaoStatusTexto, legenda.estilo, { marginRight: 10 }]}>
             {legenda.texto}
           </Text>
         )}
@@ -73,9 +61,7 @@ function CardSolicitacaoRecebida({ conexao, respondendo, onResponder }) {
     <View style={globalStyles.itemCard}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
         <AvatarRenderer avatar={conexao.avatarSnapshot} nome={conexao.nomeExibicao} variante="mini" />
-        <Text
-          style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600', marginLeft: 10 }}
-        >
+        <Text style={[globalStyles.itemCardTitle, { marginLeft: 10 }]}>
           {conexao.nomeExibicao || 'Usuário'}
         </Text>
       </View>
@@ -108,22 +94,10 @@ function CardSolicitacaoRecebida({ conexao, respondendo, onResponder }) {
 
 function CardSolicitacaoEnviada({ conexao, cancelando, onCancelar }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: colors.cardBackground,
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
+    <View style={[globalStyles.itemCard, globalStyles.rowBetween, globalStyles.alignCenter]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <AvatarRenderer avatar={conexao.avatarSnapshot} nome={conexao.nomeExibicao} variante="mini" />
-        <Text
-          style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600', marginLeft: 10 }}
-        >
+        <Text style={[globalStyles.itemCardTitle, { marginLeft: 10 }]}>
           {conexao.nomeExibicao || 'Usuário'}
         </Text>
       </View>
@@ -132,7 +106,7 @@ function CardSolicitacaoEnviada({ conexao, cancelando, onCancelar }) {
         <ActivityIndicator color={colors.primary} />
       ) : (
         <TouchableOpacity onPress={() => onCancelar(conexao.id)}>
-          <Text style={{ color: colors.error, fontWeight: '600', fontSize: 12 }}>Cancelar</Text>
+          <Text style={globalStyles.textoAcaoPequenaPerigo}>Cancelar</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -173,43 +147,25 @@ function AbaConexoes({
   return (
     <ScrollView contentContainerStyle={{ padding: 24 }}>
       <Text style={globalStyles.headerTitle}>Seu código de conexão</Text>
-      <Text style={{ color: colors.textSecondary, marginTop: 4, marginBottom: 20 }}>
+      <Text style={[globalStyles.helperText, { marginBottom: 20 }]}>
         Compartilhe este código com alguém para conectar as contas — nenhum dado
         financeiro é visto por ninguém só por causa da conexão.
       </Text>
 
-      <View
-        style={{
-          backgroundColor: colors.cardBackground,
-          borderRadius: 12,
-          padding: 24,
-          alignItems: 'center',
-        }}
-      >
+      <View style={globalStyles.codigoConexaoCaixa}>
         {gerando || !meuCodigo ? (
           <ActivityIndicator color={colors.primary} />
         ) : (
-          <Text
-            style={{ fontSize: 28, fontWeight: '700', letterSpacing: 4, color: colors.textPrimary }}
-          >
+          <Text style={globalStyles.codigoConexaoTexto}>
             {meuCodigo}
           </Text>
         )}
       </View>
 
-      {!!error && <Text style={{ color: colors.error, marginTop: 12 }}>{error}</Text>}
+      {!!error && <Text style={[globalStyles.errorText, { marginTop: 12 }]}>{error}</Text>}
 
       <TouchableOpacity
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: colors.primary,
-          paddingVertical: 12,
-          borderRadius: 8,
-          marginTop: 16,
-          opacity: meuCodigo ? 1 : 0.5,
-        }}
+        style={[globalStyles.botaoPrimarioLargo, !meuCodigo && globalStyles.botaoDesabilitado]}
         onPress={compartilharCodigo}
         disabled={!meuCodigo}
       >
@@ -224,16 +180,16 @@ function AbaConexoes({
         </Text>
       </TouchableOpacity>
 
-      <Text style={[globalStyles.headerTitle, { fontSize: 18, marginTop: 28, marginBottom: 12 }]}>
+      <Text style={[globalStyles.headerTitle, globalStyles.tituloSecaoTela, { marginTop: 28 }]}>
         Suas conexões
       </Text>
       {!!errorBloqueio && (
-        <Text style={{ color: colors.error, marginBottom: 8 }}>{errorBloqueio}</Text>
+        <Text style={[globalStyles.errorText, { marginTop: 0, marginBottom: 8 }]}>{errorBloqueio}</Text>
       )}
       {loadingConexoes ? (
         <ActivityIndicator color={colors.primary} />
       ) : conexoesAceitas.length === 0 ? (
-        <Text style={{ color: colors.textSecondary }}>
+        <Text style={globalStyles.mutedText}>
           Você ainda não tem nenhuma conexão aceita.
         </Text>
       ) : (
@@ -317,7 +273,7 @@ function AbaSolicitacoes({
   return (
     <ScrollView contentContainerStyle={{ padding: 24 }}>
       <Text style={globalStyles.headerTitle}>Conectar com alguém</Text>
-      <Text style={{ color: colors.textSecondary, marginTop: 4, marginBottom: 16 }}>
+      <Text style={[globalStyles.helperText, { marginBottom: 16 }]}>
         Digite o código que a pessoa compartilhou com você.
       </Text>
 
@@ -327,34 +283,21 @@ function AbaSolicitacoes({
         placeholder="Ex.: AB3D9FGH"
         placeholderTextColor={colors.textSecondary}
         autoCapitalize="characters"
-        style={{
-          backgroundColor: colors.cardBackground,
-          color: colors.textPrimary,
-          fontSize: 16,
-          padding: 14,
-          borderRadius: 8,
-          letterSpacing: 2,
-        }}
+        style={globalStyles.codigoConexaoInput}
       />
 
       {!!errorSolicitacao && (
         <Text style={globalStyles.errorText}>{errorSolicitacao}</Text>
       )}
       {!!mensagemSucesso && (
-        <Text style={{ color: colors.primary, marginTop: 8 }}>{mensagemSucesso}</Text>
+        <Text style={globalStyles.infoText}>{mensagemSucesso}</Text>
       )}
 
       <TouchableOpacity
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: colors.primary,
-          paddingVertical: 12,
-          borderRadius: 8,
-          marginTop: 16,
-          opacity: codigo.trim() && !enviando ? 1 : 0.5,
-        }}
+        style={[
+          globalStyles.botaoPrimarioLargo,
+          !(codigo.trim() && !enviando) && globalStyles.botaoDesabilitado,
+        ]}
         onPress={handleEnviar}
         disabled={!codigo.trim() || enviando}
       >
@@ -365,16 +308,16 @@ function AbaSolicitacoes({
         )}
       </TouchableOpacity>
 
-      <Text style={[globalStyles.headerTitle, { fontSize: 18, marginTop: 28, marginBottom: 12 }]}>
+      <Text style={[globalStyles.headerTitle, globalStyles.tituloSecaoTela, { marginTop: 28 }]}>
         Enviadas, aguardando resposta
       </Text>
       {!!errorCancelamento && (
-        <Text style={{ color: colors.error, marginBottom: 8 }}>{errorCancelamento}</Text>
+        <Text style={[globalStyles.errorText, { marginTop: 0, marginBottom: 8 }]}>{errorCancelamento}</Text>
       )}
       {loadingConexoes ? (
         <ActivityIndicator color={colors.primary} />
       ) : solicitacoesEnviadas.length === 0 ? (
-        <Text style={{ color: colors.textSecondary }}>Nenhuma solicitação enviada.</Text>
+        <Text style={globalStyles.mutedText}>Nenhuma solicitação enviada.</Text>
       ) : (
         solicitacoesEnviadas.map((c) => (
           <CardSolicitacaoEnviada
@@ -386,14 +329,14 @@ function AbaSolicitacoes({
         ))
       )}
 
-      <Text style={[globalStyles.headerTitle, { fontSize: 18, marginTop: 24, marginBottom: 12 }]}>
+      <Text style={[globalStyles.headerTitle, globalStyles.tituloSecaoTela, { marginTop: 24 }]}>
         Recebidas
       </Text>
       {!!errorResposta && (
-        <Text style={{ color: colors.error, marginBottom: 8 }}>{errorResposta}</Text>
+        <Text style={[globalStyles.errorText, { marginTop: 0, marginBottom: 8 }]}>{errorResposta}</Text>
       )}
       {solicitacoesRecebidas.length === 0 ? (
-        <Text style={{ color: colors.textSecondary }}>Nenhuma solicitação recebida.</Text>
+        <Text style={globalStyles.mutedText}>Nenhuma solicitação recebida.</Text>
       ) : (
         solicitacoesRecebidas.map((c) => (
           <CardSolicitacaoRecebida
@@ -422,22 +365,10 @@ function CardBloqueado({ bloqueio, onDesbloquear }) {
   };
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: colors.cardBackground,
-        borderRadius: 10,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
+    <View style={[globalStyles.itemCard, globalStyles.rowBetween, globalStyles.alignCenter]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <AvatarRenderer avatar={bloqueio.avatarSnapshot} nome={bloqueio.nomeExibicao} variante="mini" />
-        <Text
-          style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600', marginLeft: 10 }}
-        >
+        <Text style={[globalStyles.itemCardTitle, { marginLeft: 10 }]}>
           {bloqueio.nomeExibicao || 'Usuário'}
         </Text>
       </View>
@@ -446,7 +377,7 @@ function CardBloqueado({ bloqueio, onDesbloquear }) {
         <ActivityIndicator color={colors.primary} />
       ) : (
         <TouchableOpacity onPress={handleDesbloquear}>
-          <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 12 }}>
+          <Text style={globalStyles.textoAcaoPequena}>
             Desbloquear
           </Text>
         </TouchableOpacity>
@@ -459,7 +390,7 @@ function AbaBloqueados({ bloqueios, loadingBloqueios, desbloquear }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 24 }}>
       <Text style={globalStyles.headerTitle}>Bloqueados</Text>
-      <Text style={{ color: colors.textSecondary, marginTop: 4, marginBottom: 16 }}>
+      <Text style={[globalStyles.helperText, { marginBottom: 16 }]}>
         Quem você bloquear não consegue mais enviar solicitação de conexão nem compartilhar
         despesas com você.
       </Text>
@@ -467,7 +398,7 @@ function AbaBloqueados({ bloqueios, loadingBloqueios, desbloquear }) {
       {loadingBloqueios ? (
         <ActivityIndicator color={colors.primary} />
       ) : bloqueios.length === 0 ? (
-        <Text style={{ color: colors.textSecondary }}>Ainda não há ninguém bloqueado.</Text>
+        <Text style={globalStyles.mutedText}>Ainda não há ninguém bloqueado.</Text>
       ) : (
         bloqueios.map((b) => (
           <CardBloqueado key={b.id} bloqueio={b} onDesbloquear={desbloquear} />
@@ -528,10 +459,10 @@ export default function ConexoesScreen() {
           size={48}
           color={colors.textSecondary}
         />
-        <Text style={[globalStyles.headerTitle, { marginTop: 16, textAlign: 'center' }]}>
+        <Text style={[globalStyles.headerTitle, globalStyles.textCenter, { marginTop: 16 }]}>
           Conexões — em breve
         </Text>
-        <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>
+        <Text style={[globalStyles.mutedText, globalStyles.textCenter, { marginTop: 8 }]}>
           Estamos preparando essa funcionalidade. Volte mais tarde!
         </Text>
       </View>
