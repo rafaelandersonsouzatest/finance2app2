@@ -73,11 +73,22 @@ Cores e estilos são centralizados em `src/styles/` — base para os temas claro
   avatares).
 - **Estilo que se repete** em mais de um lugar vai para `globalStyles`; reaproveitar o que já
   existe (`modalContainer`, `modalHeader`, `saveButton`, `input`...) antes de criar.
-- **Estilo direto no componente** (`style={{...}}`) só para ajuste pontual de layout (uma margem,
-  um `flex`), sempre com cores vindas de `colors`.
-- A regra de cores é **verificada pelo `npm test`** (`src/__tests__/coresCentralizadas.test.js`):
-  falha com cor escrita à mão fora de `colors.js`, com `colors.` usado sem import e com
-  `colors.<nome>` que não existe (vira `undefined` sem aviso — já escondeu 3 bugs).
+- **Todo estilo com aparência vai para o `globalStyles`, mesmo que seja usado uma vez só**: cor,
+  fonte (`fontSize`, `fontWeight`), borda, raio, fundo, sombra, opacidade, alinhamento de texto.
+  Dê um nome com significado (`botaoInicio`, `contadorPendencias`) na seção certa do arquivo.
+- **Estilo direto no componente** (`style={{...}}`) só para ajuste pontual de **layout** (margem,
+  padding, `flex`, largura/altura, posição).
+- Isso é **verificado pelo `npm test`** — vale mesmo que ninguém se lembre da regra:
+  - `coresCentralizadas.test.js`: falha com cor escrita à mão fora de `colors.js`, com `colors.`
+    usado sem import e com `colors.<nome>` que não existe (vira `undefined` sem aviso — já escondeu
+    3 bugs);
+  - `estilosDiretos.test.js`: falha se aparecer estilo com aparência escrito direto num componente.
+    O que já existia em 2026-10-21 (~300, código antigo) está numa lista de pendências que **só
+    encolhe** — ao mexer num desses arquivos, aproveitar para migrar;
+  - `globalStylesConsistente.test.js`: falha com nome do `globalStyles` usado e inexistente,
+    duplicado ou sem uso.
+- **Nunca "consertar" um guardião aumentando a lista de pendências** para o teste passar: o certo
+  é mover o estilo para o `globalStyles`.
 - Hoje `colors` é fixo e `globalStyles` congela as cores ao abrir o app — trocar de tema com o
   app aberto vai exigir um provedor de tema (`useTheme()`). Essa refatoração está no backlog
   (`PROJECT_STATUS.md` seção 6); não antecipar sem alinhar.
