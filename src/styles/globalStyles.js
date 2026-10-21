@@ -244,6 +244,13 @@ export const globalStyles = StyleSheet.create({
     color: colors.expense,
     letterSpacing: -0.3
   },
+  // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
+  cabecalhoModuloNome: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary
+  },
   // Tela inicial: cabeçalho grande (CabecalhoUsuario destaque)
   cabecalhoDestaque: {
     flexDirection: 'row',

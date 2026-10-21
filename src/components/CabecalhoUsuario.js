@@ -37,13 +37,15 @@ function Contador({ total }) {
 }
 
 // Linha do topo. Tela inicial: avatar (abre a Conta) + "Olá 👋 / Nome" (só
-// texto) + olho, ⚙️ e sino. Finanças: ⌂ (volta à tela inicial) + sino, agenda
-// e ⚙️, sem saudação (já está na tela inicial). A ⚙️ abre o Menu do Usuário
+// texto) + olho, ⚙️ e sino. Finanças: ⌂ (volta à tela inicial) + "Finanças" (só
+// texto) + sino, agenda, olho e ⚙️, sem saudação. A ⚙️ abre o Menu do Usuário
 // (configurações) — até 2026-10-20 ele abria tocando no nome. Ver
 // SPRINT3_DISCOVERY.md seção 6. Antes ficava dentro do TelaPadrao; virou
 // componente para a tela inicial (InicioScreen) usar a mesma (2026-10-20).
 //   - mostrarInicio: botão "⌂" que volta à tela inicial dos módulos (telas
 //     de Finanças);
+//   - nomeModulo: nome do módulo ao lado do ⌂ (só texto);
+//   - mostrarOlho: olho de ocultar valores ao lado da ⚙️;
 //   - mostrarAgenda: atalho da Agenda Financeira (é de Finanças — some na
 //     tela inicial);
 //   - destaque: versão grande da tela inicial — avatar, "Olá 👋" + nome em
@@ -51,7 +53,13 @@ function Contador({ total }) {
 //     e o sino (2026-10-20).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
 // dados próprio (ARQUITETURA.md seção 19).
-export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda = true, destaque = false }) {
+export default function CabecalhoUsuario({
+  mostrarInicio = false,
+  mostrarAgenda = true,
+  mostrarOlho = false,
+  nomeModulo,
+  destaque = false,
+}) {
   const navigation = useNavigation();
   const { profile } = useAuth();
   const { open: abrirMenuUsuario } = useUserMenu();
@@ -122,9 +130,13 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
         </TouchableOpacity>
       )}
 
-      {/* Sem "Olá, Nome" aqui (Finanças): a saudação já está na tela inicial
-          — decisão do usuário, 2026-10-21. Espaço empurra os ícones à direita. */}
-      <View style={{ flex: 1 }} />
+      {/* Nome do módulo ao lado do ⌂ — só texto (o ⌂ é que volta ao início),
+          para não confundir. Sem "Olá, Nome" aqui: a saudação já está na tela
+          inicial (decisões do usuário, 2026-10-21). Ocupa o espaço que
+          empurra os ícones à direita. */}
+      <Text style={globalStyles.cabecalhoModuloNome} numberOfLines={1}>
+        {nomeModulo || ''}
+      </Text>
 
       <TouchableOpacity onPress={abrirAvisos} style={{ marginLeft: 12, padding: 2 }}>
         <MaterialCommunityIcons name="bell-outline" size={20} color={colors.textSecondary} />
@@ -142,6 +154,9 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
           <MaterialCommunityIcons name="calendar-month-outline" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       )}
+
+      {/* Olho de mostrar/ocultar valores, ao lado da ⚙️ (como na tela inicial). */}
+      {mostrarOlho && <ToggleVisibilidade size={20} style={{ marginLeft: 12, padding: 2 }} />}
 
       <TouchableOpacity onPress={abrirMenu} style={{ marginLeft: 12, padding: 2 }} accessibilityLabel="Configurações">
         <MaterialCommunityIcons name="cog-outline" size={20} color={colors.textSecondary} />

@@ -18,7 +18,6 @@ import ModalCriacao from '../components/ModalCriacao';
 import ModalEdicao from '../components/ModalEdicao';
 import ModalDetalhes from './ModalDetalhes';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
-import ToggleVisibilidade from '../components/ToggleVisibilidade';
 import { vibrarLeve, vibrarSucesso, vibrarAlerta, vibrarMedio } from '../utils/haptics';
 import FabMenu from '../components/FabMenu';
 import { calcularProgressoMeta } from '../utils/metas';
@@ -302,50 +301,25 @@ export default function TelaPadrao({
 
 const renderHeader = () => (
   <View style={[globalStyles.header, { flexDirection: 'column', alignItems: 'stretch' }]}>
-    {/* Identidade + avisos + agenda, e o ⌂ que volta à tela inicial dos módulos. */}
-    <CabecalhoUsuario mostrarInicio />
+    {/* "⌂ Finanças" + avisos, agenda, olho e ⚙️. Sem título da aba (Resumo,
+        Entradas…): a barra de baixo já mostra — decisão do usuário,
+        2026-10-21. O olho subiu para esta linha, como na tela inicial. */}
+    <CabecalhoUsuario mostrarInicio nomeModulo="Finanças" mostrarOlho />
 
-    {/* Linha superior: título */}
-    <View style={{ alignItems: 'flex-start' }}>
-      <Text style={globalStyles.headerTitle}>{titulo}</Text>
-    </View>
-
-    {/* Linha inferior: mês/ano (quando houver) + toggle — o toggle aparece
-        sempre, independente de hideDateFilter (as duas coisas não deveriam
-        estar acopladas). */}
-    <View
-      style={{
-        marginTop: -17,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: hideDateFilter ? 'flex-end' : 'space-between',
-      }}
-    >
-      {!hideDateFilter && (
-        <>
-          {/* Espaço vazio para balancear o Toggle à direita */}
-          <View style={{ width: 28 }} />
-
-          {/* Calendário centralizado */}
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <MonthYearPicker
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-              onSelect={updateFilter}
-              compact
-              showNavigation
-              resetToCurrentMonth={resetToCurrentMonth}
-              isCurrentMonth={isCurrentMonth}
-            />
-          </View>
-        </>
-      )}
-
-      {/* Toggle à direita */}
-      <View style={{ width: 38, alignItems: 'flex-end' }}>
-        <ToggleVisibilidade size={16} />
+    {/* Mês/ano centralizado (quando a tela tem filtro de mês). */}
+    {!hideDateFilter && (
+      <View style={{ alignItems: 'center' }}>
+        <MonthYearPicker
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onSelect={updateFilter}
+          compact
+          showNavigation
+          resetToCurrentMonth={resetToCurrentMonth}
+          isCurrentMonth={isCurrentMonth}
+        />
       </View>
-    </View>
+    )}
   </View>
 );
 
