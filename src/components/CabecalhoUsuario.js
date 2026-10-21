@@ -80,7 +80,8 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
     },
   ];
 
-  const tamanho = 20;
+  // Tela inicial: ícone 16 dentro do botão quadrado de 30; Finanças: 20.
+  const tamanho = destaque ? 16 : 20;
   const estiloBotao = destaque ? globalStyles.cabecalhoDestaqueBotao : { marginLeft: 12, padding: 2 };
   const corIcone = destaque ? colors.textPrimary : colors.textSecondary;
 
