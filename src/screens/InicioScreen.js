@@ -6,11 +6,8 @@ import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
 import { useVisibility } from '../contexts/VisibilityContext';
 import { useProximosEventos } from '../hooks/useEventosFinanceiros';
-import { resumoDoMes, resumoDaSemana, itensParaHoje } from '../utils/resumoInicio';
+import { resumoDoMes, resumoDaSemana } from '../utils/resumoInicio';
 import CabecalhoUsuario from '../components/CabecalhoUsuario';
-import ItemEventoFinanceiro from '../components/agenda/ItemEventoFinanceiro';
-import AlertaModal from '../components/AlertaModal';
-import ModalEditorParcelas from '../components/ModalEditorParcelas';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
 // 2026-10-20): Finanças é o primeiro módulo; os outros aparecem como "Em
@@ -19,7 +16,8 @@ import ModalEditorParcelas from '../components/ModalEditorParcelas';
 // breve" para cada.
 //
 // PRÉVIA (2026-10-20, para o usuário ver e decidir posição/ordem): destaque da
-// semana, atalhos rápidos, resumo no card de Finanças e "Para hoje". É dona dos
+// semana, atalhos rápidos e resumo no card de Finanças ("Para hoje" saiu em
+// 2026-10-21: o 📅 do topo já leva à Agenda). É dona dos
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
@@ -34,25 +32,10 @@ const ATALHOS = [
 
 export default function InicioScreen({ navigation }) {
   const { formatValue } = useVisibility();
-  const {
-    vencidos,
-    venceHoje,
-    proximosDias,
-    eventosDoMes,
-    loading,
-    toggleStatus,
-    editar,
-    confirmarExcluir,
-    alertaExclusao,
-    fecharAlertaExclusao,
-    editorExclusao,
-    fecharEditorExclusao,
-    confirmarEditorExclusao,
-  } = useProximosEventos(DIAS_DA_SEMANA);
+  const { proximosDias, eventosDoMes, loading } = useProximosEventos(DIAS_DA_SEMANA);
 
   const mes = resumoDoMes(eventosDoMes);
   const semana = resumoDaSemana(proximosDias);
-  const paraHoje = itensParaHoje(vencidos, venceHoje);
 
   const abrirAtalho = (atalho) => {
     vibrarLeve();
@@ -90,31 +73,6 @@ export default function InicioScreen({ navigation }) {
             {semana.quantidade > 0 ? 'Toque para ver na agenda' : 'Nada para pagar nos próximos dias'}
           </Text>
         </TouchableOpacity>
-
-        {/* Para hoje: vencidos + vencem hoje, com o botão de pago no próprio item. */}
-        <View style={globalStyles.inicioSecaoCabecalho}>
-          <Text style={globalStyles.inicioSecaoTitulo}>Para hoje</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('CentralAvisos')}>
-            <Text style={globalStyles.linkText}>
-              Ver todos{paraHoje.restantes > 0 ? ` (+${paraHoje.restantes})` : ''} ›
-            </Text>
-          </TouchableOpacity>
-        </View>
-        {loading ? (
-          <Text style={globalStyles.helperText}>Carregando…</Text>
-        ) : paraHoje.itens.length === 0 ? (
-          <Text style={globalStyles.helperText}>Nada vencido nem para hoje. Tudo em dia ✅</Text>
-        ) : (
-          paraHoje.itens.map((evento) => (
-            <ItemEventoFinanceiro
-              key={evento.id}
-              evento={evento}
-              onToggleStatus={toggleStatus}
-              onEditar={editar}
-              onExcluir={confirmarExcluir}
-            />
-          ))
-        )}
 
         {/* Atalhos rápidos (posição a decidir com o usuário). */}
         <View style={globalStyles.atalhosLinha}>
@@ -167,16 +125,6 @@ export default function InicioScreen({ navigation }) {
 
       </ScrollView>
 
-      <AlertaModal visible={alertaExclusao.visivel} onClose={fecharAlertaExclusao} {...alertaExclusao} />
-      <ModalEditorParcelas
-        visivel={editorExclusao.visivel}
-        aoFechar={fecharEditorExclusao}
-        aoConfirmar={confirmarEditorExclusao}
-        descricao={editorExclusao.descricao}
-        totalParcelas={editorExclusao.valoresIniciais.length}
-        valoresIniciais={editorExclusao.valoresIniciais}
-        bloqueadas={editorExclusao.bloqueadas}
-      />
     </SafeAreaView>
   );
 }

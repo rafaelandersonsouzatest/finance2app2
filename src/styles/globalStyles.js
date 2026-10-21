@@ -328,14 +328,6 @@ export const globalStyles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 4
   },
-  // Título de seção da tela inicial ("Para hoje" + "Ver todos ›")
-  inicioSecaoCabecalho: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 10
-  },
   inicioSecaoTitulo: {
     fontSize: 16,
     fontWeight: '600',

@@ -1,4 +1,4 @@
-import { resumoDoMes, resumoDaSemana, itensParaHoje } from '../resumoInicio';
+import { resumoDoMes, resumoDaSemana } from '../resumoInicio';
 
 const evento = (tipo, valor, pago = false, data = '2026-10-20') => ({ tipo, valor, pago, data });
 
@@ -23,22 +23,5 @@ describe('resumoDaSemana', () => {
   it('conta só saídas não pagas', () => {
     const eventos = [evento('gasto', 100), evento('cartao', 20), evento('entrada', 999), evento('gasto', 5, true)];
     expect(resumoDaSemana(eventos)).toEqual({ quantidade: 2, total: 120 });
-  });
-});
-
-describe('itensParaHoje', () => {
-  it('vencidos mais antigos primeiro, depois os de hoje, até o limite', () => {
-    const vencidos = [
-      { id: 'b', data: '2026-10-15' },
-      { id: 'a', data: '2026-10-02' },
-    ];
-    const hoje = [{ id: 'c', data: '2026-10-20' }, { id: 'd', data: '2026-10-20' }];
-    const { itens, restantes } = itensParaHoje(vencidos, hoje, 3);
-    expect(itens.map((i) => i.id)).toEqual(['a', 'b', 'c']);
-    expect(restantes).toBe(1);
-  });
-
-  it('sem nada: lista vazia', () => {
-    expect(itensParaHoje([], [])).toEqual({ itens: [], restantes: 0 });
   });
 });

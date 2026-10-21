@@ -48,10 +48,13 @@ export default function MainStack() {
         component={BottomTabs}
         options={{ headerShown: false }}
       />
+      {/* Título "Agenda" (não mais "Agenda Financeira"): vai receber itens de
+          outros módulos também (decisão do usuário, 2026-10-21). O nome
+          interno da rota ficou, para não quebrar os atalhos que já usam. */}
       <Stack.Screen
         name="AgendaFinanceira"
         component={AgendaFinanceiraScreen}
-        options={{ title: 'Agenda Financeira' }}
+        options={{ title: 'Agenda' }}
       />
       <Stack.Screen
         name="CentralAvisos"
