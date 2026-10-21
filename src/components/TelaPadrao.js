@@ -304,7 +304,7 @@ const renderHeader = () => (
     {/* "⌂ Finanças" + avisos, agenda, olho e ⚙️. Sem título da aba (Resumo,
         Entradas…): a barra de baixo já mostra — decisão do usuário,
         2026-10-21. O olho subiu para esta linha, como na tela inicial. */}
-    <CabecalhoUsuario mostrarInicio nomeModulo="Finanças" mostrarOlho />
+    <CabecalhoUsuario mostrarInicio nomeModulo="Finanças" />
 
     {/* Mês/ano centralizado (quando a tela tem filtro de mês). */}
     {!hideDateFilter && (

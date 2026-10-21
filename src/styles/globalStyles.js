@@ -273,15 +273,15 @@ export const globalStyles = StyleSheet.create({
   },
   // Botão quadrado de cantos arredondados (sino)
   cabecalhoDestaqueBotao: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.cardBackground,
     borderWidth: 1,
     borderColor: colors.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 8
+    marginLeft: 6
   },
   // Tela inicial: cards dos módulos (InicioScreen)
   moduleGrid: {
