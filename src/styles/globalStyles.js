@@ -273,9 +273,9 @@ export const globalStyles = StyleSheet.create({
   },
   // Botão quadrado de cantos arredondados (sino)
   cabecalhoDestaqueBotao: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: colors.cardBackground,
     borderWidth: 1,
     borderColor: colors.borderLight,
