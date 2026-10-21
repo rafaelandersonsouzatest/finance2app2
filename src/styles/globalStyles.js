@@ -262,14 +262,15 @@ export const globalStyles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700'
   },
-  // "‹ ⌂" que volta à tela inicial, no topo das telas de um módulo (ícones na
-  // cor do app, lado a lado, como um voltar)
+  // "‹ ⌂" que volta à tela inicial, no topo das telas de um módulo: o mesmo
+  // cabecalhoBotao, mais largo (seta + casinha) e na cor do app
   botaoInicio: {
+    width: 'auto',
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingRight: 4,
-    marginLeft: -6,
+    paddingHorizontal: 4,
+    backgroundColor: colors.primary + '15',
+    borderColor: colors.primary + '40',
+    marginLeft: 0,
     marginRight: 8
   },
   // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
@@ -299,8 +300,9 @@ export const globalStyles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.textPrimary
   },
-  // Botão quadrado de cantos arredondados (sino)
-  cabecalhoDestaqueBotao: {
+  // Botão quadrado do topo (olho, agenda, avisos, configurações) — o mesmo em
+  // todas as telas
+  cabecalhoBotao: {
     width: 30,
     height: 30,
     borderRadius: 9,

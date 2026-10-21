@@ -23,9 +23,10 @@ function Contador({ total }) {
 
 // Linha do topo de todas as telas com cabeçalho (tela inicial e Finanças).
 //   - Tela inicial (destaque): avatar (abre a Conta) + "Olá 👋 / Nome" (só
-//     texto) e os ícones em botões quadrados.
+//     texto) e os ícones.
 //   - Finanças (mostrarInicio + nomeModulo): ⌂ (volta à tela inicial) +
-//     "Finanças" (só texto, para não confundir com o ⌂) e os ícones pequenos.
+//     "Finanças" (só texto, para não confundir com o ⌂) e os ícones. Todos no
+//     mesmo botão quadrado com bordinha (globalStyles.cabecalhoBotao).
 // Os ícones são SEMPRE os mesmos e na mesma ordem — 👁 olho, 📅 agenda,
 // 🔔 avisos, ⚙️ configurações (padrão pedido pelo usuário, 2026-10-21) —
 // porque saem da mesma lista (`ICONES`) nas duas versões. A ⚙️ abre o Menu do
@@ -65,10 +66,11 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
     },
   ];
 
-  // Tela inicial: ícone 16 dentro do botão quadrado de 30; Finanças: 20.
-  const tamanho = destaque ? 16 : 20;
-  const estiloBotao = destaque ? globalStyles.cabecalhoDestaqueBotao : { marginLeft: 12, padding: 2 };
-  const corIcone = destaque ? colors.textPrimary : colors.textSecondary;
+  // Mesmo botão em todas as telas: quadrado de 30 com bordinha e ícone de 16
+  // (padronizado pelo usuário, 2026-10-21).
+  const tamanho = 16;
+  const estiloBotao = globalStyles.cabecalhoBotao;
+  const corIcone = colors.textPrimary;
 
   const icones = ICONES.map((item) =>
     item.chave === 'olho' ? (
@@ -105,11 +107,15 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
       {mostrarInicio && (
-        // "‹ ⌂" na cor do app, como um voltar — cinza como os outros ícones
-        // passava despercebido (usuário, 2026-10-21; opção C).
-        <TouchableOpacity onPress={ir('Inicio')} style={globalStyles.botaoInicio} accessibilityLabel="Voltar ao início">
-          <MaterialCommunityIcons name="chevron-left" size={22} color={colors.primary} />
-          <MaterialCommunityIcons name="home-outline" size={20} color={colors.primary} />
+        // "‹ ⌂" dentro do mesmo botão dos outros ícones, na cor do app — cinza
+        // e solto passava despercebido (usuário, 2026-10-21).
+        <TouchableOpacity
+          onPress={ir('Inicio')}
+          style={[globalStyles.cabecalhoBotao, globalStyles.botaoInicio]}
+          accessibilityLabel="Voltar ao início"
+        >
+          <MaterialCommunityIcons name="chevron-left" size={tamanho} color={colors.primary} />
+          <MaterialCommunityIcons name="home-outline" size={tamanho} color={colors.primary} />
         </TouchableOpacity>
       )}
 
