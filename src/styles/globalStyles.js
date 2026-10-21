@@ -244,6 +244,19 @@ export const globalStyles = StyleSheet.create({
     color: colors.expense,
     letterSpacing: -0.3
   },
+  // ⌂ que volta à tela inicial, no topo das telas de um módulo: quadrado na
+  // cor do app (mesmo formato dos botões da tela inicial)
+  botaoInicio: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: colors.primary + '15',
+    borderWidth: 1,
+    borderColor: colors.primary + '40',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10
+  },
   // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
   cabecalhoModuloNome: {
     flex: 1,

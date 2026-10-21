@@ -120,8 +120,10 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
       {mostrarInicio && (
-        <TouchableOpacity onPress={ir('Inicio')} style={{ marginRight: 10, padding: 2 }} accessibilityLabel="Voltar ao início">
-          <MaterialCommunityIcons name="home-outline" size={20} color={colors.textSecondary} />
+        // Botão quadrado na cor do app, para ter cara de botão (cinza como os
+        // outros ícones passava despercebido — usuário, 2026-10-21).
+        <TouchableOpacity onPress={ir('Inicio')} style={globalStyles.botaoInicio} accessibilityLabel="Voltar ao início">
+          <MaterialCommunityIcons name="home-outline" size={18} color={colors.primary} />
         </TouchableOpacity>
       )}
 
