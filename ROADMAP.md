@@ -233,6 +233,23 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
 - **Módulos planejados** (um por vez, cada um com proposta própria): controle de **hábitos**; coisas
   das **crianças** (vacinas, consultas…); **lista de tarefas** (to-do); **compras**.
 - **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças e o olho no cabeçalho. "Para hoje" e o destaque "Próximos 7 dias" saíram em 2026-10-21 (o 📅 do topo já leva à agenda). A "Agenda Financeira" passou a se chamar **Agenda**, para receber itens de outros módulos no futuro.
+- **Para decidir — atalhos da tela inicial** (anotado em 2026-10-21; hoje o atalho leva à aba de
+  Finanças e lá abre o formulário):
+  1. **Abrir o formulário na própria tela inicial, sem trocar de tela:**
+     - **A (recomendado):** tirar a lógica de "criar lançamento" de Entradas/Saídas para um lugar único
+       (hook compartilhado) usado pelas duas telas e pela tela inicial — um código só para criar.
+       Reorganização média, estrutural (proposta antes).
+     - **B:** copiar a lógica de criação para a tela inicial — rápido, mas duplica código de dinheiro
+       (correção futura num lugar pode não chegar no outro). Não recomendado.
+     - Regra a decidir: na tela inicial não há mês selecionado — o lançamento entra no mês atual ou no
+       mês da data (vencimento/recebimento) escolhida? Recomendado: mês da data.
+  2. **Um botão só, que pergunta o tipo (Entrada · Gasto · Compra no cartão):**
+     - **A (recomendado):** escolha no topo do próprio formulário ("+ Novo lançamento"); trocar a
+       escolha troca os campos — sem janela extra. Combina com o 1A (formulário único, abrível de
+       qualquer lugar, até de um atalho no ícone do app).
+     - **B:** menu que se abre no próprio botão, como o "+" de Saídas (`FabMenu`, já estável).
+     - **C:** janela "Qual tipo?" antes do formulário — duas janelas seguidas; no iPhone exige a troca
+       segura de modais (`useTrocaDeModal`). A mais trabalhosa.
 - **Para depois:** em Configurações, o usuário escolher **abrir o app direto num módulo** (em vez da
   tela inicial).
 - Pendente antes da loja: **nome do app** mais amplo que "Financeiro".
