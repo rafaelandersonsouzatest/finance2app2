@@ -10,6 +10,7 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Calendar } from 'react-native-calendars';
+import '../../config/calendarioPtBr'; // meses e dias da semana em português
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { useEventosFinanceiros } from '../../hooks/useEventosFinanceiros';
