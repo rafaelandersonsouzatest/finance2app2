@@ -90,6 +90,31 @@ export default function InicioScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
 
+        {/* Para hoje: vencidos + vencem hoje, com o botão de pago no próprio item. */}
+        <View style={globalStyles.inicioSecaoCabecalho}>
+          <Text style={globalStyles.inicioSecaoTitulo}>Para hoje</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('CentralAvisos')}>
+            <Text style={globalStyles.linkText}>
+              Ver todos{paraHoje.restantes > 0 ? ` (+${paraHoje.restantes})` : ''} ›
+            </Text>
+          </TouchableOpacity>
+        </View>
+        {loading ? (
+          <Text style={globalStyles.helperText}>Carregando…</Text>
+        ) : paraHoje.itens.length === 0 ? (
+          <Text style={globalStyles.helperText}>Nada vencido nem para hoje. Tudo em dia ✅</Text>
+        ) : (
+          paraHoje.itens.map((evento) => (
+            <ItemEventoFinanceiro
+              key={evento.id}
+              evento={evento}
+              onToggleStatus={toggleStatus}
+              onEditar={editar}
+              onExcluir={confirmarExcluir}
+            />
+          ))
+        )}
+
         {/* Atalhos rápidos (posição a decidir com o usuário). */}
         <View style={globalStyles.atalhosLinha}>
           {ATALHOS.map((atalho) => (
@@ -139,30 +164,6 @@ export default function InicioScreen({ navigation }) {
           ))}
         </View>
 
-        {/* Para hoje: vencidos + vencem hoje, com o botão de pago no próprio item. */}
-        <View style={globalStyles.inicioSecaoCabecalho}>
-          <Text style={globalStyles.inicioSecaoTitulo}>Para hoje</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('CentralAvisos')}>
-            <Text style={globalStyles.linkText}>
-              Ver todos{paraHoje.restantes > 0 ? ` (+${paraHoje.restantes})` : ''} ›
-            </Text>
-          </TouchableOpacity>
-        </View>
-        {loading ? (
-          <Text style={globalStyles.helperText}>Carregando…</Text>
-        ) : paraHoje.itens.length === 0 ? (
-          <Text style={globalStyles.helperText}>Nada vencido nem para hoje. Tudo em dia ✅</Text>
-        ) : (
-          paraHoje.itens.map((evento) => (
-            <ItemEventoFinanceiro
-              key={evento.id}
-              evento={evento}
-              onToggleStatus={toggleStatus}
-              onEditar={editar}
-              onExcluir={confirmarExcluir}
-            />
-          ))
-        )}
       </ScrollView>
 
       <AlertaModal visible={alertaExclusao.visivel} onClose={fecharAlertaExclusao} {...alertaExclusao} />

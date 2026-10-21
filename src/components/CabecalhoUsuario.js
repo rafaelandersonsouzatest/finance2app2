@@ -36,7 +36,7 @@ function Contador({ total }) {
   );
 }
 
-// Linha de identidade do topo: "Olá, Nome" (na tela inicial abre a Conta) + atalhos
+// Linha de identidade do topo: "Olá, Nome" (na tela inicial, o avatar abre a Conta) + atalhos
 // para a Central de Avisos, a Agenda Financeira e o ⚙️ do Menu do Usuário
 // (configurações) — ver SPRINT3_DISCOVERY.md seção 6. Até 2026-10-20 o menu
 // abria tocando no nome; agora o nome/avatar leva ao perfil e a engrenagem às
@@ -78,19 +78,19 @@ export default function CabecalhoUsuario({ mostrarInicio = false, mostrarAgenda 
   if (destaque) {
     return (
       <View style={globalStyles.cabecalhoDestaque}>
-        <TouchableOpacity
-          onPress={abrirConta}
-          style={globalStyles.cabecalhoDestaqueIdentidade}
-          accessibilityLabel="Abrir minha conta"
-        >
-          <AvatarRenderer avatar={profile?.avatarUrl} nome={getNomeExibicao(profile)} tamanho={52} />
+        {/* Só o avatar leva à Conta; a saudação é só texto (tocar no nome
+            sem querer abria a Conta — decisão do usuário, 2026-10-21). */}
+        <View style={globalStyles.cabecalhoDestaqueIdentidade}>
+          <TouchableOpacity onPress={abrirConta} accessibilityLabel="Abrir minha conta">
+            <AvatarRenderer avatar={profile?.avatarUrl} nome={getNomeExibicao(profile)} tamanho={52} />
+          </TouchableOpacity>
           <View style={{ marginLeft: 12, flex: 1 }}>
             <Text style={globalStyles.cabecalhoDestaqueSaudacao}>Olá 👋</Text>
             <Text style={globalStyles.cabecalhoDestaqueNome} numberOfLines={1}>
               {getNomeExibicao(profile)}
             </Text>
           </View>
-        </TouchableOpacity>
+        </View>
 
         {/* Olho de mostrar/ocultar valores (mesmo do topo de Finanças). */}
         <ToggleVisibilidade size={22} style={globalStyles.cabecalhoDestaqueBotao} />
