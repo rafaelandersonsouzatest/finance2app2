@@ -333,26 +333,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textPrimary
   },
-  // Card de destaque no topo da tela inicial
-  destaqueCard: {
-    backgroundColor: colors.primary + '15',
-    borderWidth: 1,
-    borderColor: colors.primary + '40',
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 16
-  },
-  destaqueRotulo: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.primary
-  },
-  destaqueTexto: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginTop: 4
-  },
   // Atalhos rápidos ("+ Gasto", "+ Entrada", "+ Compra")
   atalhosLinha: {
     flexDirection: 'row',

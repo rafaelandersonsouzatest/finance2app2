@@ -13,9 +13,3 @@ export function resumoDoMes(eventosDoMes = []) {
     aReceber: soma(pendentes.filter(ehEntrada)),
   };
 }
-
-// Destaque: contas (saídas) não pagas que vencem nos próximos dias.
-export function resumoDaSemana(proximosDias = []) {
-  const contas = proximosDias.filter((e) => !ehEntrada(e) && !e.pago);
-  return { quantidade: contas.length, total: soma(contas) };
-}

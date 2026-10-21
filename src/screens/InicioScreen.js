@@ -6,7 +6,7 @@ import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
 import { useVisibility } from '../contexts/VisibilityContext';
 import { useProximosEventos } from '../hooks/useEventosFinanceiros';
-import { resumoDoMes, resumoDaSemana } from '../utils/resumoInicio';
+import { resumoDoMes } from '../utils/resumoInicio';
 import CabecalhoUsuario from '../components/CabecalhoUsuario';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
@@ -15,14 +15,13 @@ import CabecalhoUsuario from '../components/CabecalhoUsuario';
 // crianças (vacinas, consultas), lista de tarefas, compras — um card "Em
 // breve" para cada.
 //
-// PRÉVIA (2026-10-20, para o usuário ver e decidir posição/ordem): destaque da
-// semana, atalhos rápidos e resumo no card de Finanças ("Para hoje" saiu em
-// 2026-10-21: o 📅 do topo já leva à Agenda). É dona dos
+// PRÉVIA (2026-10-20, para o usuário ver e decidir posição/ordem): atalhos
+// rápidos e resumo no card de Finanças ("Para hoje" e o destaque "Próximos
+// 7 dias" saíram em 2026-10-21: o 📅 do topo já leva à Agenda). É dona dos
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
 const MODULOS_EM_BREVE = 4;
-const DIAS_DA_SEMANA = 7;
 
 const ATALHOS = [
   { tipo: 'gasto', rotulo: 'Gasto', icone: 'cart-arrow-down', cor: colors.expense, aba: 'Saídas' },
@@ -32,10 +31,9 @@ const ATALHOS = [
 
 export default function InicioScreen({ navigation }) {
   const { formatValue } = useVisibility();
-  const { proximosDias, eventosDoMes, loading } = useProximosEventos(DIAS_DA_SEMANA);
+  const { eventosDoMes, loading } = useProximosEventos();
 
   const mes = resumoDoMes(eventosDoMes);
-  const semana = resumoDaSemana(proximosDias);
 
   const abrirAtalho = (atalho) => {
     vibrarLeve();
@@ -51,28 +49,6 @@ export default function InicioScreen({ navigation }) {
         {/* Cabeçalho grande: avatar, "Olá 👋" + nome e olho, agenda, avisos,
             configurações (mesma ordem de Finanças). */}
         <CabecalhoUsuario destaque />
-
-        {/* Destaque: contas da semana (toque → Agenda). */}
-        <TouchableOpacity
-          style={globalStyles.destaqueCard}
-          onPress={() => {
-            vibrarLeve();
-            navigation.navigate('AgendaFinanceira');
-          }}
-          activeOpacity={0.8}
-        >
-          <Text style={globalStyles.destaqueRotulo}>Próximos {DIAS_DA_SEMANA} dias</Text>
-          <Text style={globalStyles.destaqueTexto}>
-            {loading
-              ? 'Carregando…'
-              : semana.quantidade > 0
-                ? `${semana.quantidade} ${semana.quantidade === 1 ? 'conta' : 'contas'} · ${formatValue(semana.total)}`
-                : 'Semana tranquila ✨'}
-          </Text>
-          <Text style={globalStyles.helperText}>
-            {semana.quantidade > 0 ? 'Toque para ver na agenda' : 'Nada para pagar nos próximos dias'}
-          </Text>
-        </TouchableOpacity>
 
         {/* Atalhos rápidos (posição a decidir com o usuário). */}
         <View style={globalStyles.atalhosLinha}>

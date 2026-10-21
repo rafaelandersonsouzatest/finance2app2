@@ -232,7 +232,7 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
   de sempre; o ⌂ no cabeçalho volta à tela inicial.
 - **Módulos planejados** (um por vez, cada um com proposta própria): controle de **hábitos**; coisas
   das **crianças** (vacinas, consultas…); **lista de tarefas** (to-do); **compras**.
-- **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** destaque da semana, atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças e o olho no cabeçalho. "Para hoje" saiu em 2026-10-21 (o 📅 do topo já leva à agenda). A "Agenda Financeira" passou a se chamar **Agenda**, para receber itens de outros módulos no futuro.
+- **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças e o olho no cabeçalho. "Para hoje" e o destaque "Próximos 7 dias" saíram em 2026-10-21 (o 📅 do topo já leva à agenda). A "Agenda Financeira" passou a se chamar **Agenda**, para receber itens de outros módulos no futuro.
 - **Para depois:** em Configurações, o usuário escolher **abrir o app direto num módulo** (em vez da
   tela inicial).
 - Pendente antes da loja: **nome do app** mais amplo que "Financeiro".

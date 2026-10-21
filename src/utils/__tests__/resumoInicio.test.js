@@ -1,4 +1,4 @@
-import { resumoDoMes, resumoDaSemana } from '../resumoInicio';
+import { resumoDoMes } from '../resumoInicio';
 
 const evento = (tipo, valor, pago = false, data = '2026-10-20') => ({ tipo, valor, pago, data });
 
@@ -16,12 +16,5 @@ describe('resumoDoMes', () => {
 
   it('mês vazio', () => {
     expect(resumoDoMes([])).toEqual({ aPagar: 0, aReceber: 0 });
-  });
-});
-
-describe('resumoDaSemana', () => {
-  it('conta só saídas não pagas', () => {
-    const eventos = [evento('gasto', 100), evento('cartao', 20), evento('entrada', 999), evento('gasto', 5, true)];
-    expect(resumoDaSemana(eventos)).toEqual({ quantidade: 2, total: 120 });
   });
 });
