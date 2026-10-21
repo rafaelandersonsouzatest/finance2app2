@@ -65,7 +65,8 @@ export default function InicioScreen({ navigation }) {
   return (
     <SafeAreaView style={globalStyles.container}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        {/* Cabeçalho grande: avatar, "Olá 👋" + nome, olho, engrenagem, sino. */}
+        {/* Cabeçalho grande: avatar, "Olá 👋" + nome e olho, agenda, avisos,
+            configurações (mesma ordem de Finanças). */}
         <CabecalhoUsuario destaque />
 
         {/* Destaque: contas da semana (toque → Agenda). */}
