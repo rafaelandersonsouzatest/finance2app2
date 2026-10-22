@@ -18,6 +18,7 @@ import { vibrarLeve } from '../utils/haptics';
 import { resumoDoCartao } from '../utils/cartoes';
 import CartaoVisual from './CartaoVisual';
 import { useVisibility } from '../contexts/VisibilityContext';
+import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 
 function Indicador({ label, valor, estiloValor }) {
   return (
@@ -94,6 +95,15 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
   const [modalVisivel, setModalVisivel] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [historicoCompleto, setHistoricoCompleto] = useState(null);
+  // Tocar numa compra (detalhes) ou no 🚀 (antecipar) abre outra janela, que é
+  // da SaidasScreen: no iPhone ela só pode abrir DEPOIS que esta terminar de
+  // fechar — senão o iOS recusa e sobra uma camada invisível travando a tela
+  // (2026-10-22, achado do usuário; ver useTrocaDeModal).
+  const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
+  const trocarPara = (abrirOutra) => {
+    setModalVisivel(false);
+    abrirDepoisDeFechar(abrirOutra);
+  };
 
   const handlePress = async () => {
     vibrarLeve();
@@ -144,7 +154,15 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
         <CartaoVisual cartao={cartao} onPress={handlePress} destaque={destaqueFatura} resumoMes={resumoMesTexto} />
       </View>
 
-      <Modal statusBarTranslucent navigationBarTranslucent visible={modalVisivel} animationType="slide" transparent onRequestClose={handleClose}>
+      <Modal
+        statusBarTranslucent
+        navigationBarTranslucent
+        visible={modalVisivel}
+        animationType="slide"
+        transparent
+        onRequestClose={handleClose}
+        onDismiss={aoTerminarDeFechar}
+      >
         <View style={globalStyles.modalOverlay}>
           <View style={[globalStyles.modalContainer, { maxHeight: '88%' }, { paddingBottom: 20 + insets.bottom }]}>
             <View style={globalStyles.modalHeader}>
@@ -191,8 +209,8 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
                     <ItemParcelaDoMes
                       key={item.id}
                       item={item}
-                      onPress={() => onPressItem?.(item)}
-                      onAdiantar={onAdiantarParcelas}
+                      onPress={() => trocarPara(() => onPressItem?.(item))}
+                      onAdiantar={onAdiantarParcelas ? (i) => trocarPara(() => onAdiantarParcelas(i)) : undefined}
                     />
                   ))
                 ) : (
