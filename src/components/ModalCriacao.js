@@ -33,6 +33,8 @@ const ModalCriacao = ({
   titulo,
   mesSelecionado,
   anoSelecionado,
+  // Fatura do mês por cartão (da SaidasScreen), só para mostrar na escolha de cartão.
+  faturasPorCartao,
 }) => {
   const [bloquearFechamento, setBloquearFechamento] = useState(false);
   const [valores, setValores] = useState({});
@@ -641,6 +643,7 @@ useEffect(() => {
                 onSelecionar={(c) => handleChange('cartao', c)}
                 label="Cartão *"
                 onBloquearFechamento={setBloquearFechamento}
+                faturasPorCartao={faturasPorCartao}
               />
             </View>
       {/* BOTÕES DE SELEÇÃO */}

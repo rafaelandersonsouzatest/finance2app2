@@ -254,6 +254,18 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
   tela inicial).
 - Pendente antes da loja: **nome do app** mais amplo que "Financeiro".
 
+## Atualização — Novo desenho do cartão de crédito (2026-10-21)
+
+- **Feito:** `CartaoVisual` redesenhado (referência do usuário): bandeira e "•••• 1234" no topo, valor
+  em destaque, nome e vencimento embaixo. **Bandeira escolhida no cadastro** (Visa, Mastercard, Elo,
+  Amex, Hipercard, Outra) — o app não guarda o número do cartão (dado sensível), só os 4 últimos
+  dígitos, então não dá para detectar pela numeração. Logos desenhados com texto/formas (não as
+  imagens oficiais). Valor em destaque: **fatura do mês** em Cartões → Por cartão e na escolha de
+  cartão dos formulários; **limite** (campo novo, opcional) em Gerenciar cartões e na prévia do
+  cadastro.
+- **Para depois:** **carteira empilhada** em Cartões → Por cartão — cartões sobrepostos mostrando só a
+  faixa de cima (bandeira e dígitos), o da frente aberto; tocar troca o da frente (animação).
+
 ## Ideias registradas para depois (2026-10-14)
 
 Anotadas a pedido do usuário — **não iniciar sem alinhar**.

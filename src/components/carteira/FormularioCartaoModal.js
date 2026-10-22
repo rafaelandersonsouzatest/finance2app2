@@ -12,6 +12,10 @@ import { useCarteira } from '../../hooks/useCarteira';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import CartaoVisual from '../CartaoVisual';
+import { BANDEIRAS } from '../../utils/cartoes';
+import { useCurrencyInput } from '../../hooks/useCurrencyInput';
+import { formatarBRL } from '../../utils/formatarValor';
+import { useVisibility } from '../../contexts/VisibilityContext';
 
 // 🔹 Paleta própria de cores de cartão — diferente da paleta de categorias
 // (FormularioCategoriaModal.js, decorativa) porque aqui precisa cobrir as
@@ -28,6 +32,12 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
   const [cor, setCor] = useState(CORES_DISPONIVEIS[0]);
   const [diaVencimento, setDiaVencimento] = useState('');
   const [diaFechamento, setDiaFechamento] = useState('');
+  // Bandeira escolhida (o app não guarda o número do cartão) e limite
+  // opcional — 2026-10-21.
+  const [bandeira, setBandeira] = useState(null);
+  const [limite, setLimite] = useState(0);
+  const { texto: limiteTexto, handleChange: handleLimiteChange, setTexto: setLimiteTexto } = useCurrencyInput(0, setLimite);
+  const { formatValue } = useVisibility();
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
 
@@ -39,6 +49,9 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
     setCor(cartao?.cor || CORES_DISPONIVEIS[0]);
     setDiaVencimento(cartao?.diaVencimento ? String(cartao.diaVencimento) : '');
     setDiaFechamento(cartao?.diaFechamento ? String(cartao.diaFechamento) : '');
+    setBandeira(cartao?.bandeira || null);
+    setLimite(Number(cartao?.limite) || 0);
+    setLimiteTexto(formatarBRL(Number(cartao?.limite) || 0));
     setErro(null);
   }, [visivel, cartao]);
 
@@ -47,8 +60,10 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
     banco,
     ultimos4Digitos,
     cor,
+    bandeira,
     diaVencimento: diaVencimento ? Number(diaVencimento) : null,
   };
+  const destaquePrevia = limite > 0 ? { rotulo: 'Limite', valor: formatValue(limite) } : undefined;
 
   const salvar = async () => {
     const nomeTrim = nome.trim();
@@ -79,6 +94,8 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
         cor,
         diaVencimento: diaVencimentoNum,
         diaFechamento: diaFechamentoNum,
+        bandeira: bandeira || null,
+        limite: limite > 0 ? limite : null,
       };
       if (editando) {
         await atualizarCartao(cartao.id, dados);
@@ -109,7 +126,7 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
         </View>
 
         <AreaFormulario>
-          <CartaoVisual cartao={previa} />
+          <CartaoVisual cartao={previa} destaque={destaquePrevia} />
 
           <Text style={[globalStyles.label, { marginTop: 20 }]}>Nome *</Text>
           <TextInput
@@ -137,6 +154,33 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
             placeholder="0000"
             keyboardType="numeric"
             maxLength={4}
+            placeholderTextColor={colors.textSecondary}
+          />
+
+          <Text style={[globalStyles.label, { marginTop: 12 }]}>Bandeira</Text>
+          <View style={globalStyles.gradeOpcoes}>
+            {BANDEIRAS.map((b) => {
+              const selecionada = bandeira === b.valor;
+              return (
+                <TouchableOpacity
+                  key={b.valor}
+                  style={[globalStyles.gradeOpcao, selecionada && globalStyles.gradeOpcaoSelecionada]}
+                  onPress={() => setBandeira(selecionada ? null : b.valor)}
+                >
+                  <Text style={[globalStyles.modalOptionText, selecionada && globalStyles.modalOptionTextSelected]}>
+                    {b.rotulo}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <Text style={[globalStyles.label, { marginTop: 12 }]}>Limite (opcional)</Text>
+          <TextInput
+            style={globalStyles.input}
+            value={limiteTexto}
+            onChangeText={handleLimiteChange}
+            keyboardType="numeric"
             placeholderTextColor={colors.textSecondary}
           />
 

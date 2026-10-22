@@ -338,6 +338,112 @@ export const globalStyles = StyleSheet.create({
   textDecorativo: {
     color: colors.decorativePurple
   },
+  // Desenho do cartão de crédito (CartaoVisual). O fundo é o degradê na cor
+  // escolhida pelo usuário (dado); textos em branco por cima.
+  cartaoVisual: {
+    borderRadius: 20,
+    padding: 18,
+    justifyContent: 'space-between',
+    shadowColor: colors.shadowColor,
+    shadowOffset: {
+      width: 0,
+      height: 4
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  cartaoVisualNormal: {
+    height: 180
+  },
+  cartaoVisualCompacto: {
+    height: 92,
+    padding: 14
+  },
+  cartaoVisualArquivado: {
+    opacity: 0.55
+  },
+  cartaoVisualDigitos: {
+    color: colors.textOnColor,
+    fontSize: 14,
+    letterSpacing: 1,
+    fontWeight: '600'
+  },
+  cartaoVisualRotulo: {
+    color: colors.textOnColor + 'BF',
+    fontSize: 12
+  },
+  cartaoVisualValor: {
+    color: colors.textOnColor,
+    fontSize: 26,
+    fontWeight: '700',
+    marginTop: 2
+  },
+  cartaoVisualValorCompacto: {
+    color: colors.textOnColor,
+    fontSize: 15,
+    fontWeight: '700'
+  },
+  cartaoVisualResumo: {
+    color: colors.textOnColor + 'D9',
+    fontSize: 12,
+    marginTop: 2
+  },
+  cartaoVisualNome: {
+    color: colors.textOnColor,
+    fontSize: 16,
+    fontWeight: '700'
+  },
+  cartaoVisualNomeCompacto: {
+    fontSize: 14
+  },
+  cartaoVisualBanco: {
+    color: colors.textOnColor + 'BF',
+    fontSize: 12,
+    marginTop: 1
+  },
+  cartaoVisualVencimento: {
+    color: colors.textOnColor + 'CC',
+    fontSize: 12
+  },
+  // Abaixo dos dígitos (que ficam no canto de cima à direita)
+  cartaoVisualSelo: {
+    position: 'absolute',
+    top: 44,
+    right: 12,
+    backgroundColor: colors.shadowColor + '66',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3
+  },
+  cartaoVisualSeloTexto: {
+    color: colors.textOnColor,
+    fontSize: 11,
+    fontWeight: '600'
+  },
+  // Logo da bandeira desenhado (texto ou formas — não as imagens oficiais)
+  bandeiraTexto: {
+    color: colors.textOnColor,
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: 1
+  },
+  bandeiraTextoVisa: {
+    fontStyle: 'italic'
+  },
+  bandeiraCirculo: {
+    width: 20,
+    height: 20,
+    borderRadius: 10
+  },
+  bandeiraMastercardVermelho: {
+    backgroundColor: colors.brandMastercardRed
+  },
+  bandeiraMastercardLaranja: {
+    backgroundColor: colors.brandMastercardOrange,
+    marginLeft: -8,
+    opacity: 0.9
+  },
   cardElegant: {
     backgroundColor: colors.cardBackground,
     borderRadius: 14,
@@ -1442,21 +1548,21 @@ export const globalStyles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12
   },
-  // Grade 3×4 dos meses
-  monthGrid: {
+  // Grade de opções em 3 colunas (meses no seletor de mês, bandeiras do cartão)
+  gradeOpcoes: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: 10
   },
-  monthGridItem: {
+  gradeOpcao: {
     width: '31%',
     paddingVertical: 12,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.borderLight
   },
-  monthGridItemSelected: {
+  gradeOpcaoSelecionada: {
     backgroundColor: colors.primary + '15',
     borderColor: colors.primary
   },

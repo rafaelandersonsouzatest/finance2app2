@@ -1,17 +1,9 @@
-// src/components/CartaoVisual.js
-// Representação visual única de um cartão cadastrado — inspirada em Apple
-// Wallet/Google Wallet/apps de banco, mas genérica (nenhuma identidade
-// visual de instituição específica é copiada). Único componente para isso
-// no app: reaproveitado em GerenciarCartoesScreen (CartoesManager), no
-// resumo por cartão (CartoesScreen "Por Cartão") e no CartaoSelect — nunca
-// duplicado.
-import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 
-// 🔹 Escurece uma cor hex para compor o gradiente — sem dependência nova,
-// só aritmética simples sobre o RGB.
 function escurecerCor(hex, fator = 0.35) {
   if (typeof hex !== 'string') return colors.cardFallback;
   const limpo = hex.replace('#', '');
@@ -26,55 +18,97 @@ function escurecerCor(hex, fator = 0.35) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, resumoMes }) {
+// Logo da bandeira escolhida no cadastro, desenhado com texto/formas (não as
+// imagens oficiais das marcas). Sem bandeira (cartões antigos) ou "outra":
+// ícone genérico de cartão.
+function Bandeira({ bandeira }) {
+  if (bandeira === 'mastercard') {
+    return (
+      <View style={globalStyles.row}>
+        <View style={[globalStyles.bandeiraCirculo, globalStyles.bandeiraMastercardVermelho]} />
+        <View style={[globalStyles.bandeiraCirculo, globalStyles.bandeiraMastercardLaranja]} />
+      </View>
+    );
+  }
+  const textos = { visa: 'VISA', elo: 'elo', amex: 'AMEX', hipercard: 'Hipercard' };
+  if (textos[bandeira]) {
+    return (
+      <Text style={[globalStyles.bandeiraTexto, bandeira === 'visa' && globalStyles.bandeiraTextoVisa]}>
+        {textos[bandeira]}
+      </Text>
+    );
+  }
+  return <MaterialCommunityIcons name="credit-card-wireless-outline" size={24} color={colors.textOnColor} />;
+}
+
+// Desenho do cartão de crédito (2026-10-21, inspirado numa referência do
+// usuário): bandeira e "•••• 1234" no topo; valor em destaque no meio; nome e
+// vencimento embaixo. O fundo é o degradê na cor escolhida pelo usuário.
+//   - destaque: { rotulo, valor } já formatados por quem chama — "Fatura do
+//     mês" (Cartões → Por cartão, escolha de cartão no formulário) ou
+//     "Limite" (Gerenciar cartões, prévia do cadastro);
+//   - resumoMes: linha pequena opcional ("3 compras este mês").
+export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes }) {
   const compacto = tamanho === 'compacto';
   const cor = cartao?.cor || colors.primary;
+  const digitos = `•••• ${cartao?.ultimos4Digitos || '••••'}`;
+
   const conteudo = (
     <LinearGradient
       colors={[cor, escurecerCor(cor)]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[
-        styles.gradiente,
-        compacto ? styles.gradienteCompacto : styles.gradienteNormal,
-        arquivado && styles.arquivado,
+        globalStyles.cartaoVisual,
+        compacto ? globalStyles.cartaoVisualCompacto : globalStyles.cartaoVisualNormal,
+        arquivado && globalStyles.cartaoVisualArquivado,
       ]}
     >
-      <View style={styles.topo}>
+      <View style={[globalStyles.rowBetween, globalStyles.alignCenter]}>
+        <Bandeira bandeira={cartao?.bandeira} />
+        <Text style={globalStyles.cartaoVisualDigitos}>{digitos}</Text>
+      </View>
+
+      {!compacto && (
+        <View>
+          {!!destaque && (
+            <>
+              <Text style={globalStyles.cartaoVisualRotulo}>{destaque.rotulo}</Text>
+              <Text style={globalStyles.cartaoVisualValor} numberOfLines={1}>
+                {destaque.valor}
+              </Text>
+            </>
+          )}
+          {!!resumoMes && <Text style={globalStyles.cartaoVisualResumo}>{resumoMes}</Text>}
+        </View>
+      )}
+
+      <View style={[globalStyles.rowBetween, { alignItems: 'flex-end' }]}>
         <View style={{ flex: 1, marginRight: 8 }}>
-          <Text style={[styles.nome, compacto && styles.nomeCompacto]} numberOfLines={1}>
+          <Text style={[globalStyles.cartaoVisualNome, compacto && globalStyles.cartaoVisualNomeCompacto]} numberOfLines={1}>
             {cartao?.nome || 'Cartão'}
           </Text>
-          {!!cartao?.banco && (
-            <Text style={styles.banco} numberOfLines={1}>
+          {!!cartao?.banco && !compacto && (
+            <Text style={globalStyles.cartaoVisualBanco} numberOfLines={1}>
               {cartao.banco}
             </Text>
           )}
         </View>
-        <MaterialCommunityIcons
-          name="credit-card-wireless-outline"
-          size={compacto ? 20 : 26}
-          color={colors.textOnColor + 'D9'}
-        />
-      </View>
-
-      {/* 🔹 Info contextual opcional (ex.: "3 compras este mês", no resumo
-          "Por Cartão") — só no tamanho normal; não usada em
-          Gerenciar Cartões/CartaoSelect, onde essa contagem não existe. */}
-      {!!resumoMes && !compacto && <Text style={styles.resumoMes}>{resumoMes}</Text>}
-
-      {!compacto && <View style={{ flex: 1 }} />}
-
-      <View style={styles.rodape}>
-        <Text style={styles.digitos}>•••• {cartao?.ultimos4Digitos || '••••'}</Text>
-        {!!cartao?.diaVencimento && (
-          <Text style={styles.vencimento}>Vencimento dia {cartao.diaVencimento}</Text>
+        {compacto && !!destaque ? (
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={globalStyles.cartaoVisualRotulo}>{destaque.rotulo}</Text>
+            <Text style={globalStyles.cartaoVisualValorCompacto}>{destaque.valor}</Text>
+          </View>
+        ) : (
+          !!cartao?.diaVencimento && (
+            <Text style={globalStyles.cartaoVisualVencimento}>Vence dia {cartao.diaVencimento}</Text>
+          )
         )}
       </View>
 
       {arquivado && (
-        <View style={styles.selo}>
-          <Text style={styles.seloTexto}>Arquivado</Text>
+        <View style={globalStyles.cartaoVisualSelo}>
+          <Text style={globalStyles.cartaoVisualSeloTexto}>Arquivado</Text>
         </View>
       )}
     </LinearGradient>
@@ -88,78 +122,3 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  gradiente: {
-    borderRadius: 18,
-    padding: 18,
-    shadowColor: colors.shadowColor,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  gradienteNormal: {
-    height: 170,
-    justifyContent: 'space-between',
-  },
-  gradienteCompacto: {
-    height: 84,
-    justifyContent: 'space-between',
-  },
-  arquivado: {
-    opacity: 0.55,
-  },
-  topo: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  nome: {
-    color: colors.textOnColor,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  nomeCompacto: {
-    fontSize: 15,
-  },
-  banco: {
-    color: colors.textOnColor + 'BF',
-    fontSize: 13,
-    marginTop: 2,
-  },
-  resumoMes: {
-    color: colors.textOnColor + 'D9',
-    fontSize: 13,
-    marginTop: 10,
-  },
-  rodape: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-  },
-  digitos: {
-    color: colors.textOnColor,
-    fontSize: 15,
-    letterSpacing: 1,
-    fontWeight: '600',
-  },
-  vencimento: {
-    color: colors.textOnColor + 'CC',
-    fontSize: 12,
-  },
-  selo: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: colors.shadowColor + '66',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  seloTexto: {
-    color: colors.textOnColor,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-});

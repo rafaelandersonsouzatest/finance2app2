@@ -13,13 +13,17 @@ import { vibrarLeve } from '../../utils/haptics';
 import { useFabPosition } from '../../hooks/useFabPosition';
 import AlertaModal from '../AlertaModal';
 import CartaoVisual from '../CartaoVisual';
+import { useVisibility } from '../../contexts/VisibilityContext';
 import FormularioCartaoModal from './FormularioCartaoModal';
 
 function LinhaCartao({ item, onEditar, onArquivar, onExcluir }) {
   const arquivado = item.ativo === false;
+  const { formatValue } = useVisibility();
+  // Limite do cartão em destaque no desenho, quando cadastrado (2026-10-21).
+  const destaque = item.limite ? { rotulo: 'Limite', valor: formatValue(item.limite) } : undefined;
   return (
     <View style={{ marginBottom: 20 }}>
-      <CartaoVisual cartao={item} arquivado={arquivado} onPress={onEditar} />
+      <CartaoVisual cartao={item} arquivado={arquivado} onPress={onEditar} destaque={destaque} />
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 10, gap: 20 }}>
         <TouchableOpacity onPress={onArquivar} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MaterialCommunityIcons

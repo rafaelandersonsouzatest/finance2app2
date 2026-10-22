@@ -83,6 +83,8 @@ export const useCarteira = () => {
         cor: dados.cor || colors.primary,
         diaVencimento: Number(dados.diaVencimento) || 1,
         diaFechamento: Number(dados.diaFechamento) || 1,
+        bandeira: dados.bandeira || null,
+        limite: Number(dados.limite) > 0 ? Number(dados.limite) : null,
         ativo: true,
         criadoEm: serverTimestamp(),
         atualizadoEm: null,

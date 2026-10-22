@@ -97,6 +97,10 @@ export const colors = {
   cardFallback: '#333333', // degradê do CartaoVisual
   categoryFallback: '#888888', // categoria gravada sem cor (dado antigo)
 
+  // --- Bandeira do cartão (logo desenhado no CartaoVisual) ---
+  brandMastercardRed: '#EB001B',
+  brandMastercardOrange: '#F79E1B',
+
   // --- Cores por instituição ---
   byInstitution: {
     Nubank: '#820AD1',

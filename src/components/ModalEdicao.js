@@ -105,7 +105,7 @@ const CampoStatusPago = memo(({ label, pago, aoAlternar }) => (
 // ==========================================================
 // 🔹 CAMPOS POR TIPO (ISOLADOS DO MODAL)
 // ==========================================================
-const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parcelasExistentes, parcelasBloqueadas }) => {
+const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parcelasExistentes, parcelasBloqueadas, faturasPorCartao }) => {
   const renderCamposPorTipo = () => {
     switch (tipo) {
       case 'entrada':
@@ -159,7 +159,12 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
                 verdade. Achado durante a unificação Comprador/Membro, ver
                 SPRINT5_DISCOVERY.md seção 4.3.2. */}
             <MembroSelect label="Comprador" membroSelecionado={valores.pessoa} onSelecionar={(membro) => atualizarCampo('pessoa', membro)} />
-            <CartaoSelect label="Cartão *" cartaoSelecionado={valores.cartao} onSelecionar={(cartao) => atualizarCampo('cartao', cartao)} />
+            <CartaoSelect
+              label="Cartão *"
+              cartaoSelecionado={valores.cartao}
+              onSelecionar={(cartao) => atualizarCampo('cartao', cartao)}
+              faturasPorCartao={faturasPorCartao}
+            />
 
             {valores.pago || valores.adiantada ? (
               <View>
@@ -227,7 +232,9 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
 // ==========================================================
 // `onDismiss`: chamado quando o modal terminou de sair da tela (iOS) — ver
 // hooks/useTrocaDeModal.js.
-export default function ModalEdicao({ visivel, aoFechar, aoSalvar, aoExcluir, item, tipo, titulo, buscarParcelasDaCompra, onDismiss }) {
+// `faturasPorCartao`: fatura do mês por cartão, vinda da SaidasScreen, só para
+// mostrar na escolha de cartão.
+export default function ModalEdicao({ visivel, aoFechar, aoSalvar, aoExcluir, item, tipo, titulo, buscarParcelasDaCompra, onDismiss, faturasPorCartao }) {
   const [valores, setValores] = useState({});
   const { categorias } = useCategorias();
   const { membros } = useMembros();
@@ -484,6 +491,7 @@ return (
             marcarComoPago={marcarComoPago}
             parcelasExistentes={parcelasExistentes}
             parcelasBloqueadas={parcelasBloqueadas}
+            faturasPorCartao={faturasPorCartao}
           />
         </AreaFormulario>
       </View>

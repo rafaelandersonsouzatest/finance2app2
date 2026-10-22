@@ -121,7 +121,6 @@ const LISTAS_PROPRIAS_PENDENTES = {
   'components/agenda/LinhaDoTempoFinanceira.js': 1,
   'components/AlertaModal.js': 8,
   'components/AvatarRenderer.js': 2,
-  'components/CartaoVisual.js': 10,
   'components/CustomTabBar.js': 2,
   'components/FiltroComponent.js': 11,
   'components/ModalGerarPendentes.js': 7,

@@ -14,6 +14,7 @@ import { colors } from '../styles/colors';
 import ModalDetalhes from '../components/ModalDetalhes';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import { useAtalhoCriacao } from '../hooks/useAtalhoCriacao';
+import { faturaPorCartao } from '../utils/cartoes';
 import ModalEdicao from '../components/ModalEdicao';
 import ModalHistoricoParcelas from '../components/ModalHistoricoParcelas';
 import ModalEditorParcelas from '../components/ModalEditorParcelas';
@@ -352,6 +353,10 @@ export default function SaidasScreen() {
     anteciparParcelas,
   } = useCartoes(selectedMonth, selectedYear);
 
+
+  // Fatura do mês por cartão cadastrado — mostrada na escolha de cartão dos
+  // formulários (ModalCriacao/ModalEdicao → CartaoSelect).
+  const faturasPorCartao = useMemo(() => faturaPorCartao(cartoes), [cartoes]);
 
   const loading = loadingGastos || loadingEmprestimos || loadingCartoes;
 
@@ -930,6 +935,7 @@ const handleExcluir = (itemParam) => {
   visivel={modalCriacaoVisivel}
   aoFechar={() => setModalCriacaoVisivel(false)}
   aoSalvar={handleAdicionar}
+  faturasPorCartao={faturasPorCartao}
   tipo={
   abaAtiva === 'gastos'
     ? 'gasto'
@@ -998,6 +1004,7 @@ tipo={
       : 'Compra'
   }`}
   buscarParcelasDaCompra={buscarParcelasDaCompraCartao}
+  faturasPorCartao={faturasPorCartao}
 />
 
       <GerenciarModelosModal

@@ -9,6 +9,7 @@ import { useCarteira } from '../hooks/useCarteira';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import CartaoVisual from './CartaoVisual';
+import { useVisibility } from '../contexts/VisibilityContext';
 import GerenciarCarteiraModal from './carteira/GerenciarCarteiraModal';
 
 // =========================================================
@@ -29,7 +30,12 @@ export const CartaoSelect = ({
   label = 'Cartão',
   mostrarLabel = true,
   onBloquearFechamento,
+  // { [cartaoId]: total } da fatura do mês, vindo de quem já tem os dados do
+  // mês (SaidasScreen → ModalCriacao/ModalEdicao) — mostrado em cada cartão
+  // da lista. Sem ele, os cartões aparecem sem o valor.
+  faturasPorCartao,
 }) => {
+  const { formatValue } = useVisibility();
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
   // a borda de baixo da tela (mesma regra do AreaFormulario/UserMenu).
   const insets = useSafeAreaInsets();
@@ -144,7 +150,16 @@ export const CartaoSelect = ({
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <View style={{ marginBottom: 12 }}>
-                <CartaoVisual cartao={item} tamanho="compacto" onPress={() => handleSelecionarCartao(item)} />
+                <CartaoVisual
+                  cartao={item}
+                  tamanho="compacto"
+                  onPress={() => handleSelecionarCartao(item)}
+                  destaque={
+                    faturasPorCartao
+                      ? { rotulo: 'Fatura do mês', valor: formatValue(faturasPorCartao[item.id] || 0) }
+                      : undefined
+                  }
+                />
               </View>
             )}
             ListEmptyComponent={

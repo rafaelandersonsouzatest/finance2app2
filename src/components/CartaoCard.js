@@ -17,6 +17,7 @@ import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
 import { normalizarParaISO } from '../utils/formatarData';
 import CartaoVisual from './CartaoVisual';
+import { useVisibility } from '../contexts/VisibilityContext';
 
 function Indicador({ label, valor, cor }) {
   return (
@@ -94,6 +95,7 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
   // a borda de baixo da tela (mesma regra do AreaFormulario/UserMenu).
   const insets = useSafeAreaInsets();
+  const { formatValue } = useVisibility();
   const [modalVisivel, setModalVisivel] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [historicoCompleto, setHistoricoCompleto] = useState(null);
@@ -178,12 +180,17 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
       ? `${comprasNoMesAtual} ${comprasNoMesAtual === 1 ? 'compra' : 'compras'} este mês`
       : 'Nenhuma compra este mês';
 
+  // Fatura do mês deste cartão (soma das parcelas do mês) — valor em destaque
+  // no desenho do cartão; respeita o olho de ocultar valores.
+  const faturaDoMes = gastos.reduce((total, g) => total + (Number(g.valor) || 0), 0);
+  const destaqueFatura = { rotulo: 'Fatura do mês', valor: formatValue(faturaDoMes) };
+
   const formatarMoeda = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
   return (
     <>
       <View style={{ marginBottom: 16 }}>
-        <CartaoVisual cartao={cartao} onPress={handlePress} resumoMes={resumoMesTexto} />
+        <CartaoVisual cartao={cartao} onPress={handlePress} destaque={destaqueFatura} resumoMes={resumoMesTexto} />
       </View>
 
       <Modal statusBarTranslucent navigationBarTranslucent visible={modalVisivel} animationType="slide" transparent onRequestClose={handleClose}>
@@ -197,7 +204,7 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-              <CartaoVisual cartao={cartao} />
+              <CartaoVisual cartao={cartao} destaque={destaqueFatura} />
 
               {carregando ? (
                 <ActivityIndicator size="large" color={colors.primary} style={{ marginVertical: 32 }} />

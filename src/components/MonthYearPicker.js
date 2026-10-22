@@ -139,13 +139,13 @@ export default function MonthYearPicker({
               </TouchableOpacity>
             </View>
 
-            <View style={globalStyles.monthGrid}>
+            <View style={globalStyles.gradeOpcoes}>
               {months.map((month) => {
                 const selecionado = month.value === selectedMonth && tempYear === selectedYear;
                 return (
                   <TouchableOpacity
                     key={month.value}
-                    style={[globalStyles.monthGridItem, selecionado && globalStyles.monthGridItemSelected]}
+                    style={[globalStyles.gradeOpcao, selecionado && globalStyles.gradeOpcaoSelecionada]}
                     onPress={() => escolherMes(month.value)}
                   >
                     <Text style={[globalStyles.modalOptionText, selecionado && globalStyles.modalOptionTextSelected]}>
