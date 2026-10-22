@@ -329,6 +329,9 @@ export const globalStyles = StyleSheet.create({
   fundoSuaveDecorativo: {
     backgroundColor: colors.decorativePurple + '25'
   },
+  fundoSuaveEarlyPayment: {
+    backgroundColor: colors.earlyPayment + '25'
+  },
   textAccent: {
     color: colors.primary
   },
@@ -549,6 +552,94 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 5. Listas e itens ──────────────────────────────────────────────
+  // Card de compra no cartão (GastoCartaoCard). A faixa à esquerda, o nome e a
+  // barra de parcelas usam a cor do cartão, que é dado (vem do cadastro).
+  gastoCartaoCard: {
+    padding: 16,
+    marginBottom: 12,
+    borderRadius: 12,
+    backgroundColor: colors.cardBackground,
+    borderLeftWidth: 4,
+    shadowColor: colors.shadowColor,
+    shadowOffset: {
+      width: 0,
+      height: 2
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 3
+  },
+  gastoCartaoNome: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 6
+  },
+  gastoCartaoDescricao: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 12,
+    lineHeight: 22
+  },
+  gastoCartaoPessoa: {
+    color: colors.textSecondary,
+    fontSize: 14
+  },
+  gastoCartaoValor: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: 'bold'
+  },
+  gastoCartaoProgresso: {
+    height: 6,
+    backgroundColor: colors.borderLight,
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginBottom: 8
+  },
+  gastoCartaoProgressoFill: {
+    height: '100%',
+    borderRadius: 3
+  },
+  gastoCartaoVencimento: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.primary + '0F',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginBottom: 12
+  },
+  gastoCartaoVencimentoLabel: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 6
+  },
+  gastoCartaoVencimentoValor: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold'
+  },
+  gastoCartaoRodape: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    paddingTop: 12,
+    marginTop: 4
+  },
+  // Botão de status (Aguardando / Pago / Antecipada); o fundo vem do tom
+  // (fundoSuave*) e o texto de textSmallBold + text<Tom>
+  gastoCartaoStatusBotao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20
+  },
   // Card simples de item (convites, propostas, solicitações, seleção de conexões)
   itemCard: {
     backgroundColor: colors.cardBackground,

@@ -1,11 +1,15 @@
 // src/components/GastoCartaoCard.js
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
 
+// Visual todo no globalStyles (gastoCartao*, 2026-10-21 — antes era um
+// StyleSheet próprio). Só a cor do cartão fica direto: é dado (vem do
+// cadastro de cada cartão), não estilo do app — exceção registrada no
+// estilosDiretos.test.js.
 const GastoCartaoCard = ({
   transacao,
   corCartao = colors.byInstitution.Default,
@@ -34,56 +38,56 @@ const GastoCartaoCard = ({
 
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={() => onPressItem?.(transacao)}>
-      <View style={[styles.card, { borderLeftColor: corCartao }]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.cartaoInfo}>
+      <View style={[globalStyles.gastoCartaoCard, { borderLeftColor: corCartao }]}>
+        <View style={[globalStyles.rowBetween, globalStyles.alignCenter, { marginBottom: 12 }]}>
+          <View style={[globalStyles.row, globalStyles.alignCenter]}>
             <MaterialCommunityIcons name="credit-card-outline" size={16} color={corCartao} />
-            <Text style={[styles.cartaoNome, { color: corCartao }]}>{nomeCartao}</Text>
+            <Text style={[globalStyles.gastoCartaoNome, { color: corCartao }]}>{nomeCartao}</Text>
           </View>
         </View>
 
-        <Text style={styles.descricao} numberOfLines={2}>{transacao.descricao}</Text>
+        <Text style={globalStyles.gastoCartaoDescricao} numberOfLines={2}>{transacao.descricao}</Text>
 
-        <View style={styles.pessoaValorContainer}>
-          <View style={styles.pessoaContainer}>
-            <MaterialCommunityIcons name="face-man" size={16} color={colors.textTertiary} />
-              <Text style={styles.pessoaNome}>
+        <View style={[globalStyles.rowBetween, globalStyles.alignCenter, { marginBottom: 12 }]}>
+          <View style={[globalStyles.row, globalStyles.alignCenter, globalStyles.flex1]}>
+            <MaterialCommunityIcons name="face-man" size={16} color={colors.textSecondary} />
+              <Text style={[globalStyles.gastoCartaoPessoa, { marginLeft: 6 }]}>
                 {transacao.pessoa && typeof transacao.pessoa === 'object'
                   ? transacao.pessoa?.nome
                   : transacao.pessoa}
               </Text>
           </View>
 
-          <View style={styles.valorContainer}>
-            <Text style={styles.valorTotal}>R$ {valorParcela.toFixed(2)}</Text>
-            {!isParcelaUnica && <Text style={styles.valorLabel}>de R$ {valorTotalCompra.toFixed(2)}</Text>}
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={globalStyles.gastoCartaoValor}>R$ {valorParcela.toFixed(2)}</Text>
+            {!isParcelaUnica && <Text style={globalStyles.textSecondary}>de R$ {valorTotalCompra.toFixed(2)}</Text>}
           </View>
         </View>
 
         {!isParcelaUnica && (
-          <View style={styles.parcelasContainer}>
-            <View style={styles.parcelasInfo}>
-              <Text style={styles.parcelasTexto}>Parcela {transacao.parcelaAtual} de {transacao.totalParcelas}</Text>
-              <Text style={styles.parcelasProgresso}>{progressoParcelas.toFixed(0)}% concluído</Text>
+          <View style={{ marginBottom: 12 }}>
+            <View style={[globalStyles.rowBetween, globalStyles.alignCenter, { marginBottom: 8 }]}>
+              <Text style={[globalStyles.text, globalStyles.textSemibold]}>Parcela {transacao.parcelaAtual} de {transacao.totalParcelas}</Text>
+              <Text style={globalStyles.textSecondary}>{progressoParcelas.toFixed(0)}% concluído</Text>
             </View>
-            <View style={styles.progressContainer}>
-              <View style={[styles.progressFill, { width: `${progressoParcelas}%`, backgroundColor: corCartao }]} />
+            <View style={globalStyles.gastoCartaoProgresso}>
+              <View style={[globalStyles.gastoCartaoProgressoFill, { width: `${progressoParcelas}%`, backgroundColor: corCartao }]} />
             </View>
           </View>
         )}
 
-        <View style={styles.valorParcelaContainer}>
-          <View style={styles.valorParcelaInfo}>
+        <View style={globalStyles.gastoCartaoVencimento}>
+          <View style={[globalStyles.row, globalStyles.alignCenter]}>
             <MaterialCommunityIcons name="calendar-outline" size={16} color={colors.primary} />
-            <Text style={styles.valorParcelaLabel}>Vencimento desta parcela:</Text>
+            <Text style={globalStyles.gastoCartaoVencimentoLabel}>Vencimento desta parcela:</Text>
           </View>
-          <Text style={styles.valorParcelaValor}>{dataVencimentoFormatada}</Text>
+          <Text style={globalStyles.gastoCartaoVencimentoValor}>{dataVencimentoFormatada}</Text>
         </View>
 
-        <View style={styles.footerContainer}>
-          <View style={styles.dataCompraContainer}>
-            <MaterialCommunityIcons name="shopping-outline" size={14} color={colors.textTertiary} />
-            <Text style={styles.dataCompraTexto}>Compra em {dataCompraFormatada}</Text>
+        <View style={globalStyles.gastoCartaoRodape}>
+          <View style={[globalStyles.row, globalStyles.alignCenter]}>
+            <MaterialCommunityIcons name="shopping-outline" size={14} color={colors.textSecondary} />
+            <Text style={[globalStyles.textSecondary, { marginLeft: 6 }]}>Compra em {dataCompraFormatada}</Text>
           </View>
 
           <View style={{ flexDirection: 'row' }}>
@@ -97,17 +101,28 @@ const GastoCartaoCard = ({
             )}
 
             {transacao.adiantada ? (
-              <View style={[styles.statusButton, { backgroundColor: colors.decorativePurple + '20' }]}>
-                <MaterialCommunityIcons name="rocket-launch-outline" size={18} color={colors.decorativePurple} />
-                <Text style={[styles.statusButtonText, { color: colors.decorativePurple }]}>Antecipada</Text>
+              <View style={[globalStyles.gastoCartaoStatusBotao, globalStyles.fundoSuaveEarlyPayment]}>
+                <MaterialCommunityIcons name="rocket-launch-outline" size={18} color={colors.earlyPayment} />
+                <Text style={[globalStyles.textSmallBold, globalStyles.textEarlyPayment, { marginLeft: 6 }]}>Antecipada</Text>
               </View>
             ) : (
               <TouchableOpacity
-                style={[styles.statusButton, { backgroundColor: transacao.pago ? colors.income + '20' : colors.pending + '20' }]}
+                style={[
+                  globalStyles.gastoCartaoStatusBotao,
+                  transacao.pago ? globalStyles.fundoSuaveAccent : globalStyles.fundoSuavePending,
+                ]}
                 onPress={(e) => { e.stopPropagation(); vibrarSucesso(); onToggleStatus?.(transacao.id, transacao.pago); }}
               >
                 <MaterialCommunityIcons name={transacao.pago ? 'check-circle' : 'calendar-clock-outline'} size={16} color={transacao.pago ? colors.income : colors.pending} />
-                <Text style={[styles.statusButtonText, { color: transacao.pago ? colors.income : colors.pending }]}>{transacao.pago ? 'Pago' : 'Aguardando'}</Text>
+                <Text
+                  style={[
+                    globalStyles.textSmallBold,
+                    transacao.pago ? globalStyles.textAccent : globalStyles.textPending,
+                    { marginLeft: 6 },
+                  ]}
+                >
+                  {transacao.pago ? 'Pago' : 'Aguardando'}
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -118,43 +133,3 @@ const GastoCartaoCard = ({
 };
 
 export default GastoCartaoCard;
-
-const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    marginBottom: 12,
-    borderRadius: 12,
-    backgroundColor: colors.cardBackground,
-    borderLeftWidth: 4,
-    shadowColor: colors.shadowColor,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 3,
-  },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  cartaoInfo: { flexDirection: 'row', alignItems: 'center' },
-  cartaoNome: { fontSize: 14, fontWeight: '600', marginLeft: 6 },
-  descricao: { color: colors.textPrimary, fontSize: 16, fontWeight: '500', marginBottom: 12, lineHeight: 22 },
-  pessoaValorContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  pessoaContainer: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  pessoaNome: { color: colors.textTertiary, fontSize: 14, marginLeft: 6 },
-  valorContainer: { alignItems: 'flex-end' },
-  valorTotal: { color: colors.textPrimary, fontSize: 16, fontWeight: 'bold' },
-  valorLabel: { color: colors.textTertiary, fontSize: 12 },
-  parcelasContainer: { marginBottom: 12 },
-  parcelasInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  parcelasTexto: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
-  parcelasProgresso: { color: colors.textTertiary, fontSize: 12 },
-  progressContainer: { height: 6, backgroundColor: colors.borderLight, borderRadius: 3, overflow: 'hidden', marginBottom: 8 },
-  progressFill: { height: '100%', borderRadius: 3 },
-  valorParcelaContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primary + '0F', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, marginBottom: 12 },
-  valorParcelaInfo: { flexDirection: 'row', alignItems: 'center' },
-  valorParcelaLabel: { color: colors.primary, fontSize: 14, fontWeight: '500', marginLeft: 6 },
-  valorParcelaValor: { color: colors.primary, fontSize: 16, fontWeight: 'bold' },
-  footerContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 12, marginTop: 4 },
-  dataCompraContainer: { flexDirection: 'row', alignItems: 'center' },
-  dataCompraTexto: { color: colors.textTertiary, fontSize: 12, marginLeft: 6 },
-  statusButton: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 20 },
-  statusButtonText: { marginLeft: 6, fontSize: 12, fontWeight: '600' },
-});

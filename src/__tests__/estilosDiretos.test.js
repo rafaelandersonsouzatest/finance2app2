@@ -36,7 +36,7 @@ const LAYOUT = new Set([
 
 // Estilos com aparência escritos direto que já existiam (2026-10-21; 298 em 62
 // arquivos). Só encolhe. Já zerados: ConexoesScreen (32), ModalHistoricoParcelas
-// (10), EstatisticasComponent (11) — 2026-10-21. Animações (transform) deixaram de
+// (10), EstatisticasComponent (11), GastoCartaoCard (7 → 3 permanentes) — 2026-10-21. Animações (transform) deixaram de
 // contar em 2026-10-21.
 const PENDENTES = {
   'auth/ForgotPasswordScreen.js': 1,
@@ -58,7 +58,6 @@ const PENDENTES = {
   'components/DetalhesInvestimentoModal.js': 2,
   'components/EditarMembroModal.js': 3,
   'components/ExcluirContaModal.js': 11,
-  'components/GastoCartaoCard.js': 7,
   'components/GerenciarMembrosModal.js': 3,
   'components/GerenciarModelosModal.js': 17,
   'components/ItemConviteDivisao.js': 1,
@@ -99,6 +98,16 @@ const PENDENTES = {
   'screens/PlanejamentoFinanceiroScreen.js': 1,
   'screens/SobreScreen.js': 3,
 };
+
+// Exceções PERMANENTES — cor que é DADO, não estilo do app (vem do cadastro
+// do usuário e não tem como virar um nome fixo no globalStyles). Cada uma com
+// o motivo. Não usar para fugir da regra.
+const PERMANENTES = {
+  // cor do cartão cadastrado: faixa à esquerda, nome do cartão e barra de parcelas
+  'components/GastoCartaoCard.js': 3,
+};
+
+const limite = (arquivo) => (PENDENTES[arquivo] || 0) + (PERMANENTES[arquivo] || 0);
 
 function arquivosJs(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -146,15 +155,16 @@ describe('estilos escritos direto (aparência vai para o globalStyles)', () => {
 
   it('nenhum estilo novo com aparência escrito direto (use o globalStyles)', () => {
     const aMais = Object.entries(encontrados)
-      .filter(([arquivo, n]) => n > (PENDENTES[arquivo] || 0))
-      .map(([arquivo, n]) => `${arquivo}: ${n} (eram ${PENDENTES[arquivo] || 0}) — mova para o globalStyles`);
+      .filter(([arquivo, n]) => n > limite(arquivo))
+      .map(([arquivo, n]) => `${arquivo}: ${n} (eram ${limite(arquivo)}) — mova para o globalStyles`);
     expect(aMais).toEqual([]);
   });
 
   it('a lista de pendências não está desatualizada (ela só encolhe)', () => {
-    const aMenos = Object.entries(PENDENTES)
-      .filter(([arquivo, n]) => (encontrados[arquivo] || 0) < n)
-      .map(([arquivo, n]) => `${arquivo}: agora ${encontrados[arquivo] || 0}, lista diz ${n} — atualize a lista`);
+    const arquivosDasListas = [...new Set([...Object.keys(PENDENTES), ...Object.keys(PERMANENTES)])];
+    const aMenos = arquivosDasListas
+      .filter((arquivo) => (encontrados[arquivo] || 0) < limite(arquivo))
+      .map((arquivo) => `${arquivo}: agora ${encontrados[arquivo] || 0}, listas dizem ${limite(arquivo)} — atualize a lista`);
     expect(aMenos).toEqual([]);
   });
 });
