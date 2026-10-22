@@ -21,19 +21,29 @@ import { Platform } from 'react-native';
 
 // Rede de segurança: se o iOS não avisar que o modal fechou (onDismiss), o
 // próximo abre mesmo assim depois deste tempo — nunca fica "pendurado". Cobre
-// a animação de saída do react-native-modal (~300 ms) com folga.
-const ESPERA_MAXIMA_MS = 1000;
+// a animação de saída (~300 ms) com folga. Era 1000 ms; com 1 s a volta para a
+// janela do cartão parecia não ir acontecer (usuário, 2026-10-22).
+const ESPERA_MAXIMA_MS = 600;
 
 export function useTrocaDeModal() {
   const pendenteRef = useRef(null);
   const timerRef = useRef(null);
+  const inicioRef = useRef(0);
 
-  const aoTerminarDeFechar = useCallback(() => {
+  // `origem` só serve para o diagnóstico do modo de desenvolvimento: diz se o
+  // próximo modal abriu pelo aviso do iOS (onDismiss) ou pela rede de
+  // segurança (tempo esgotado), e quanto demorou.
+  const abrirPendente = useCallback((origem) => {
     clearTimeout(timerRef.current);
     const abrir = pendenteRef.current;
     pendenteRef.current = null;
+    if (abrir && __DEV__) {
+      console.log(`[troca de modal] abriu por ${origem} em ${Date.now() - inicioRef.current} ms`);
+    }
     abrir?.();
   }, []);
+
+  const aoTerminarDeFechar = useCallback(() => abrirPendente('onDismiss'), [abrirPendente]);
 
   const abrirDepoisDeFechar = useCallback(
     (abrir) => {
@@ -42,10 +52,11 @@ export function useTrocaDeModal() {
         return;
       }
       pendenteRef.current = abrir;
+      inicioRef.current = Date.now();
       clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(aoTerminarDeFechar, ESPERA_MAXIMA_MS);
+      timerRef.current = setTimeout(() => abrirPendente('tempo de segurança'), ESPERA_MAXIMA_MS);
     },
-    [aoTerminarDeFechar]
+    [abrirPendente]
   );
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
