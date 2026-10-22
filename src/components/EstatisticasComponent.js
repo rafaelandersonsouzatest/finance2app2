@@ -144,21 +144,21 @@ const EstatisticasComponent = ({ estatisticas = {} }) => {
       valor: formatValue(calc.total), // 👈 aplica visibilidade
       sub: `${calc.totalItens} itens`,
       icone: 'credit-card-outline',
-      cor: colors.decorativeBlue,
+      tom: 'accent',
     },
     {
       label: 'Aguardando',
       valor: formatValue(calc.valorEmAberto), // 👈 aplica visibilidade
       sub: `${calc.aguardando} itens`,
       icone: 'clock-outline',
-      cor: colors.pending,
+      tom: 'pending',
     },
     {
       label: 'Pagos',
       valor: formatValue(calc.valorPago), // 👈 aplica visibilidade
       sub: `${calc.pagos} itens`,
       icone: 'check-circle-outline',
-      cor: colors.balance,
+      tom: 'positive',
     },
   ];
 
@@ -167,21 +167,30 @@ const EstatisticasComponent = ({ estatisticas = {} }) => {
       label: 'Pago (%)',
       valor: `${Math.round(percPago)}%`,
       icone: 'chart-pie',
-      cor: colors.balance,
+      tom: 'positive',
     },
     {
       label: 'Último pagamento',
       valor: formatDate(calc.ultimoPagamento),
       icone: 'calendar-check-outline',
-      cor: colors.decorativePurple,
+      tom: 'decorativo',
     },
     {
       label: todosPagos ? 'Tudo pago ✅' : 'Próx. vencimento',
       valor: todosPagos ? '' : formatDate(calc.proximoVencimento),
       icone: todosPagos ? 'check-decagram' : 'calendar-month-outline',
-      cor: todosPagos ? colors.balance : colors.decorativeBlue,
+      tom: todosPagos ? 'positive' : 'accent',
     },
   ];
+
+  // Cor de cada tom: a do ícone (propriedade) e os estilos com nome do
+  // globalStyles para o texto e o fundo suave da bolinha.
+  const TONS = {
+    accent: { cor: colors.primary, texto: globalStyles.textAccent, fundo: globalStyles.fundoSuaveAccent },
+    pending: { cor: colors.pending, texto: globalStyles.textPending, fundo: globalStyles.fundoSuavePending },
+    positive: { cor: colors.balance, texto: globalStyles.textPositive, fundo: globalStyles.fundoSuavePositive },
+    decorativo: { cor: colors.decorativePurple, texto: globalStyles.textDecorativo, fundo: globalStyles.fundoSuaveDecorativo },
+  };
 
   return (
     <View style={[globalStyles.cardElegant, { paddingVertical: 10 }]}>
@@ -189,93 +198,35 @@ const EstatisticasComponent = ({ estatisticas = {} }) => {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6 }}>
         {blocosPrincipais.map((item, index) => (
           <View key={index} style={{ alignItems: 'center', flex: 1 }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: `${item.cor}25`,
-                marginBottom: 4,
-              }}
-            >
-              <MaterialCommunityIcons name={item.icone} size={22} color={item.cor} />
+            <View style={[globalStyles.estatisticaIcone, TONS[item.tom].fundo]}>
+              <MaterialCommunityIcons name={item.icone} size={22} color={TONS[item.tom].cor} />
             </View>
-            <Text style={{ fontSize: 15, fontWeight: 'bold', color: item.cor }}>
-              {item.valor}
-            </Text>
-            <Text style={{ fontSize: 11, color: colors.textSecondary }}>{item.sub}</Text>
-            <Text style={{ fontSize: 11, color: colors.textTertiary }}>{item.label}</Text>
+            <Text style={[globalStyles.estatisticaValor, TONS[item.tom].texto]}>{item.valor}</Text>
+            <Text style={globalStyles.estatisticaLegenda}>{item.sub}</Text>
+            <Text style={globalStyles.estatisticaLegenda}>{item.label}</Text>
           </View>
         ))}
       </View>
 
       {/* EXPANDIDO */}
       {expandido && (
-        <View
-          style={{
-            borderTopWidth: 0.5,
-            borderTopColor: colors.borderLight,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingTop: 6,
-            marginTop: 6,
-          }}
-        >
+        <View style={globalStyles.estatisticaDivisoria}>
           {blocosExtras.map((item, index) => (
             <View key={index} style={{ alignItems: 'center', flex: 1 }}>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: `${item.cor}25`,
-                  marginBottom: 4,
-                }}
-              >
-                <MaterialCommunityIcons name={item.icone} size={20} color={item.cor} />
+              <View style={[globalStyles.estatisticaIconePequeno, TONS[item.tom].fundo]}>
+                <MaterialCommunityIcons name={item.icone} size={20} color={TONS[item.tom].cor} />
               </View>
 
               {todosPagos && item.label.includes('Tudo pago') ? (
-                <View
-                  style={{
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flex: 1,
-                    transform: [{ rotate: '-5deg' }],
-                    backgroundColor: colors.balance + '15',
-                    borderWidth: 1.5,
-                    borderColor: colors.balance,
-                    borderRadius: 8,
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: colors.balance,
-                      fontWeight: '800',
-                      fontSize: 13,
-                      letterSpacing: 1,
-                      textTransform: 'uppercase',
-                    }}
-                  >
+                <View style={globalStyles.carimboTudoPago}>
+                  <Text style={globalStyles.carimboTudoPagoTexto}>
                     TUDO PAGO ✅
                   </Text>
                 </View>
               ) : (
                 <>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: item.cor }}>
-                    {item.valor}
-                  </Text>
-                  {item.label !== '' && (
-                    <Text style={{ fontSize: 11, color: colors.textTertiary }}>
-                      {item.label}
-                    </Text>
-                  )}
+                  <Text style={[globalStyles.estatisticaValorPequeno, TONS[item.tom].texto]}>{item.valor}</Text>
+                  {item.label !== '' && <Text style={globalStyles.estatisticaLegenda}>{item.label}</Text>}
                 </>
               )}
             </View>

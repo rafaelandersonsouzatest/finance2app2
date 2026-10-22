@@ -258,6 +258,83 @@ export const globalStyles = StyleSheet.create({
   summaryCard: {
     marginBottom: -10
   },
+  // Painel de estatísticas (EstatisticasComponent): bolinha do ícone, valor,
+  // legenda, divisória e o carimbo "TUDO PAGO"
+  estatisticaIcone: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4
+  },
+  estatisticaIconePequeno: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4
+  },
+  estatisticaValor: {
+    fontSize: 15,
+    fontWeight: 'bold'
+  },
+  estatisticaValorPequeno: {
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  estatisticaLegenda: {
+    fontSize: 11,
+    color: colors.textSecondary
+  },
+  estatisticaDivisoria: {
+    borderTopWidth: 0.5,
+    borderTopColor: colors.borderLight,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 6,
+    marginTop: 6
+  },
+  carimboTudoPago: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
+    transform: [{ rotate: '-5deg' }],
+    backgroundColor: colors.balance + '15',
+    borderWidth: 1.5,
+    borderColor: colors.balance,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4
+  },
+  carimboTudoPagoTexto: {
+    color: colors.balance,
+    fontWeight: '800',
+    fontSize: 13,
+    letterSpacing: 1,
+    textTransform: 'uppercase'
+  },
+  // Fundo suave na cor de um tom (bolinhas de ícone) e o texto na cor do tom
+  // que ainda não tinha estilo (azul do app, roxo decorativo)
+  fundoSuaveAccent: {
+    backgroundColor: colors.primary + '25'
+  },
+  fundoSuavePending: {
+    backgroundColor: colors.pending + '25'
+  },
+  fundoSuavePositive: {
+    backgroundColor: colors.balance + '25'
+  },
+  fundoSuaveDecorativo: {
+    backgroundColor: colors.decorativePurple + '25'
+  },
+  textAccent: {
+    color: colors.primary
+  },
+  textDecorativo: {
+    color: colors.decorativePurple
+  },
   cardElegant: {
     backgroundColor: colors.cardBackground,
     borderRadius: 14,

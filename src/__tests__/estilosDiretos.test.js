@@ -29,15 +29,19 @@ const LAYOUT = new Set([
   'padding', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'paddingHorizontal', 'paddingVertical',
   'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
   'position', 'top', 'left', 'right', 'bottom', 'zIndex', 'overflow', 'aspectRatio', 'display',
+  // transform: animação (valor muda a cada quadro, ex.: giro de uma seta) ou
+  // posição — não tem como ir para o globalStyles (2026-10-21).
+  'transform',
 ]);
 
 // Estilos com aparência escritos direto que já existiam (2026-10-21; 298 em 62
 // arquivos). Só encolhe. Já zerados: ConexoesScreen (32), ModalHistoricoParcelas
-// (10) — 2026-10-21.
+// (10), EstatisticasComponent (11) — 2026-10-21. Animações (transform) deixaram de
+// contar em 2026-10-21.
 const PENDENTES = {
   'auth/ForgotPasswordScreen.js': 1,
-  'auth/LoginScreen.js': 7,
-  'auth/RegisterScreen.js': 12,
+  'auth/LoginScreen.js': 6,
+  'auth/RegisterScreen.js': 10,
   'auth/ResetPasswordScreen.js': 2,
   'components/agenda/ItemEventoFinanceiro.js': 1,
   'components/agenda/LegendaCalendario.js': 3,
@@ -53,7 +57,6 @@ const PENDENTES = {
   'components/CustomTabBar.js': 2,
   'components/DetalhesInvestimentoModal.js': 2,
   'components/EditarMembroModal.js': 3,
-  'components/EstatisticasComponent.js': 11,
   'components/ExcluirContaModal.js': 11,
   'components/GastoCartaoCard.js': 7,
   'components/GerenciarMembrosModal.js': 3,
@@ -76,7 +79,7 @@ const PENDENTES = {
   'components/ModalGerenciarDivisao.js': 13,
   'components/ModalParcelasAdiantamento.js': 5,
   'components/ModalProporAlteracao.js': 7,
-  'components/ModernTabs.js': 2,
+  'components/ModernTabs.js': 1,
   'components/OpcaoPersonalizarParcelas.js': 2,
   'components/OwlEyeToggle.js': 4,
   'components/PlaceholderMenuScreen.js': 2,
@@ -88,7 +91,7 @@ const PENDENTES = {
   'components/SeletorConexoes.js': 8,
   'components/SeletorData.js': 1,
   'components/TelaPadrao.js': 4,
-  'components/ToggleVisibilidade.js': 2,
+  'components/ToggleVisibilidade.js': 1,
   'components/UserMenu.js': 4,
   'screens/AlterarSenhaScreen.js': 2,
   'screens/ContaScreen.js': 6,
