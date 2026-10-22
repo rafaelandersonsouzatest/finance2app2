@@ -229,7 +229,9 @@ export default function CartaoCard({
         statusBarTranslucent
         navigationBarTranslucent
         visible={modalVisivel}
-        animationType="slide"
+        // fade (não slide): troca mais rápida com os detalhes da compra
+        // (2026-10-22) — para voltar a deslizar, trocar por "slide".
+        animationType="fade"
         transparent
         onRequestClose={handleClose}
         onDismiss={aoTerminarDeFechar}

@@ -609,7 +609,10 @@ export default function ModalDetalhes({
     <>
       <Modal statusBarTranslucent navigationBarTranslucent
         visible={visible}
-        animationType="slide"
+        // fade (não slide): na troca com a janela do cartão (Por cartão), deslizar
+        // levava ~0,6 s para fechar e mais um tanto para abrir a outra (teste
+        // do usuário, 2026-10-22) — para voltar a deslizar, trocar por "slide".
+        animationType="fade"
         transparent
         onRequestClose={onClose}
         onDismiss={onDismiss}
