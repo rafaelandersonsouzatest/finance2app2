@@ -31,6 +31,7 @@ function Indicador({ label, valor, cor }) {
 }
 
 function ItemCompraResumo({ item, onPress, onAdiantar }) {
+  const { formatValue } = useVisibility();
   const nomeComprador = typeof item.pessoa === 'object' ? item.pessoa?.nome : item.pessoa;
   const nomeCategoria = typeof item.categoria === 'object' ? item.categoria?.nome : item.categoria;
   const statusTexto = item.quitada ? 'Quitada' : item.adiantada ? 'Antecipada' : item.pago ? 'Paga' : 'Pendente';
@@ -55,7 +56,7 @@ function ItemCompraResumo({ item, onPress, onAdiantar }) {
           {item.descricao}
         </Text>
         <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>
-          R$ {Number(item.valorTotal || item.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          {formatValue(Number(item.valorTotal || item.valor || 0))}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
@@ -185,7 +186,8 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
   const faturaDoMes = gastos.reduce((total, g) => total + (Number(g.valor) || 0), 0);
   const destaqueFatura = { rotulo: 'Fatura do mês', valor: formatValue(faturaDoMes) };
 
-  const formatarMoeda = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+  // Valores dos indicadores respeitam o olho de ocultar valores (2026-10-21).
+  const formatarMoeda = (v) => formatValue(Number(v || 0));
 
   return (
     <>
