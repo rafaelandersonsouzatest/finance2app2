@@ -20,10 +20,12 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 // Rede de segurança: se o iOS não avisar que o modal fechou (onDismiss), o
-// próximo abre mesmo assim depois deste tempo — nunca fica "pendurado". Cobre
-// a animação de saída (~300 ms) com folga. Era 1000 ms; com 1 s a volta para a
-// janela do cartão parecia não ir acontecer (usuário, 2026-10-22).
-const ESPERA_MAXIMA_MS = 600;
+// próximo abre mesmo assim depois deste tempo — nunca fica "pendurado".
+// Precisa ser BEM maior que a animação de saída: medido no iPhone em
+// 2026-10-22, um modal deslizando para baixo leva ~600 ms para avisar. Com
+// 600 ms de espera, a próxima janela chegou a abrir antes de a anterior
+// terminar de sair (risco da camada invisível) — voltou para 1000 ms.
+const ESPERA_MAXIMA_MS = 1000;
 
 export function useTrocaDeModal() {
   const pendenteRef = useRef(null);
