@@ -291,7 +291,12 @@ export default function ModalDetalhes({
       carregarTotais();
   }, [visible, item, tipo, user]);
 
-  if (!visible) return null;
+  // Só some de vez quando não há item. Enquanto fecha (visible=false com o
+  // item ainda carregado), o <Modal> continua montado: o iPhone termina a
+  // animação de saída e avisa (onDismiss). Antes era `if (!visible)`, que
+  // desmontava na hora — o aviso nunca chegava e toda troca a partir dos
+  // detalhes esperava o tempo de segurança inteiro (1 s; medido em 2026-10-22).
+  if (!visible && !item) return null;
 
   // ------------------------------------------------------
   // 🔹 CONTEÚDO PRINCIPAL DO MODAL
