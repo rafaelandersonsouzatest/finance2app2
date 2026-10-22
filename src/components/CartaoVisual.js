@@ -47,8 +47,9 @@ function Bandeira({ bandeira }) {
 //   - destaque: { rotulo, valor } já formatados por quem chama — "Fatura do
 //     mês" (Cartões → Por cartão, escolha de cartão no formulário) ou
 //     "Limite" (Gerenciar cartões, prévia do cadastro);
-//   - resumoMes: linha pequena opcional ("3 compras este mês").
-export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes }) {
+//   - resumoMes: linha pequena opcional ("3 compras este mês");
+//   - etiqueta: selo opcional ("Não cadastrado"); arquivado mostra "Arquivado".
+export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes, etiqueta }) {
   const compacto = tamanho === 'compacto';
   const cor = cartao?.cor || colors.primary;
   const digitos = `•••• ${cartao?.ultimos4Digitos || '••••'}`;
@@ -106,9 +107,9 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
         )}
       </View>
 
-      {arquivado && (
+      {(arquivado || !!etiqueta) && (
         <View style={globalStyles.cartaoVisualSelo}>
-          <Text style={globalStyles.cartaoVisualSeloTexto}>Arquivado</Text>
+          <Text style={globalStyles.cartaoVisualSeloTexto}>{arquivado ? 'Arquivado' : etiqueta}</Text>
         </View>
       )}
     </LinearGradient>

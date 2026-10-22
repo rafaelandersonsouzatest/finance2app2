@@ -571,6 +571,22 @@ export const useCartoes = (month, year) => {
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
   };
 
+  // 🔹 Vincula parcelas de um cartão "antigo" (só com o nome) ao cartão
+  // cadastrado — chamado depois da confirmação do usuário (CartaoCard). `ids`
+  // e `dados` vêm de utils/cartoes.js (parcelasParaVincular/dadosDeVinculo,
+  // testados). Em lotes de até 450 (o limite do Firestore é 500 por lote).
+  const vincularParcelasAoCartao = async (ids, dados) => {
+    if (!user) throw new Error('Usuário não autenticado.');
+    const basePath = getBasePath(user);
+    for (let i = 0; i < ids.length; i += 450) {
+      const lote = writeBatch(db);
+      ids.slice(i, i + 450).forEach((id) => {
+        lote.update(doc(db, `${basePath}/cartoes`, id), { ...dados, atualizadoEm: serverTimestamp() });
+      });
+      await lote.commit();
+    }
+  };
+
   // 🔹 Exclui uma única parcela — ver ARQUITETURA.md seção 17. Sem grupo
   // (compra à vista ou parcela avulsa), é uma exclusão simples. Com grupo,
   // `modo` decide o destino do valor da parcela excluída: 'reduzir' (some do
@@ -823,5 +839,6 @@ export const useCartoes = (month, year) => {
     anteciparParcelas,
     buscarParcelasDaCompra,
     buscarParcelasDoCartao,
+    vincularParcelasAoCartao,
   };
 };

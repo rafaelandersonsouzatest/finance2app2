@@ -349,6 +349,7 @@ export default function SaidasScreen() {
     excluirParcelaComValoresPersonalizados: excluirParcelaComValoresPersonalizadosCartao,
     buscarParcelasDaCompra: buscarParcelasDaCompraCartao,
     buscarParcelasDoCartao,
+    vincularParcelasAoCartao,
     toggleCartaoStatus,
     anteciparParcelas,
   } = useCartoes(selectedMonth, selectedYear);
@@ -944,6 +945,7 @@ const handleExcluir = (itemParam) => {
         onToggleStatus={toggleCartaoStatus}
         onAdiantarParcelas={iniciarAdiantamento}
         buscarParcelasDoCartao={buscarParcelasDoCartao}
+        vincularParcelasAoCartao={vincularParcelasAoCartao}
         onDeleteItem={handleExcluir}
       />
     </ModernTabs>

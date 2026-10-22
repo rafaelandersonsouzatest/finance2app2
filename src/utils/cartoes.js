@@ -36,6 +36,28 @@ export function resumoDoCartao({ parcelasDoMes = [], todasParcelas = [], limite 
   };
 }
 
+// Cartão "antigo" (sem cadastro): compras feitas antes do cadastro de cartões
+// guardam só o NOME do cartão. Ao cadastrar o cartão a partir dele, essas
+// parcelas podem ser vinculadas ao cadastro (com confirmação do usuário).
+// Só entram parcelas com aquele nome e SEM cartão cadastrado — nunca mexe em
+// parcela que já aponta para outro cartão.
+const nomeDoCartao = (p) => (typeof p.cartao === 'string' ? p.cartao : p.cartao?.nome || '');
+
+export function parcelasParaVincular(parcelas = [], nomeCartao) {
+  const nome = (nomeCartao || '').trim();
+  const escolhidas = parcelas.filter((p) => !p.cartaoId && nome && nomeDoCartao(p).trim() === nome);
+  return {
+    ids: escolhidas.map((p) => p.id),
+    compras: new Set(escolhidas.map((p) => p.idCompra || p.id)).size,
+  };
+}
+
+// Campos que a parcela vinculada passa a ter — os mesmos de uma compra nova
+// feita num cartão cadastrado (useCartoes.addCartao).
+export function dadosDeVinculo(cartaoCadastrado) {
+  return { cartaoId: cartaoCadastrado.id, cartao: cartaoCadastrado.nome, corCartao: cartaoCadastrado.cor };
+}
+
 // Fatura do mês por cartão: soma das parcelas do mês de cada cartão
 // cadastrado (`cartaoId`). Lançamentos sem cartão cadastrado ficam de fora.
 export function faturaPorCartao(lancamentosDoMes = []) {

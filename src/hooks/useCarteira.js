@@ -76,7 +76,8 @@ export const useCarteira = () => {
 
     try {
       const basePath = getBasePath(user);
-      await addDoc(collection(db, `${basePath}/carteira`), {
+      // Devolve o id do cartão criado (vincular compras antigas a ele — CartaoCard).
+      const ref = await addDoc(collection(db, `${basePath}/carteira`), {
         nome: nomeTrim,
         banco: (dados.banco || '').trim() || null,
         ultimos4Digitos: (dados.ultimos4Digitos || '').trim() || null,
@@ -89,6 +90,7 @@ export const useCarteira = () => {
         criadoEm: serverTimestamp(),
         atualizadoEm: null,
       });
+      return ref.id;
     } catch (err) {
       console.error('Erro ao adicionar cartão:', err);
       setError(err.message);

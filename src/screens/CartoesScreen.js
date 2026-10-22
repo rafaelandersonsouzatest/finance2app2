@@ -27,6 +27,7 @@ export default function CartoesScreen({
   onDeleteItem,
   onAdiantarParcelas,
   buscarParcelasDoCartao,
+  vincularParcelasAoCartao,
 }) {
   const { cartoesCadastrados } = useCarteira();
 
@@ -130,6 +131,7 @@ export default function CartoesScreen({
                 onPressItem={onPressItem}
                 onAdiantarParcelas={onAdiantarParcelas}
                 buscarParcelasDoCartao={buscarParcelasDoCartao}
+                vincularParcelasAoCartao={vincularParcelasAoCartao}
               />
             ))
           )}

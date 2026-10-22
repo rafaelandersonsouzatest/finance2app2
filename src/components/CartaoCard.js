@@ -15,7 +15,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
-import { resumoDoCartao } from '../utils/cartoes';
+import { resumoDoCartao, parcelasParaVincular, dadosDeVinculo } from '../utils/cartoes';
+import FormularioCartaoModal from './carteira/FormularioCartaoModal';
+import AlertaModal from './AlertaModal';
 import CartaoVisual from './CartaoVisual';
 import { useVisibility } from '../contexts/VisibilityContext';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
@@ -87,7 +89,14 @@ function ItemParcelaDoMes({ item, onPress, onAdiantar }) {
 // disponível) e as compras deste mês. A lista enorme de compras passadas e
 // futuras saiu. Contas em utils/cartoes.js (resumoDoCartao, testado).
 // =========================================================
-export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAdiantarParcelas, buscarParcelasDoCartao }) {
+export default function CartaoCard({
+  cartao = {},
+  gastos = [],
+  onPressItem,
+  onAdiantarParcelas,
+  buscarParcelasDoCartao,
+  vincularParcelasAoCartao,
+}) {
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
   // a borda de baixo da tela (mesma regra do AreaFormulario/UserMenu).
   const insets = useSafeAreaInsets();
@@ -118,6 +127,57 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
       setHistoricoCompleto(null);
     } finally {
       setCarregando(false);
+    }
+  };
+
+  // Cartão cadastrado tem id (Carteira); cartão "antigo" é só um nome
+  // agrupando compras feitas antes do cadastro de cartões.
+  const cadastrado = !!cartao.id;
+
+  // Tocar no cartão dentro da janela: cadastra (antigo) ou edita (cadastrado).
+  // O formulário e a confirmação são desenhados DENTRO desta janela (o iPhone
+  // aceita modal dentro de modal); entre os dois, troca segura.
+  const [formCartaoVisivel, setFormCartaoVisivel] = useState(false);
+  const [vinculo, setVinculo] = useState(null); // { cartao, ids, compras } aguardando confirmação
+  const [vinculando, setVinculando] = useState(false);
+  const trocaInterna = useTrocaDeModal();
+  const valoresIniciais = useMemo(
+    () => (cadastrado ? null : { nome: cartao.nome, cor: cartao.cor }),
+    [cadastrado, cartao.nome, cartao.cor]
+  );
+
+  const aoSalvarCartao = async (cartaoSalvo) => {
+    if (cadastrado) return;
+    // Todas as compras do cartão antigo (não só as do mês): se o histórico
+    // não carregou ao abrir a janela, busca agora.
+    let todas = historicoCompleto;
+    if (!todas) {
+      try {
+        todas = await buscarParcelasDoCartao({ nomeCartao: cartao.nome });
+      } catch (err) {
+        console.error('Erro ao buscar compras do cartão antigo:', err);
+        return;
+      }
+    }
+    const { ids, compras } = parcelasParaVincular(todas, cartao.nome);
+    if (!ids.length || !vincularParcelasAoCartao) return;
+    trocaInterna.abrirDepoisDeFechar(() => setVinculo({ cartao: cartaoSalvo, ids, compras }));
+  };
+
+  const confirmarVinculo = async () => {
+    const pedido = vinculo;
+    setVinculando(true);
+    try {
+      await vincularParcelasAoCartao(pedido.ids, dadosDeVinculo(pedido.cartao));
+      setVinculo(null);
+      // A lista "Por cartão" se reagrupa sozinha (as compras agora apontam
+      // para o cartão cadastrado); esta janela era do cartão antigo.
+      setModalVisivel(false);
+    } catch (err) {
+      console.error('Erro ao vincular compras ao cartão:', err);
+      setVinculo({ ...pedido, erro: true });
+    } finally {
+      setVinculando(false);
     }
   };
 
@@ -156,7 +216,13 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
   return (
     <>
       <View style={{ marginBottom: 16 }}>
-        <CartaoVisual cartao={cartao} onPress={handlePress} destaque={destaqueFatura} resumoMes={resumoMesTexto} />
+        <CartaoVisual
+          cartao={cartao}
+          onPress={handlePress}
+          destaque={destaqueFatura}
+          resumoMes={resumoMesTexto}
+          etiqueta={cadastrado ? undefined : 'Não cadastrado'}
+        />
       </View>
 
       <Modal
@@ -178,7 +244,12 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-              <CartaoVisual cartao={cartao} destaque={destaqueFatura} />
+              <CartaoVisual cartao={cartao} destaque={destaqueFatura} onPress={() => setFormCartaoVisivel(true)} />
+              <Text style={[globalStyles.helperText, globalStyles.textCenter, { marginTop: 8 }]}>
+                {cadastrado
+                  ? 'Toque no cartão para editar'
+                  : 'Cartão não cadastrado — toque no cartão para cadastrar'}
+              </Text>
 
               <View style={globalStyles.divisoriaSecao}>
                 <Text style={globalStyles.label}>Este mês</Text>
@@ -227,6 +298,34 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
             </ScrollView>
           </View>
         </View>
+
+        <FormularioCartaoModal
+          visivel={formCartaoVisivel}
+          onFechar={() => setFormCartaoVisivel(false)}
+          cartao={cadastrado ? cartao : null}
+          valoresIniciais={valoresIniciais}
+          onSalvo={aoSalvarCartao}
+          onDismiss={trocaInterna.aoTerminarDeFechar}
+        />
+
+        <AlertaModal
+          visible={!!vinculo}
+          onClose={() => !vinculando && setVinculo(null)}
+          titulo={vinculo?.erro ? 'Não foi possível vincular' : 'Vincular compras antigas?'}
+          mensagem={
+            vinculo?.erro
+              ? 'Tente de novo em instantes. O cartão já foi cadastrado.'
+              : `O cartão "${vinculo?.cartao?.nome}" foi cadastrado. Vincular as ${vinculo?.compras} ${
+                  vinculo?.compras === 1 ? 'compra antiga' : 'compras antigas'
+                } do "${cartao.nome}" a ele? Elas passam a aparecer junto do cartão cadastrado.`
+          }
+          icone="credit-card-sync-outline"
+          corIcone={colors.primary}
+          botoes={[
+            { texto: 'Agora não', onPress: () => setVinculo(null) },
+            { texto: vinculando ? 'Vinculando…' : 'Vincular', onPress: () => !vinculando && confirmarVinculo() },
+          ]}
+        />
       </Modal>
     </>
   );

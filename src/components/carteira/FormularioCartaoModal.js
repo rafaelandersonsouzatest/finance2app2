@@ -22,7 +22,11 @@ import { useVisibility } from '../../contexts/VisibilityContext';
 // Cores reais de cartão (ver comentário em src/styles/colors.js).
 const CORES_DISPONIVEIS = colors.cardPalette;
 
-export default function FormularioCartaoModal({ visivel, onFechar, cartao = null }) {
+// - valoresIniciais: preenche um cadastro NOVO (ex.: nome e cor de um cartão
+//   antigo, sem cadastro, ao cadastrá-lo pela janela do cartão);
+// - onSalvo(cartao): chamado depois de salvar, com o cartão salvo (com id);
+// - onDismiss: o modal terminou de sair da tela (troca segura no iPhone).
+export default function FormularioCartaoModal({ visivel, onFechar, cartao = null, valoresIniciais = null, onSalvo, onDismiss }) {
   const { adicionarCartao, atualizarCartao } = useCarteira();
   const editando = !!cartao;
 
@@ -43,17 +47,18 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
 
   useEffect(() => {
     if (!visivel) return;
-    setNome(cartao?.nome || '');
+    const base = cartao || valoresIniciais;
+    setNome(base?.nome || '');
     setBanco(cartao?.banco || '');
     setUltimos4Digitos(cartao?.ultimos4Digitos || '');
-    setCor(cartao?.cor || CORES_DISPONIVEIS[0]);
+    setCor(base?.cor || CORES_DISPONIVEIS[0]);
     setDiaVencimento(cartao?.diaVencimento ? String(cartao.diaVencimento) : '');
     setDiaFechamento(cartao?.diaFechamento ? String(cartao.diaFechamento) : '');
     setBandeira(cartao?.bandeira || null);
     setLimite(Number(cartao?.limite) || 0);
     setLimiteTexto(formatarBRL(Number(cartao?.limite) || 0));
     setErro(null);
-  }, [visivel, cartao]);
+  }, [visivel, cartao, valoresIniciais]);
 
   const previa = {
     nome: nome || 'Nome do cartão',
@@ -97,11 +102,13 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
         bandeira: bandeira || null,
         limite: limite > 0 ? limite : null,
       };
+      let id = cartao?.id;
       if (editando) {
         await atualizarCartao(cartao.id, dados);
       } else {
-        await adicionarCartao(dados);
+        id = await adicionarCartao(dados);
       }
+      onSalvo?.({ ...dados, id });
       onFechar();
     } catch (err) {
       setErro(err.message);
@@ -115,6 +122,7 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
       isVisible={visivel}
       onBackdropPress={onFechar}
       onBackButtonPress={onFechar}
+      onDismiss={onDismiss}
       style={globalStyles.bottomSheetModal}
     >
       <View style={[globalStyles.modalContainer, { maxHeight: '90%' }]}>

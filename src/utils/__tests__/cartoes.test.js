@@ -1,4 +1,36 @@
-import { faturaPorCartao, BANDEIRAS, resumoDoCartao } from '../cartoes';
+import { faturaPorCartao, BANDEIRAS, resumoDoCartao, parcelasParaVincular, dadosDeVinculo } from '../cartoes';
+
+describe('parcelasParaVincular (cartão antigo → cadastrado)', () => {
+  const parcelas = [
+    { id: 'p1', idCompra: 'notebook', cartao: 'Nubank' },
+    { id: 'p2', idCompra: 'notebook', cartao: 'Nubank' },
+    { id: 'p3', idCompra: 'mercado', cartao: 'Nubank', cartaoId: null },
+    { id: 'p4', idCompra: 'tenis', cartao: 'Nubank', cartaoId: 'outro-cartao' }, // já cadastrado: não mexe
+    { id: 'p5', idCompra: 'livro', cartao: 'Inter' }, // outro nome: não mexe
+    { id: 'p6', idCompra: 'fone', cartao: { nome: 'Nubank' } }, // nome em objeto (dado antigo)
+  ];
+
+  it('só parcelas com aquele nome e sem cartão cadastrado', () => {
+    expect(parcelasParaVincular(parcelas, 'Nubank').ids).toEqual(['p1', 'p2', 'p3', 'p6']);
+  });
+
+  it('conta compras, não parcelas', () => {
+    expect(parcelasParaVincular(parcelas, 'Nubank').compras).toBe(3);
+  });
+
+  it('sem nome ou sem nada para vincular: lista vazia', () => {
+    expect(parcelasParaVincular(parcelas, '')).toEqual({ ids: [], compras: 0 });
+    expect(parcelasParaVincular(parcelas, 'Itaú')).toEqual({ ids: [], compras: 0 });
+  });
+
+  it('dados gravados são os de uma compra nova no cartão cadastrado', () => {
+    expect(dadosDeVinculo({ id: 'c1', nome: 'Nubank', cor: '#8A05BE', banco: 'Nu' })).toEqual({
+      cartaoId: 'c1',
+      cartao: 'Nubank',
+      corCartao: '#8A05BE',
+    });
+  });
+});
 
 describe('resumoDoCartao', () => {
   const parcelasDoMes = [
