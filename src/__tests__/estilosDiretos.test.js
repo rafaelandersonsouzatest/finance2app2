@@ -32,7 +32,8 @@ const LAYOUT = new Set([
 ]);
 
 // Estilos com aparência escritos direto que já existiam (2026-10-21; 298 em 62
-// arquivos). Só encolhe. Já zerados: ConexoesScreen (32, 2026-10-21).
+// arquivos). Só encolhe. Já zerados: ConexoesScreen (32), ModalHistoricoParcelas
+// (10) — 2026-10-21.
 const PENDENTES = {
   'auth/ForgotPasswordScreen.js': 1,
   'auth/LoginScreen.js': 7,
@@ -73,7 +74,6 @@ const PENDENTES = {
   'components/ModalEditorParcelas.js': 4,
   'components/ModalGerarPendentes.js': 1,
   'components/ModalGerenciarDivisao.js': 13,
-  'components/ModalHistoricoParcelas.js': 10,
   'components/ModalParcelasAdiantamento.js': 5,
   'components/ModalProporAlteracao.js': 7,
   'components/ModernTabs.js': 2,

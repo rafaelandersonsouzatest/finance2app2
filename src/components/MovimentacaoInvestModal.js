@@ -125,7 +125,7 @@ export default function MovimentacaoInvestModal({
                 <TouchableOpacity
                   style={[
                     globalStyles.tipoBotao,
-                    tipo === 'Aporte' && globalStyles.tipoBotaoAtivoVerde,
+                    tipo === 'Aporte' && globalStyles.backgroundPositive,
                   ]}
                   onPress={() => setTipo('Aporte')}
                 >

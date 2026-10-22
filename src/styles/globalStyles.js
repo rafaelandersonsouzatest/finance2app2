@@ -168,8 +168,22 @@ export const globalStyles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold'
   },
-  valorEentrada: {
-    color: colors.balance
+  // Cores de texto por significado (usar junto com o estilo do texto)
+  textPositive: {
+    color: colors.balance // pago, quitado, desconto, conectado
+  },
+  textPending: {
+    color: colors.pending // pendente, aguardando, valor alterado
+  },
+  textEarlyPayment: {
+    color: colors.earlyPayment // antecipado
+  },
+  textSemibold: {
+    fontWeight: '600'
+  },
+  textSmallBold: {
+    fontSize: 12,
+    fontWeight: '600'
   },
   label: {
     fontSize: 14,
@@ -521,6 +535,20 @@ export const globalStyles = StyleSheet.create({
     marginTop: 2,
     fontWeight: '400'
   },
+  // Item de lista com faixa colorida à esquerda (histórico de parcelas):
+  // largura da faixa + cor por situação
+  parcelaCard: {
+    borderLeftWidth: 4
+  },
+  borderLeftPositive: {
+    borderLeftColor: colors.balance
+  },
+  borderLeftPending: {
+    borderLeftColor: colors.pending
+  },
+  borderLeftEarlyPayment: {
+    borderLeftColor: colors.earlyPayment
+  },
   listItemStatus: {
     fontSize: 11,
     marginTop: 2,
@@ -620,6 +648,10 @@ export const globalStyles = StyleSheet.create({
     overflow: 'hidden',
     elevation: 0
   },
+  // Fundo verde (barra de progresso de pagamento, botão "ativo" verde)
+  backgroundPositive: {
+    backgroundColor: colors.balance
+  },
   progressFill: {
     height: '100%',
     borderRadius: 4,
@@ -675,6 +707,10 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.borderLight
+  },
+  // Linha de detalhe do resumo (um pouco maior que o rótulo)
+  resumoFinanceiroDetalhe: {
+    fontSize: 13
   },
   resumoFinanceiroLabel: {
     fontSize: 12,
@@ -853,9 +889,7 @@ export const globalStyles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.textSecondary
   },
-  tipoBotaoAtivoVerde: {
-    backgroundColor: colors.balance
-  },
+
   tipoBotaoAtivoVermelho: {
     backgroundColor: colors.expense
   },
@@ -979,17 +1013,6 @@ export const globalStyles = StyleSheet.create({
     padding: 14,
     borderRadius: 8,
     letterSpacing: 2
-  },
-  // Situação de uma conexão no card ("Pendente" / "Conectado")
-  conexaoStatusTexto: {
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  conexaoStatusPendente: {
-    color: colors.pending
-  },
-  conexaoStatusAceita: {
-    color: colors.balance
   },
 
   // ── 12. Botão "+" (FAB) ─────────────────────────────────────────────

@@ -30,6 +30,9 @@ const ParcelaItem = ({ item }) => {
   let statusIcon = 'calendar-clock-outline';
   let statusColor = colors.pending;
   let statusText = 'Pendente';
+  // Cor do texto do status e da faixa à esquerda, por estilo com nome.
+  let statusEstiloTexto = globalStyles.textPending;
+  let statusEstiloBorda = globalStyles.borderLeftPending;
   let dateText = `Vence em: ${
     item.dataVencimento
       ? new Date(item.dataVencimento + 'T00:00:00').toLocaleDateString('pt-BR')
@@ -38,8 +41,12 @@ const ParcelaItem = ({ item }) => {
 
   if (isAdiantada) {
     statusIcon = 'rocket-launch-outline';
-    statusColor = colors.decorativePurple;
+    // earlyPayment = cor oficial de "antecipado" (mesmo tom do decorativePurple
+    // de antes; unificado em 2026-10-21).
+    statusColor = colors.earlyPayment;
     statusText = 'Antecipada';
+    statusEstiloTexto = globalStyles.textEarlyPayment;
+    statusEstiloBorda = globalStyles.borderLeftEarlyPayment;
     dateText = `Paga em: ${
       item.dataPagamento
         ? new Date(item.dataPagamento + 'T00:00:00').toLocaleDateString('pt-BR')
@@ -49,6 +56,8 @@ const ParcelaItem = ({ item }) => {
     statusIcon = 'check-circle-outline';
     statusColor = colors.balance;
     statusText = 'Paga';
+    statusEstiloTexto = globalStyles.textPositive;
+    statusEstiloBorda = globalStyles.borderLeftPositive;
     dateText = `Paga em: ${
       item.dataPagamento
         ? new Date(item.dataPagamento + 'T00:00:00').toLocaleDateString('pt-BR')
@@ -64,10 +73,7 @@ const ParcelaItem = ({ item }) => {
 
   return (
     <View
-      style={[
-        globalStyles.listItem,
-        { borderLeftColor: statusColor, borderLeftWidth: 4, marginBottom: 6 },
-      ]}
+      style={[globalStyles.listItem, globalStyles.parcelaCard, statusEstiloBorda, { marginBottom: 6 }]}
     >
       <View style={globalStyles.listItemInfo}>
         <Text style={globalStyles.listItemTitle}>
@@ -78,19 +84,13 @@ const ParcelaItem = ({ item }) => {
         {desconto > 0 ? (
           <>
             <Text
-              style={[
-                globalStyles.text,
-                { color: colors.textPrimary, marginTop: 2 },
-              ]}
+              style={[globalStyles.text, { marginTop: 2 }]}
             >
               Valor Original: R${' '}
               {valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </Text>
             <Text
-              style={[
-                globalStyles.text,
-                { color: colors.balance, marginTop: 1 },
-              ]}
+              style={[globalStyles.text, globalStyles.textPositive, { marginTop: 1 }]}
             >
               Pago com Desconto: R${' '}
               {valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (-
@@ -103,10 +103,7 @@ const ParcelaItem = ({ item }) => {
           </>
         ) : (
           <Text
-            style={[
-              globalStyles.text,
-              { color: colors.textPrimary, marginTop: 2 },
-            ]}
+            style={[globalStyles.text, { marginTop: 2 }]}
           >
             Valor: R$ {valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
           </Text>
@@ -114,10 +111,7 @@ const ParcelaItem = ({ item }) => {
 
         {item.alterada && (
           <Text
-            style={[
-              globalStyles.text,
-              { color: colors.pending, marginTop: 2, fontSize: 12, fontWeight: '600' },
-            ]}
+            style={[globalStyles.text, globalStyles.textPending, globalStyles.textSmallBold, { marginTop: 2 }]}
           >
             ✏️ Valor personalizado
           </Text>
@@ -133,10 +127,7 @@ const ParcelaItem = ({ item }) => {
           color={statusColor}
         />
         <Text
-          style={[
-            globalStyles.listItemStatus,
-            { color: statusColor, marginTop: 4 },
-          ]}
+          style={[globalStyles.listItemStatus, statusEstiloTexto, { marginTop: 4 }]}
         >
           {statusText}
         </Text>
@@ -190,30 +181,19 @@ const ResumoFinanceiro = ({
         style={[globalStyles.progressBackground, { marginTop: 6 }]}
       >
         <View
-          style={[
-            globalStyles.progressFill,
-            { width: `${progresso}%`, backgroundColor: colors.balance },
-          ]}
+          style={[globalStyles.progressFill, globalStyles.backgroundPositive, { width: `${progresso}%` }]}
         />
       </View>
 
       <Text
-        style={[
-          globalStyles.resumoFinanceiroLabel,
-          { marginTop: 2, fontSize: 13, color: colors.textSecondary },
-        ]}
+        style={[globalStyles.resumoFinanceiroLabel, globalStyles.resumoFinanceiroDetalhe, { marginTop: 2 }]}
       >
         {parcelasPagas}/{totalParcelas} pagas
       </Text>
 
       {quitado && (
         <Text
-          style={{
-            color: colors.balance,
-            fontWeight: '600',
-            fontSize: 13,
-            marginTop: 3,
-          }}
+          style={[globalStyles.resumoFinanceiroDetalhe, globalStyles.textPositive, globalStyles.textSemibold, { marginTop: 3 }]}
         >
           ✅ {ehEmprestimo ? 'Empréstimo quitado' : 'Compra quitada'}
         </Text>
@@ -223,7 +203,9 @@ const ResumoFinanceiro = ({
         <Text
           style={[
             globalStyles.resumoFinanceiroLabel,
-            { marginTop: 3, color: colors.balance, fontSize: 13 },
+            globalStyles.resumoFinanceiroDetalhe,
+            globalStyles.textPositive,
+            { marginTop: 3 },
           ]}
         >
           Descontos: R${' '}

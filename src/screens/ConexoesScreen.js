@@ -20,8 +20,8 @@ function CardConexao({ nome, status, avatar, bloqueando, onBloquear }) {
   // (colors.balance/colors.pending — ver ARQUITETURA.md seção 18) — cinza
   // aqui parecia "informação inativa", não uma conexão de verdade.
   const legenda = {
-    pendente: { texto: 'Pendente', estilo: globalStyles.conexaoStatusPendente },
-    aceita: { texto: 'Conectado', estilo: globalStyles.conexaoStatusAceita },
+    pendente: { texto: 'Pendente', estilo: globalStyles.textPending },
+    aceita: { texto: 'Conectado', estilo: globalStyles.textPositive },
   }[status];
 
   return (
@@ -35,7 +35,7 @@ function CardConexao({ nome, status, avatar, bloqueando, onBloquear }) {
 
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {!!legenda && (
-          <Text style={[globalStyles.conexaoStatusTexto, legenda.estilo, { marginRight: 10 }]}>
+          <Text style={[globalStyles.textSmallBold, legenda.estilo, { marginRight: 10 }]}>
             {legenda.texto}
           </Text>
         )}
