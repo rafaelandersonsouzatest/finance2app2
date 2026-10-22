@@ -212,6 +212,9 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   "Sucesso!", detalhes → edição/histórico, edição → confirmar exclusão) usar
   `useTrocaDeModal` (`src/hooks/useTrocaDeModal.js`): fecha o atual, `abrirDepoisDeFechar(...)` e
   `onDismiss={aoTerminarDeFechar}` no modal que fecha. Android não tem o problema — testar no iPhone.
+  O modal que fecha precisa **continuar montado enquanto fecha** (nada de `if (!visible) return null`
+  no componente): desmontado na hora, o iPhone não avisa o fim da animação e a troca espera o tempo
+  de segurança inteiro (1 s) — foi o caso do `ModalDetalhes` (2026-10-22).
 - **Elemento que some com animação deve SAIR da tela quando fechado** (renderização condicional +
   `entering`/`exiting` do `react-native-reanimated`), nunca só ficar encolhido/invisível montado:
   uma animação interrompida o deixa preso, por cima do conteúdo, recebendo os toques. Também nunca

@@ -25,27 +25,21 @@ import { Platform } from 'react-native';
 // 2026-10-22, um modal deslizando para baixo leva ~600 ms para avisar. Com
 // 600 ms de espera, a próxima janela chegou a abrir antes de a anterior
 // terminar de sair (risco da camada invisível) — voltou para 1000 ms.
+// Se a troca demorar 1 s inteiro, é sinal de que o modal que fecha não está
+// avisando (ex.: componente que some com `if (!visible) return null` — ver
+// ModalDetalhes.js).
 const ESPERA_MAXIMA_MS = 1000;
 
 export function useTrocaDeModal() {
   const pendenteRef = useRef(null);
   const timerRef = useRef(null);
-  const inicioRef = useRef(0);
 
-  // `origem` só serve para o diagnóstico do modo de desenvolvimento: diz se o
-  // próximo modal abriu pelo aviso do iOS (onDismiss) ou pela rede de
-  // segurança (tempo esgotado), e quanto demorou.
-  const abrirPendente = useCallback((origem) => {
+  const aoTerminarDeFechar = useCallback(() => {
     clearTimeout(timerRef.current);
     const abrir = pendenteRef.current;
     pendenteRef.current = null;
-    if (abrir && __DEV__) {
-      console.log(`[troca de modal] abriu por ${origem} em ${Date.now() - inicioRef.current} ms`);
-    }
     abrir?.();
   }, []);
-
-  const aoTerminarDeFechar = useCallback(() => abrirPendente('onDismiss'), [abrirPendente]);
 
   const abrirDepoisDeFechar = useCallback(
     (abrir) => {
@@ -54,11 +48,10 @@ export function useTrocaDeModal() {
         return;
       }
       pendenteRef.current = abrir;
-      inicioRef.current = Date.now();
       clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => abrirPendente('tempo de segurança'), ESPERA_MAXIMA_MS);
+      timerRef.current = setTimeout(aoTerminarDeFechar, ESPERA_MAXIMA_MS);
     },
-    [abrirPendente]
+    [aoTerminarDeFechar]
   );
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
