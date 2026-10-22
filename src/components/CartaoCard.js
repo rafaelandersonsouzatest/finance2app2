@@ -15,56 +15,46 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve } from '../utils/haptics';
-import { normalizarParaISO } from '../utils/formatarData';
+import { resumoDoCartao } from '../utils/cartoes';
 import CartaoVisual from './CartaoVisual';
 import { useVisibility } from '../contexts/VisibilityContext';
 
-function Indicador({ label, valor, cor }) {
+function Indicador({ label, valor, estiloValor }) {
   return (
     <View style={{ width: '50%', paddingVertical: 8, paddingRight: 8 }}>
       <Text style={globalStyles.textSecondary}>{label}</Text>
-      <Text style={{ color: cor || colors.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 2 }}>
-        {valor}
-      </Text>
+      <Text style={[globalStyles.indicadorValor, estiloValor]}>{valor}</Text>
     </View>
   );
 }
 
-function ItemCompraResumo({ item, onPress, onAdiantar }) {
+// Uma parcela do mês neste cartão (lista "Compras deste mês").
+function ItemParcelaDoMes({ item, onPress, onAdiantar }) {
   const { formatValue } = useVisibility();
   const nomeComprador = typeof item.pessoa === 'object' ? item.pessoa?.nome : item.pessoa;
   const nomeCategoria = typeof item.categoria === 'object' ? item.categoria?.nome : item.categoria;
-  const statusTexto = item.quitada ? 'Quitada' : item.adiantada ? 'Antecipada' : item.pago ? 'Paga' : 'Pendente';
-  const statusCor = item.quitada
-    ? colors.income
-    : item.adiantada
-    ? colors.decorativePurple
+  const status = item.adiantada
+    ? { texto: 'Antecipada', estilo: globalStyles.textEarlyPayment }
     : item.pago
-    ? colors.income
-    : colors.pending;
-  // 🔹 Mesma condição de GastoCartaoCard.js para mostrar o atalho de
-  // antecipar — não remove essa ação, só reorganiza onde ela aparece.
+    ? { texto: 'Paga', estilo: globalStyles.textAccent }
+    : { texto: 'Pendente', estilo: globalStyles.textPending };
+  // 🔹 Mesma condição de GastoCartaoCard.js para mostrar o atalho de antecipar.
   const podeAntecipar = (item.totalParcelas || 1) > 1 && !item.pago && !item.adiantada && onAdiantar;
 
   return (
-    <TouchableOpacity
-      style={[globalStyles.listItem, { flexDirection: 'column', alignItems: 'stretch' }]}
-      onPress={onPress}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    <TouchableOpacity style={[globalStyles.listItem, { flexDirection: 'column', alignItems: 'stretch' }]} onPress={onPress}>
+      <View style={globalStyles.rowBetween}>
         <Text style={[globalStyles.listItemTitle, { flex: 1, marginRight: 8 }]} numberOfLines={1}>
           {item.descricao}
         </Text>
-        <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>
-          {formatValue(Number(item.valorTotal || item.valor || 0))}
-        </Text>
+        <Text style={globalStyles.listItemAmount}>{formatValue(Number(item.valor || 0))}</Text>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, flex: 1, marginRight: 8 }} numberOfLines={1}>
-          Parcela {item.parcelaAtual}/{item.totalParcelas} · {nomeComprador || 'Sem comprador'} ·{' '}
-          {nomeCategoria || 'Sem categoria'}
+      <View style={[globalStyles.rowBetween, globalStyles.alignCenter]}>
+        <Text style={[globalStyles.textSecondary, { flex: 1, marginRight: 8 }]} numberOfLines={1}>
+          {(item.totalParcelas || 1) > 1 ? `Parcela ${item.parcelaAtual}/${item.totalParcelas} · ` : ''}
+          {nomeComprador || 'Sem comprador'} · {nomeCategoria || 'Sem categoria'}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={[globalStyles.row, globalStyles.alignCenter]}>
           {podeAntecipar && (
             <TouchableOpacity
               style={[globalStyles.iconButton, globalStyles.iconButtonWarning, { marginRight: 8 }]}
@@ -76,7 +66,7 @@ function ItemCompraResumo({ item, onPress, onAdiantar }) {
               <MaterialCommunityIcons name="rocket-launch-outline" size={14} color={colors.pending} />
             </TouchableOpacity>
           )}
-          <Text style={{ color: statusCor, fontSize: 12, fontWeight: '600' }}>{statusTexto}</Text>
+          <Text style={[globalStyles.textSmallBold, status.estilo]}>{status.texto}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -88,9 +78,13 @@ function ItemCompraResumo({ item, onPress, onAdiantar }) {
 // (via CartoesScreen.js) — antes, este componente chamava `useCartoes()` e
 // `useAdiantamento('cartoes')` por conta própria, criando um par extra de
 // listeners do Firestore para CADA cartão cadastrado exibido na aba "Por
-// Cartão" (ver ARQUITETURA.md seção 19, Sprint de Saneamento). O modal de
-// resumo (indicadores + lista de compras) abaixo continua 100% local — não
-// duplica nada, é uma necessidade própria deste componente.
+// Cartão" (ver ARQUITETURA.md seção 19, Sprint de Saneamento).
+//
+// Janela de detalhes reformulada (2026-10-22, pedido do usuário): só o MÊS
+// selecionado daquele cartão — "Este mês" (fatura, pago, falta, vencimento),
+// "Em aberto no cartão" (o que ainda falta pagar de qualquer mês + limite
+// disponível) e as compras deste mês. A lista enorme de compras passadas e
+// futuras saiu. Contas em utils/cartoes.js (resumoDoCartao, testado).
 // =========================================================
 export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAdiantarParcelas, buscarParcelasDoCartao }) {
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
@@ -106,11 +100,12 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
     setModalVisivel(true);
     setCarregando(true);
     try {
+      // Todas as parcelas do cartão — só para o "Em aberto no cartão".
       const dados = await buscarParcelasDoCartao({ cartaoId: cartao.id, nomeCartao: cartao.nome });
       setHistoricoCompleto(dados);
     } catch (err) {
       console.error('Erro ao buscar histórico do cartão:', err);
-      setHistoricoCompleto(gastos); // 🔹 sem histórico completo, mostra ao menos o mês atual
+      setHistoricoCompleto(null);
     } finally {
       setCarregando(false);
     }
@@ -118,76 +113,30 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
 
   const handleClose = () => setModalVisivel(false);
 
-  // 🔹 Enquanto o histórico completo não chega, mostra o que já se tem (mês
-  // atual) — os indicadores que dependem de outros meses só ficam corretos
-  // depois do carregamento, mas a tela nunca fica vazia.
-  const parcelas = historicoCompleto || gastos;
+  const resumo = useMemo(
+    () => resumoDoCartao({ parcelasDoMes: gastos, todasParcelas: historicoCompleto || gastos, limite: cartao.limite }),
+    [gastos, historicoCompleto, cartao.limite]
+  );
 
-  const resumo = useMemo(() => {
-    // 🔹 Agrupa por compra (idCompra) — a lista mostrada ao usuário é de
-    // COMPRAS, não de parcelas soltas (uma compra de 10x não deve aparecer
-    // 10 vezes). Para cada compra, a "parcela atual" exibida é a primeira
-    // ainda pendente (o que falta resolver); se todas já estão pagas, usa a
-    // última — mesmo raciocínio de "compra quitada" já usado em
-    // ModalHistoricoParcelas.js.
-    const gruposPorCompra = {};
-    parcelas.forEach((p) => {
-      const chave = p.idCompra || p.id;
-      if (!gruposPorCompra[chave]) gruposPorCompra[chave] = [];
-      gruposPorCompra[chave].push(p);
-    });
-
-    const compras = Object.values(gruposPorCompra).map((grupo) => {
-      const ordenado = [...grupo].sort((a, b) => (a.parcelaAtual || 0) - (b.parcelaAtual || 0));
-      const pendente = ordenado.find((p) => !p.pago && !p.adiantada);
-      const representativa = pendente || ordenado[ordenado.length - 1] || ordenado[0];
-      const quitada = !pendente;
-      return { ...representativa, quitada };
-    });
-
-    const hojeISO = normalizarParaISO(new Date());
-
-    const saldoUtilizado = parcelas.reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
-    const totalCompras = compras.reduce((acc, c) => acc + (Number(c.valorTotal) || 0), 0);
-    const parcelasPagas = parcelas.filter((p) => p.pago || p.adiantada).length;
-    const parcelasFuturas = parcelas.filter((p) => p.dataVencimento > hojeISO).length;
-    const maiorCompra = compras.reduce((max, c) => Math.max(max, Number(c.valorTotal) || 0), 0);
-    const proximoVencimento = parcelas
-      .filter((p) => !p.pago && !p.adiantada && p.dataVencimento)
-      .map((p) => p.dataVencimento)
-      .sort()[0];
-
-    return {
-      compras,
-      saldoUtilizado,
-      totalCompras,
-      quantidadeCompras: compras.length,
-      parcelasFuturas,
-      parcelasPagas,
-      parcelasPendentes: parcelas.length - parcelasPagas,
-      maiorCompra,
-      proximoVencimento: proximoVencimento
-        ? new Date(proximoVencimento + 'T00:00:00').toLocaleDateString('pt-BR')
-        : '—',
-    };
-  }, [parcelas]);
+  // Vencimento: o dia do cadastro; cartão sem cadastro usa a data da 1ª
+  // parcela do mês.
+  const vencimentoTexto = cartao.diaVencimento
+    ? `Dia ${cartao.diaVencimento}`
+    : gastos[0]?.dataVencimento
+    ? new Date(gastos[0].dataVencimento + 'T00:00:00').toLocaleDateString('pt-BR')
+    : '—';
 
   // 🔹 Quantas compras (não parcelas) tiveram alguma parcela neste mês —
-  // mostrado no próprio desenho do cartão na lista "Por Cartão", como já
-  // acontecia antes da Sprint 6 (achado do usuário: a info tinha sumido).
+  // mostrado no próprio desenho do cartão na lista "Por Cartão".
   const comprasNoMesAtual = new Set(gastos.map((g) => g.idCompra || g.id)).size;
   const resumoMesTexto =
     comprasNoMesAtual > 0
       ? `${comprasNoMesAtual} ${comprasNoMesAtual === 1 ? 'compra' : 'compras'} este mês`
       : 'Nenhuma compra este mês';
 
-  // Fatura do mês deste cartão (soma das parcelas do mês) — valor em destaque
-  // no desenho do cartão; respeita o olho de ocultar valores.
-  const faturaDoMes = gastos.reduce((total, g) => total + (Number(g.valor) || 0), 0);
-  const destaqueFatura = { rotulo: 'Fatura do mês', valor: formatValue(faturaDoMes) };
-
-  // Valores dos indicadores respeitam o olho de ocultar valores (2026-10-21).
-  const formatarMoeda = (v) => formatValue(Number(v || 0));
+  // Fatura do mês deste cartão — valor em destaque no desenho do cartão;
+  // respeita o olho de ocultar valores.
+  const destaqueFatura = { rotulo: 'Fatura do mês', valor: formatValue(resumo.fatura) };
 
   return (
     <>
@@ -208,55 +157,48 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
               <CartaoVisual cartao={cartao} destaque={destaqueFatura} />
 
-              {carregando ? (
-                <ActivityIndicator size="large" color={colors.primary} style={{ marginVertical: 32 }} />
-              ) : (
-                <>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      marginTop: 16,
-                      borderTopWidth: 1,
-                      borderTopColor: colors.borderLight,
-                      paddingTop: 8,
-                    }}
-                  >
-                    <Indicador label="Saldo utilizado" valor={formatarMoeda(resumo.saldoUtilizado)} />
-                    <Indicador label="Total de compras" valor={formatarMoeda(resumo.totalCompras)} />
-                    <Indicador label="Quantidade de compras" valor={resumo.quantidadeCompras} />
-                    <Indicador label="Maior compra" valor={formatarMoeda(resumo.maiorCompra)} />
-                    <Indicador label="Parcelas futuras" valor={resumo.parcelasFuturas} />
-                    <Indicador label="Parcelas pagas" valor={resumo.parcelasPagas} cor={colors.income} />
-                    <Indicador label="Parcelas pendentes" valor={resumo.parcelasPendentes} cor={colors.pending} />
-                    <Indicador label="Próximo vencimento" valor={resumo.proximoVencimento} />
+              <View style={globalStyles.divisoriaSecao}>
+                <Text style={globalStyles.label}>Este mês</Text>
+                <View style={[globalStyles.row, { flexWrap: 'wrap' }]}>
+                  <Indicador label="Fatura" valor={formatValue(resumo.fatura)} />
+                  <Indicador label="Vencimento" valor={vencimentoTexto} />
+                  <Indicador label="Pago" valor={formatValue(resumo.paga)} estiloValor={globalStyles.textPositive} />
+                  <Indicador label="Falta pagar" valor={formatValue(resumo.falta)} estiloValor={globalStyles.textPending} />
+                </View>
+              </View>
+
+              <View style={globalStyles.divisoriaSecao}>
+                <Text style={globalStyles.label}>Em aberto no cartão</Text>
+                {carregando ? (
+                  <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />
+                ) : (
+                  <View style={[globalStyles.row, { flexWrap: 'wrap' }]}>
+                    <Indicador
+                      label={`Falta pagar (${resumo.parcelasEmAberto} ${resumo.parcelasEmAberto === 1 ? 'parcela' : 'parcelas'})`}
+                      valor={formatValue(resumo.emAberto)}
+                    />
+                    {resumo.limiteDisponivel !== null && (
+                      <Indicador label="Limite disponível" valor={formatValue(resumo.limiteDisponivel)} />
+                    )}
                   </View>
+                )}
+              </View>
 
-                  <Text
-                    style={[
-                      globalStyles.label,
-                      { marginTop: 16, marginBottom: 4, borderTopWidth: 1, borderTopColor: colors.borderLight, paddingTop: 12 },
-                    ]}
-                  >
-                    Compras
-                  </Text>
-
-                  {resumo.compras.length > 0 ? (
-                    resumo.compras.map((item) => (
-                      <ItemCompraResumo
-                        key={item.idCompra || item.id}
-                        item={item}
-                        onPress={() => onPressItem?.(item)}
-                        onAdiantar={onAdiantarParcelas}
-                      />
-                    ))
-                  ) : (
-                    <Text style={[globalStyles.noDataText, { marginTop: 12 }]}>
-                      Nenhuma compra neste cartão.
-                    </Text>
-                  )}
-                </>
-              )}
+              <View style={globalStyles.divisoriaSecao}>
+                <Text style={globalStyles.label}>Compras deste mês ({gastos.length})</Text>
+                {gastos.length > 0 ? (
+                  gastos.map((item) => (
+                    <ItemParcelaDoMes
+                      key={item.id}
+                      item={item}
+                      onPress={() => onPressItem?.(item)}
+                      onAdiantar={onAdiantarParcelas}
+                    />
+                  ))
+                ) : (
+                  <Text style={globalStyles.noDataText}>Nenhuma compra neste cartão este mês.</Text>
+                )}
+              </View>
             </ScrollView>
           </View>
         </View>

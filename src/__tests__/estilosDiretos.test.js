@@ -48,7 +48,6 @@ const PENDENTES = {
   'components/AvatarEditor.js': 8,
   'components/AvatarRenderer.js': 1,
   'components/BotaoStatusPagamento.js': 1,
-  'components/CartaoCard.js': 6,
   'components/CartaoSelect.js': 3,
   'components/carteira/CartoesManager.js': 2,
   'components/carteira/FormularioCartaoModal.js': 2,

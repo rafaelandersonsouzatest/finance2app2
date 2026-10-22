@@ -831,6 +831,21 @@ export const globalStyles = StyleSheet.create({
   listItemActions: {
     alignItems: 'flex-end'
   },
+  // Par "rótulo / valor" em grade de 2 colunas (detalhes do cartão); o
+  // rótulo usa textSecondary
+  indicadorValor: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 2
+  },
+  // Linha que separa as seções de uma janela de detalhes
+  divisoriaSecao: {
+    marginTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight,
+    paddingTop: 12
+  },
   listItemAmount: {
     color: colors.textPrimary,
     fontSize: 16,

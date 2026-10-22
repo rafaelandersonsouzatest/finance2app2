@@ -13,6 +13,29 @@ export const BANDEIRAS = [
   { valor: 'outra', rotulo: 'Outra' },
 ];
 
+const valorDe = (p) => Number(p.valor) || 0;
+const quitada = (p) => p.pago || p.adiantada;
+
+// Resumo da janela de detalhes de um cartão (Cartões → Por cartão).
+//   - Este mês: fatura (parcelas do mês), quanto já foi pago e quanto falta;
+//   - Em aberto no cartão: todas as parcelas ainda não pagas, de qualquer mês
+//     (o que ainda vai cair na fatura) — e o limite disponível, se o cartão
+//     tiver limite cadastrado.
+export function resumoDoCartao({ parcelasDoMes = [], todasParcelas = [], limite = null }) {
+  const fatura = parcelasDoMes.reduce((t, p) => t + valorDe(p), 0);
+  const paga = parcelasDoMes.filter(quitada).reduce((t, p) => t + valorDe(p), 0);
+  const emAbertoLista = todasParcelas.filter((p) => !quitada(p));
+  const emAberto = emAbertoLista.reduce((t, p) => t + valorDe(p), 0);
+  return {
+    fatura,
+    paga,
+    falta: fatura - paga,
+    emAberto,
+    parcelasEmAberto: emAbertoLista.length,
+    limiteDisponivel: Number(limite) > 0 ? Number(limite) - emAberto : null,
+  };
+}
+
 // Fatura do mês por cartão: soma das parcelas do mês de cada cartão
 // cadastrado (`cartaoId`). Lançamentos sem cartão cadastrado ficam de fora.
 export function faturaPorCartao(lancamentosDoMes = []) {
