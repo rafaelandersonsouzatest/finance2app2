@@ -105,8 +105,8 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
     abrirDepoisDeFechar(abrirOutra);
   };
 
-  const handlePress = async () => {
-    vibrarLeve();
+  // Abre a janela e busca o histórico (de novo, ao voltar de uma edição).
+  const abrirJanela = async () => {
     setModalVisivel(true);
     setCarregando(true);
     try {
@@ -119,6 +119,11 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
     } finally {
       setCarregando(false);
     }
+  };
+
+  const handlePress = () => {
+    vibrarLeve();
+    abrirJanela();
   };
 
   const handleClose = () => setModalVisivel(false);
@@ -209,7 +214,9 @@ export default function CartaoCard({ cartao = {}, gastos = [], onPressItem, onAd
                     <ItemParcelaDoMes
                       key={item.id}
                       item={item}
-                      onPress={() => trocarPara(() => onPressItem?.(item))}
+                      // Ao fechar os detalhes (ou a edição) da compra, a SaidasScreen
+                      // reabre esta janela (`aoVoltar`, pedido do usuário).
+                      onPress={() => trocarPara(() => onPressItem?.(item, { aoVoltar: abrirJanela }))}
                       onAdiantar={onAdiantarParcelas ? (i) => trocarPara(() => onAdiantarParcelas(i)) : undefined}
                     />
                   ))

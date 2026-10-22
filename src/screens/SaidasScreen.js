@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useDateFilter } from '../contexts/DateFilterContext';
 import { useCartoes } from '../hooks/useCartoes';
@@ -452,6 +452,7 @@ const handleEditar = async (itemEditado) => {
 
   setModalEdicaoVisivel(false);
   setItemSelecionado(null);
+  voltarSePreciso();
 };
 
 // 🔹 Excluir gasto/empréstimo/compra — mecanismo único, ver
@@ -615,7 +616,20 @@ const handleExcluir = (itemParam) => {
 };
 
 
-  const handleAbrirDetalhes = (item) => {
+  // Quem abriu os detalhes pode pedir para ser reaberto quando eles fecharem
+  // (`aoVoltar`) — ex.: a janela do cartão em Cartões → Por cartão volta
+  // depois de ver/editar uma compra (pedido do usuário, 2026-10-22). Vale ao
+  // fechar os detalhes ou a edição aberta a partir deles; histórico,
+  // compartilhar, gerenciar divisão e excluir não voltam.
+  const retornoRef = useRef(null);
+  const voltarSePreciso = () => {
+    const voltar = retornoRef.current;
+    retornoRef.current = null;
+    if (voltar) abrirDepoisDeFechar(voltar);
+  };
+
+  const handleAbrirDetalhes = (item, opcoes) => {
+    retornoRef.current = opcoes?.aoVoltar || null;
     setItemSelecionado(item);
     setModalDetalhesVisivel(true);
   };
@@ -633,12 +647,14 @@ const handleExcluir = (itemParam) => {
   const handleAbrirHistoricoDosDetalhes = () => {
     const item = itemSelecionado;
     if (!item) return;
+    retornoRef.current = null;
     setModalDetalhesVisivel(false);
     abrirDepoisDeFechar(() => handleAbrirHistorico(item));
   };
 
   const handleExcluirDaEdicao = () => {
     const item = itemSelecionado;
+    retornoRef.current = null;
     abrirDepoisDeFechar(() => handleExcluir(item));
   };
 
@@ -655,6 +671,7 @@ const handleExcluir = (itemParam) => {
   const handleAbrirCompartilhar = (item) => {
     if (!item) return;
     setGastoParaCompartilhar(item);
+    retornoRef.current = null;
     setModalDetalhesVisivel(false);
     abrirDepoisDeFechar(() => setModalCompartilharVisivel(true));
   };
@@ -672,6 +689,7 @@ const handleExcluir = (itemParam) => {
   // Abre o modal de gerenciamento da divisão (seção 11.2) — substitui a
   // antiga seção "Compartilhado com" que vivia dentro do ModalDetalhes.
   const handleAbrirGerenciarDivisao = () => {
+    retornoRef.current = null;
     setModalDetalhesVisivel(false);
     abrirDepoisDeFechar(() => setModalGerenciarVisivel(true));
   };
@@ -956,7 +974,10 @@ const handleExcluir = (itemParam) => {
 
 <ModalDetalhes
   visible={modalDetalhesVisivel}
-  onClose={() => setModalDetalhesVisivel(false)}
+  onClose={() => {
+    setModalDetalhesVisivel(false);
+    voltarSePreciso();
+  }}
   onEditPress={handleAbrirEdicao}
   item={itemSelecionado}
 tipo={
@@ -984,7 +1005,10 @@ tipo={
 
 <ModalEdicao
   visivel={modalEdicaoVisivel}
-  aoFechar={() => setModalEdicaoVisivel(false)}
+  aoFechar={() => {
+    setModalEdicaoVisivel(false);
+    voltarSePreciso();
+  }}
   aoSalvar={handleEditar}
   aoExcluir={handleExcluirDaEdicao}
   onDismiss={aoTerminarDeFechar}
