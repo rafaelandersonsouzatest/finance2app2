@@ -109,6 +109,25 @@ const PERMANENTES = {
 
 const limite = (arquivo) => (PENDENTES[arquivo] || 0) + (PERMANENTES[arquivo] || 0);
 
+// Listas de estilos PRÓPRIAS de um componente (`StyleSheet.create` fora de
+// src/styles/): estilos com aparência ali também deveriam estar no
+// globalStyles. O que já existia em 2026-10-21 (55 em 11 arquivos) — só
+// encolhe; lista própria nova com aparência faz o teste falhar. Estilo só de
+// layout numa lista própria não conta.
+const LISTAS_PROPRIAS_PENDENTES = {
+  'auth/OnboardingScreen.js': 8,
+  'components/agenda/CalendarioFinanceiro.js': 2,
+  'components/agenda/LegendaCalendario.js': 3,
+  'components/agenda/LinhaDoTempoFinanceira.js': 1,
+  'components/AlertaModal.js': 8,
+  'components/AvatarRenderer.js': 2,
+  'components/CartaoVisual.js': 10,
+  'components/CustomTabBar.js': 2,
+  'components/FiltroComponent.js': 11,
+  'components/ModalGerarPendentes.js': 7,
+  'screens/CentralAvisosScreen.js': 1,
+};
+
 function arquivosJs(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const caminho = path.join(dir, e.name);
@@ -141,6 +160,58 @@ function contarEstilosVisuais(arquivo) {
   })(ast.program);
   return total;
 }
+
+// Quantos estilos com aparência há nas listas próprias (StyleSheet.create) do arquivo.
+function contarListasProprias(arquivo) {
+  const ast = parse(fs.readFileSync(arquivo, 'utf8'), { sourceType: 'module', plugins: ['jsx'] });
+  let total = 0;
+  (function visitar(no) {
+    if (!no || typeof no !== 'object') return;
+    if (
+      no.type === 'CallExpression' &&
+      no.callee?.property?.name === 'create' &&
+      no.callee?.object?.name === 'StyleSheet' &&
+      no.arguments[0]?.type === 'ObjectExpression'
+    ) {
+      for (const p of no.arguments[0].properties) {
+        const comAparencia =
+          p.value?.type === 'ObjectExpression' &&
+          p.value.properties.some((q) => q.type === 'ObjectProperty' && !LAYOUT.has(q.key?.name ?? q.key?.value));
+        if (comAparencia) total += 1;
+      }
+      return;
+    }
+    for (const chave of Object.keys(no)) {
+      if (chave === 'loc') continue;
+      const v = no[chave];
+      if (Array.isArray(v)) v.forEach(visitar);
+      else if (v && typeof v.type === 'string') visitar(v);
+    }
+  })(ast.program);
+  return total;
+}
+
+describe('listas de estilos próprias dos componentes (aparência vai para o globalStyles)', () => {
+  const encontrados = {};
+  for (const arquivo of arquivosJs(RAIZ)) {
+    const n = contarListasProprias(arquivo);
+    if (n) encontrados[path.relative(RAIZ, arquivo).replace(/\\/g, '/')] = n;
+  }
+
+  it('nenhuma lista própria nova ou maior (use o globalStyles)', () => {
+    const aMais = Object.entries(encontrados)
+      .filter(([arquivo, n]) => n > (LISTAS_PROPRIAS_PENDENTES[arquivo] || 0))
+      .map(([arquivo, n]) => `${arquivo}: ${n} (eram ${LISTAS_PROPRIAS_PENDENTES[arquivo] || 0}) — mova para o globalStyles`);
+    expect(aMais).toEqual([]);
+  });
+
+  it('a lista de pendências das listas próprias não está desatualizada (ela só encolhe)', () => {
+    const aMenos = Object.entries(LISTAS_PROPRIAS_PENDENTES)
+      .filter(([arquivo, n]) => (encontrados[arquivo] || 0) < n)
+      .map(([arquivo, n]) => `${arquivo}: agora ${encontrados[arquivo] || 0}, lista diz ${n} — atualize a lista`);
+    expect(aMenos).toEqual([]);
+  });
+});
 
 describe('estilos escritos direto (aparência vai para o globalStyles)', () => {
   const encontrados = {};

@@ -82,9 +82,11 @@ Cores e estilos são centralizados em `src/styles/` — base para os temas claro
   - `coresCentralizadas.test.js`: falha com cor escrita à mão fora de `colors.js`, com `colors.`
     usado sem import e com `colors.<nome>` que não existe (vira `undefined` sem aviso — já escondeu
     3 bugs);
-  - `estilosDiretos.test.js`: falha se aparecer estilo com aparência escrito direto num componente.
-    O que já existia em 2026-10-21 (~300, código antigo) está numa lista de pendências que **só
-    encolhe** — ao mexer num desses arquivos, aproveitar para migrar;
+  - `estilosDiretos.test.js`: falha se aparecer estilo com aparência escrito direto num componente
+    (`style={{...}}`) **ou numa lista de estilos própria do componente** (`StyleSheet.create` fora de
+    `src/styles/`). O que já existia em 2026-10-21 (código antigo) está em listas de pendências que
+    **só encolhem** — ao mexer num desses arquivos, aproveitar para migrar. Cor que é **dado** (cor do
+    cartão/categoria escolhida pelo usuário) fica numa lista de exceções permanentes, com o motivo;
   - `globalStylesConsistente.test.js`: falha com nome do `globalStyles` usado e inexistente,
     duplicado ou sem uso.
 - **Nunca "consertar" um guardião aumentando a lista de pendências** para o teste passar: o certo
