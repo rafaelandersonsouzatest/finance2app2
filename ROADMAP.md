@@ -20,7 +20,7 @@
 - `firestore.rules` versionado e aplicado (hoje inexistente — risco de segurança).
 - Correção dos bugs financeiros conhecidos (parse de valor, recálculo de parcelas de empréstimo, saldo de investimento).
 - Onboarding finalizado e commitado.
-- Decisão sobre o scaffolding de Modo Família: terminar ou remover (não deixar código morto/inconsistente atravessar para a fase de Publicação).
+- ~~Decisão sobre o scaffolding de Modo Família: terminar ou remover~~ ✅ **Decidido (2026-10-23): manter guardado para depois.** Com o app virando organização pessoal/familiar com módulos, o espaço compartilhado (`tenants/{tenantId}`) deve servir também a outros módulos (ex.: Saúde da família), não só a Finanças. Continua desconectado de qualquer tela até a fase Modo Família; não remover.
 - **Menu do Usuário / Hub de Configurações** (planejado para a Sprint 2, ver `ARQUITETURA.md` seção 11 e `PROJECT_STATUS.md`) — hoje não existe nenhum botão de logout em lugar nenhum da interface, o que por si só já bloquearia qualquer publicação real.
 
 ---

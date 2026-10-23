@@ -461,14 +461,7 @@ useEffect(() => {
                   {/* BOTÕES DE SELEÇÃO */}
                   <View style={{ alignItems: 'center', marginTop: 10 }}>
                     <View
-                      style={{
-                        flexDirection: 'row',
-                        backgroundColor: colors.surface,
-                        borderRadius: 12,
-                        overflow: 'hidden',
-                        borderWidth: 1,
-                        borderColor: 'transparent',
-                      }}
+                      style={globalStyles.seletorModo}
                     >
                       {[
                         { modo: 'total', label: 'Valor Total' },
@@ -486,22 +479,10 @@ useEffect(() => {
                               // animação (LayoutAnimation) já não funciona na nova arquitetura.
                               setModoCalculo(modo);
                             }}
-                            style={{
-                              flex: 1,
-                              alignItems: 'center',
-                              paddingVertical: 10,
-                              backgroundColor: isSelecionado
-                                ? colors.primary
-                                : `${colors.textSecondary}10`,
-                            }}
+                            style={[globalStyles.seletorModoOpcao, isSelecionado && globalStyles.seletorModoOpcaoSelecionada]}
                           >
                             <Text
-                              style={{
-                                color: isSelecionado
-                                  ? colors.background
-                                  : `${colors.textSecondary}80`, 
-                                fontWeight: isSelecionado ? '700' : '500',
-                              }}
+                              style={[globalStyles.seletorModoTexto, isSelecionado && globalStyles.seletorModoTextoSelecionado]}
                             >
                               {label}
                             </Text>
@@ -514,11 +495,7 @@ useEffect(() => {
                   {/* CAMPOS DEPENDENTES */}
                   {modoCalculo === null && (
                     <Text
-                      style={{
-                        color: colors.textSecondary,
-                        textAlign: 'center',
-                        marginBottom: 10,
-                      }}
+                      style={globalStyles.seletorModoAviso}
                     >
                       Selecione um modo de cálculo acima
                     </Text>
@@ -649,14 +626,7 @@ useEffect(() => {
       {/* BOTÕES DE SELEÇÃO */}
 <View style={{ alignItems: 'center', marginTop: 10}}>
   <View
-    style={{
-      flexDirection: 'row',
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: 'transparent',
-    }}
+    style={globalStyles.seletorModo}
   >
     {[
       { modo: 'total', label: 'Valor Total' },
@@ -674,22 +644,10 @@ useEffect(() => {
             // animação (LayoutAnimation) já não funciona na nova arquitetura.
             setModoCalculo(modo);
           }}
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            paddingVertical: 10,
-            backgroundColor: isSelecionado
-              ? colors.primary
-              : `${colors.textSecondary}10`, // cor mais sutil no fundo
-          }}
+          style={[globalStyles.seletorModoOpcao, isSelecionado && globalStyles.seletorModoOpcaoSelecionada]}
         >
           <Text
-            style={{
-              color: isSelecionado
-                ? colors.background
-                : `${colors.textSecondary}99`, // texto com leve transparência
-              fontWeight: isSelecionado ? '700' : '500',
-            }}
+            style={[globalStyles.seletorModoTexto, isSelecionado && globalStyles.seletorModoTextoSelecionado]}
           >
             {label}
           </Text>

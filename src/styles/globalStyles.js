@@ -1062,6 +1062,18 @@ export const globalStyles = StyleSheet.create({
     borderTopRightRadius: 20,
     maxHeight: '90%'
   },
+  // Caixa do formulário de edição (ModalEdicao): fundo mais escuro e margens
+  // menores que o `modalContainer` do formulário de criação — mantido como
+  // estava; unificar os dois é decisão visual em aberto
+  formularioEdicaoContainer: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 20,
+    maxHeight: '90%'
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1162,6 +1174,50 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 10. Formulários ─────────────────────────────────────────────────
+  // Seletor "Valor Total / Valor da Parcela" (novo empréstimo e nova compra
+  // no cartão, ModalCriacao)
+  seletorModo: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'transparent'
+  },
+  seletorModoOpcao: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    backgroundColor: colors.textSecondary + '10'
+  },
+  seletorModoOpcaoSelecionada: {
+    backgroundColor: colors.primary
+  },
+  seletorModoTexto: {
+    color: colors.textSecondary + '99',
+    fontWeight: '500'
+  },
+  seletorModoTextoSelecionado: {
+    color: colors.background,
+    fontWeight: '700'
+  },
+  seletorModoAviso: {
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 10
+  },
+  // Botão "Sim / Não" de pago no formulário de edição (ModalEdicao); pago em
+  // verde, como no resto do app
+  botaoSimNao: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 14
+  },
+  botaoSimNaoTexto: {
+    color: colors.textSecondary,
+    fontWeight: '600'
+  },
   formContainer: {
     marginTop: -24,
     paddingTop: 16

@@ -257,6 +257,17 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   (versões antigas: `BotaoAddFlutuante`, `investmentCard`, `loanCard`, `expenseCard`, avatares do donut…)
   removidas; `mb4` (na verdade `marginBottom: -10`, nome enganoso) renomeado para `summaryCard`, usado
   nos 6 cards das seções do Resumo.
+- **Estilos escritos direto — lote 1 ✅ (2026-10-22/23)**: Histórico de parcelas, Estatísticas, card de compra
+  do cartão e os formulários de criação/edição (`ModalCriacao`/`ModalEdicao` saíram da lista de pendências do
+  `estilosDiretos.test.js`). Nos formulários, mudanças visíveis só duas: "Pago? Sim" da edição em verde (era
+  azul — decisão "tudo que é pago em verde") e o texto apagado do seletor "Valor Total / Valor da Parcela"
+  do empréstimo igual ao da compra no cartão. Em aberto: o formulário de edição tem fundo mais escuro que o de
+  criação (`formularioEdicaoContainer` × `modalContainer`).
+- **Próximos lotes (levantamento de 2026-10-23, ~259 estilos em 61 arquivos)**: lote 2 — telas do dia a dia
+  (listas, Resumo, detalhes, filtro, alertas, agenda: 25 arquivos/83); lote 3 — menu e configurações (Conta,
+  Membros, Categorias, Modelos, Avatar…: 22/93); lote 4 — entrar e cadastro (login, cadastro, onboarding:
+  6/35); lote 5 — Colaboração (8/48), só quando sair do "em breve" (para dar para testar). Nenhum é
+  bloqueador da loja; a migração também acontece aos poucos, ao mexer em cada arquivo.
 - **Tema de verdade (claro/escuro/automático)**: provedor de tema + estilos recalculados ao trocar;
   mexe em ~86 arquivos que usam `colors` e nos 73 que usam `globalStyles`. Alta dificuldade —
   depois da publicação, quando o tema virar prioridade.
@@ -277,7 +288,7 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
 
 ## 7. Próximos passos sugeridos (não iniciar sem alinhar antes)
 
-1. Decidir explicitamente o destino do Modo Família neste ciclo: terminar a integração (contexto de membro real) ou remover o scaffolding morto até a fase "Modo Família" do roadmap.
+1. ~~Decidir o destino do Modo Família~~ ✅ Decidido em 2026-10-23: **manter guardado** (não remover, não conectar agora) — o espaço compartilhado da família deve servir a outros módulos também (ex.: Saúde), ver `ROADMAP.md` Fase 0.
 2. Versionar `firestore.rules` antes de qualquer publicação (bloqueador para a fase "Publicação" do roadmap).
 3. Finalizar e commitar o fluxo de onboarding em andamento.
 4. Limpar código morto e dependências não usadas (baixo risco, alto ganho de clareza).

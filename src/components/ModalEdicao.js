@@ -73,18 +73,10 @@ const CampoStatusPago = memo(({ label, pago, aoAlternar }) => (
     <Text style={globalStyles.label}>{label}</Text>
     <TouchableOpacity
       onPress={() => aoAlternar(!pago)}
-      style={{
-        backgroundColor: pago ? colors.primary + '22' : colors.cardBackground,
-        borderRadius: 8,
-        paddingVertical: 6,
-        paddingHorizontal: 14,
-      }}
+      style={[globalStyles.botaoSimNao, pago && globalStyles.fundoSuavePositive]}
     >
       <Text
-        style={{
-          color: pago ? colors.primary : colors.textSecondary,
-          fontWeight: '600',
-        }}
+        style={[globalStyles.botaoSimNaoTexto, pago && globalStyles.textPositive]}
       >
         {pago ? 'Sim' : 'Não'}
       </Text>
@@ -169,7 +161,7 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
             {valores.pago || valores.adiantada ? (
               <View>
                 <Text style={globalStyles.label}>Valor *</Text>
-                <Text style={[globalStyles.text, { color: colors.textSecondary }]}>
+                <Text style={[globalStyles.text, globalStyles.mutedText]}>
                   R$ {Number(valores.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   {'  '}· {valores.adiantada ? 'parcela antecipada' : 'parcela já paga'}, valor não pode ser alterado
                 </Text>
@@ -179,7 +171,7 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
             ) : (
               <View>
                 <Text style={globalStyles.label}>Valor desta parcela</Text>
-                <Text style={[globalStyles.text, { color: colors.textSecondary }]}>
+                <Text style={[globalStyles.text, globalStyles.mutedText]}>
                   R${' '}
                   {Number(
                     valores.parcelasPersonalizadas[(valores.parcelaAtual || 1) - 1] || 0
@@ -219,7 +211,7 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
         );
 
       default:
-        return <Text style={{ color: colors.textSecondary }}>Tipo não suportado</Text>;
+        return <Text style={globalStyles.mutedText}>Tipo não suportado</Text>;
     }
   };
 
@@ -439,15 +431,7 @@ return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       {/* Container “sheet” (mantém o visual anterior) */}
       <View
-        style={{
-          backgroundColor: colors.background,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: 20,
-          maxHeight: '90%',
-        }}
+        style={globalStyles.formularioEdicaoContainer}
       >
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>{titulo || 'Editar Item'}</Text>
