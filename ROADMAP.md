@@ -323,6 +323,10 @@ Anotadas a pedido do usuário — **não iniciar sem alinhar**.
 
 Anotado para quando a publicação for retomada — **não iniciar sem alinhar**.
 
+- **Antes de publicar na loja (decisão do usuário, 2026-10-23): juntar os formulários de criação e edição**
+  (`ModalCriacao`/`ModalEdicao` repetem os mesmos 5 tipos de lançamento em código separado — risco de um campo
+  existir num e não no outro). Mudança estrutural: apresentar a proposta antes de implementar.
+
 - **App da loja = ambiente `meu-app`** (projeto Firebase `fincanceapp-rafael`). `rafael` e convidados
   (`christian`) ficam como ambientes de teste; `marina` fora das publicações.
 - **Decisões que travam o resto** (permanentes ou quase): nome do app (ligado à ideia de organização
