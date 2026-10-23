@@ -35,6 +35,7 @@ export default function CarteiraEmpilhada({ itens, chaveInicial, renderFrente })
             cartao={item.cartao}
             arquivado={item.arquivado}
             nomeNoTopo
+            atras
             onPress={() => setEscolhida(item.chave)}
           />
         </Animated.View>

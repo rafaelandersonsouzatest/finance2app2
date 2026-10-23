@@ -351,7 +351,21 @@ export const globalStyles = StyleSheet.create({
     },
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 4
+    elevation: 4,
+    // borda fina clara: marca onde cada cartão termina (carteira empilhada com
+    // cartões da mesma cor parecia um só — usuário, 2026-10-23)
+    borderWidth: 1,
+    borderColor: colors.textOnColor + '33'
+  },
+  // Cartão de trás na carteira empilhada: véu escuro por cima (profundidade)
+  cartaoVisualVeuAtras: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 20,
+    backgroundColor: colors.shadowColor + '40'
   },
   cartaoVisualNormal: {
     height: 180
