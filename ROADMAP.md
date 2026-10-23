@@ -230,8 +230,18 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
 - **Feito (2026-10-20):** tela inicial ("casa", `InicioScreen`) é a 1ª tela do app — card de
   Finanças (só o nome) + 4 cards "Em breve" **sem nome** (decisão do usuário). Finanças abre as abas
   de sempre; o ⌂ no cabeçalho volta à tela inicial.
-- **Módulos planejados** (um por vez, cada um com proposta própria): controle de **hábitos**; coisas
-  das **crianças** (vacinas, consultas…); **lista de tarefas** (to-do); **compras**.
+- **Módulos planejados** (um por vez, cada um com proposta própria). Atualizado em 2026-10-22 — já
+  aparecem na tela inicial como "Em breve", com nome e uma frase ao tocar (aprovadas pelo usuário):
+  - **Mercado** (antes "compras"): "Monte sua lista de compras e, ao finalizar, o total vira um gasto
+    em Finanças automaticamente."
+  - **Saúde** (amplia "crianças: vacinas, consultas" para a família toda): "Consultas, exames,
+    vacinas e remédios da família num só lugar, com lembretes."
+  - **Hábitos**: "Acompanhe hábitos do dia a dia, como beber água, ler e se exercitar, com metas e a
+    sequência de dias seguidos."
+  - Também anotados antes: **lista de tarefas** (to-do); outras coisas das **crianças** (escola,
+    atividades). Um card "Em breve" sem nome continua na tela inicial (sugere que vem mais).
+  - Ideia do produto (usuário): o app ser **completo** — a pessoa não precisar anotar as coisas em mil
+    lugares nem ter mil apps.
 - **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças e o olho no cabeçalho. "Para hoje" e o destaque "Próximos 7 dias" saíram em 2026-10-21 (o 📅 do topo já leva à agenda). A "Agenda Financeira" passou a se chamar **Agenda**, para receber itens de outros módulos no futuro.
 - **Para decidir — atalhos da tela inicial** (anotado em 2026-10-21; hoje o atalho leva à aba de
   Finanças e lá abre o formulário):

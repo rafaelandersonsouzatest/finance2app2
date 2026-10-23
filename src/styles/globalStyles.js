@@ -570,6 +570,11 @@ export const globalStyles = StyleSheet.create({
     opacity: 0.5,
     borderStyle: 'dashed'
   },
+  // Módulo ainda não disponível, mas com nome (prévia ao tocar): tracejado,
+  // sem ficar apagado
+  moduleCardEmBreve: {
+    borderStyle: 'dashed'
+  },
   moduleCardTitle: {
     fontSize: 18,
     fontWeight: '700',

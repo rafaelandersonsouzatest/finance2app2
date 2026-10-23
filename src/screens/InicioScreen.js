@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,12 +9,12 @@ import { useVisibility } from '../contexts/VisibilityContext';
 import { useProximosEventos } from '../hooks/useEventosFinanceiros';
 import { resumoDoMes } from '../utils/resumoInicio';
 import CabecalhoUsuario from '../components/CabecalhoUsuario';
+import AlertaModal from '../components/AlertaModal';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
-// 2026-10-20): Finanças é o primeiro módulo; os outros aparecem como "Em
-// breve", sem nome por enquanto (decisão do usuário). Planejados: hábitos,
-// crianças (vacinas, consultas), lista de tarefas, compras — um card "Em
-// breve" para cada.
+// 2026-10-20): Finanças é o primeiro módulo. Mercado, Saúde e Hábitos aparecem
+// como "Em breve" com nome e, ao tocar, uma frase do que vão fazer (um
+// "gostinho" — usuário, 2026-10-22); um card sem nome sugere que vem mais.
 //
 // PRÉVIA (2026-10-20, para o usuário ver e decidir posição/ordem): atalhos
 // rápidos e resumo no card de Finanças ("Para hoje" e o destaque "Próximos
@@ -21,7 +22,31 @@ import CabecalhoUsuario from '../components/CabecalhoUsuario';
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
-const MODULOS_EM_BREVE = 4;
+// Próximos módulos — textos aprovados pelo usuário (2026-10-22).
+const MODULOS_EM_BREVE = [
+  {
+    chave: 'mercado',
+    nome: 'Mercado',
+    icone: 'cart-outline',
+    descricao:
+      'Monte sua lista de compras e, ao finalizar, o total vira um gasto em Finanças automaticamente.',
+  },
+  {
+    chave: 'saude',
+    nome: 'Saúde',
+    icone: 'heart-pulse',
+    descricao: 'Consultas, exames, vacinas e remédios da família num só lugar, com lembretes.',
+  },
+  {
+    chave: 'habitos',
+    nome: 'Hábitos',
+    icone: 'calendar-check-outline',
+    descricao:
+      'Acompanhe hábitos do dia a dia, como beber água, ler e se exercitar, com metas e a sequência de dias seguidos.',
+  },
+];
+// Cards "Em breve" sem nome (completam a grade e sugerem que vem mais).
+const MODULOS_SEM_NOME = 1;
 
 const ATALHOS = [
   { tipo: 'gasto', rotulo: 'Gasto', icone: 'cart-arrow-down', cor: colors.expense, aba: 'Saídas' },
@@ -34,6 +59,8 @@ export default function InicioScreen({ navigation }) {
   const { eventosDoMes, loading } = useProximosEventos();
 
   const mes = resumoDoMes(eventosDoMes);
+  // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
+  const [previa, setPrevia] = useState(null);
 
   const abrirAtalho = (atalho) => {
     vibrarLeve();
@@ -88,7 +115,24 @@ export default function InicioScreen({ navigation }) {
             )}
           </TouchableOpacity>
 
-          {Array.from({ length: MODULOS_EM_BREVE }, (_, i) => (
+          {MODULOS_EM_BREVE.map((modulo) => (
+            <TouchableOpacity
+              key={modulo.chave}
+              style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve]}
+              onPress={() => {
+                vibrarLeve();
+                setPrevia(modulo);
+              }}
+              activeOpacity={0.8}
+              accessibilityLabel={`${modulo.nome}, em breve`}
+            >
+              <MaterialCommunityIcons name={modulo.icone} size={28} color={colors.primary} />
+              <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
+              <Text style={globalStyles.moduleCardResumo}>Em breve</Text>
+            </TouchableOpacity>
+          ))}
+
+          {Array.from({ length: MODULOS_SEM_NOME }, (_, i) => (
             <View
               key={`em-breve-${i}`}
               style={[globalStyles.moduleCard, globalStyles.moduleCardSoon]}
@@ -102,6 +146,15 @@ export default function InicioScreen({ navigation }) {
 
       </ScrollView>
 
+      <AlertaModal
+        visible={!!previa}
+        onClose={() => setPrevia(null)}
+        titulo={previa ? `${previa.nome} · em breve` : ''}
+        mensagem={previa?.descricao}
+        icone={previa?.icone}
+        corIcone={colors.primary}
+        textoBotao="Legal!"
+      />
     </SafeAreaView>
   );
 }
