@@ -443,7 +443,7 @@ return (
         <AreaFormulario
           estiloConteudo={{ paddingBottom: 24 }}
           rodape={
-            <View style={[globalStyles.buttonRow, { marginTop: 20 }]}>
+            <View style={globalStyles.buttonRow}>
               {aoExcluir && (
                 <TouchableOpacity
                   style={globalStyles.deleteButton}

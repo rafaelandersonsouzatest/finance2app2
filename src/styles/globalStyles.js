@@ -1268,9 +1268,13 @@ export const globalStyles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20
   },
+  // Cancelar/Salvar sempre à direita, com ou sem o Excluir à esquerda — sem o
+  // marginLeft 'auto', sozinho na linha ele ia para a esquerda (criação × edição
+  // em posições diferentes, 2026-10-23)
   rightButtons: {
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
+    marginLeft: 'auto'
   },
   deleteButton: {
     flexDirection: 'row',
