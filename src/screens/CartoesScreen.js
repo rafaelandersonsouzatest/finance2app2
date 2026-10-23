@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCarteira } from '../hooks/useCarteira';
 import GastoCartaoCard from '../components/GastoCartaoCard';
 import CartaoCard from '../components/CartaoCard';
+import CarteiraEmpilhada from '../components/carteira/CarteiraEmpilhada';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import ModernTabs from '../components/ModernTabs';
@@ -62,6 +63,28 @@ export default function CartoesScreen({
     });
     return Object.values(grupos);
   }, [sortedCartoes, cartoesCadastrados]);
+
+  // Carteira empilhada: na frente, o cartão MAIS USADO no mês (mais compras;
+  // empate → maior fatura) — decisão do usuário, 2026-10-23.
+  const itensCarteira = agrupadoPorCartao.map((grupo) => ({
+    chave: grupo.cartao.id || grupo.cartao.nome,
+    cartao: grupo.cartao,
+    grupo,
+  }));
+  const chaveMaisUsado = useMemo(() => {
+    const uso = (g) => ({
+      compras: new Set(g.gastos.map((x) => x.idCompra || x.id)).size,
+      fatura: g.gastos.reduce((t, x) => t + (Number(x.valor) || 0), 0),
+    });
+    let melhor = null;
+    agrupadoPorCartao.forEach((g) => {
+      const u = uso(g);
+      if (!melhor || u.compras > melhor.compras || (u.compras === melhor.compras && u.fatura > melhor.fatura)) {
+        melhor = { ...u, chave: g.cartao.id || g.cartao.nome };
+      }
+    });
+    return melhor?.chave;
+  }, [agrupadoPorCartao]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -123,17 +146,20 @@ export default function CartoesScreen({
               </Text>
             </View>
           ) : (
-            agrupadoPorCartao.map(({ cartao, gastos }) => (
-              <CartaoCard
-                key={cartao.id || cartao.nome}
-                cartao={cartao}
-                gastos={gastos}
-                onPressItem={onPressItem}
-                onAdiantarParcelas={onAdiantarParcelas}
-                buscarParcelasDoCartao={buscarParcelasDoCartao}
-                vincularParcelasAoCartao={vincularParcelasAoCartao}
-              />
-            ))
+            <CarteiraEmpilhada
+              itens={itensCarteira}
+              chaveInicial={chaveMaisUsado}
+              renderFrente={({ grupo }) => (
+                <CartaoCard
+                  cartao={grupo.cartao}
+                  gastos={grupo.gastos}
+                  onPressItem={onPressItem}
+                  onAdiantarParcelas={onAdiantarParcelas}
+                  buscarParcelasDoCartao={buscarParcelasDoCartao}
+                  vincularParcelasAoCartao={vincularParcelasAoCartao}
+                />
+              )}
+            />
           )}
         </ScrollView>
       </ModernTabs>

@@ -363,6 +363,18 @@ export const globalStyles = StyleSheet.create({
   cartaoVisualArquivado: {
     opacity: 0.55
   },
+  cartaoVisualNomeTopo: {
+    flex: 1,
+    color: colors.textOnColor,
+    fontSize: 14,
+    fontWeight: '600',
+    marginHorizontal: 10
+  },
+  // Carteira empilhada: cada cartão de trás mostra só a faixa de cima
+  // (altura do cartão 180 − faixa visível 58)
+  carteiraFaixa: {
+    marginBottom: -122
+  },
   cartaoVisualDigitos: {
     color: colors.textOnColor,
     fontSize: 14,

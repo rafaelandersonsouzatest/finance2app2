@@ -4,7 +4,7 @@
 // partir do CartaoSelect (ver GerenciarCarteiraModal.js), mesmo padrão de
 // CategoriasManager.js — para não duplicar essa lógica em dois lugares.
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCarteira } from '../../hooks/useCarteira';
 import { globalStyles } from '../../styles/globalStyles';
@@ -15,6 +15,7 @@ import AlertaModal from '../AlertaModal';
 import CartaoVisual from '../CartaoVisual';
 import { useVisibility } from '../../contexts/VisibilityContext';
 import FormularioCartaoModal from './FormularioCartaoModal';
+import CarteiraEmpilhada from './CarteiraEmpilhada';
 
 function LinhaCartao({ item, onEditar, onArquivar, onExcluir }) {
   const arquivado = item.ativo === false;
@@ -119,24 +120,29 @@ export default function CartoesManager() {
 
   return (
     <View style={{ flex: 1 }}>
-      <FlatList
-        data={cartoesOrdenados}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
-        renderItem={({ item }) => (
-          <LinhaCartao
-            item={item}
-            onEditar={() => abrirEdicao(item)}
-            onArquivar={() => confirmarArquivar(item)}
-            onExcluir={() => confirmarExcluir(item)}
-          />
-        )}
-        ListEmptyComponent={
+      {/* Carteira empilhada (2026-10-23): toque numa faixa traz o cartão para a
+          frente; o da frente abre a edição e tem Arquivar/Excluir embaixo. Na
+          frente começa o primeiro ativo (esta tela não tem os dados de uso). */}
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90 }}>
+        {cartoesOrdenados.length === 0 ? (
           <View style={globalStyles.emptyContainer}>
             <Text style={globalStyles.noDataText}>Nenhum cartão cadastrado ainda.</Text>
           </View>
-        }
-      />
+        ) : (
+          <CarteiraEmpilhada
+            itens={cartoesOrdenados.map((c) => ({ chave: c.id, cartao: c, arquivado: c.ativo === false }))}
+            chaveInicial={cartoesOrdenados[0].id}
+            renderFrente={({ cartao }) => (
+              <LinhaCartao
+                item={cartao}
+                onEditar={() => abrirEdicao(cartao)}
+                onArquivar={() => confirmarArquivar(cartao)}
+                onExcluir={() => confirmarExcluir(cartao)}
+              />
+            )}
+          />
+        )}
+      </ScrollView>
 
       <TouchableOpacity style={[globalStyles.fabPrimary, fabPosition]} onPress={abrirCriacao}>
         <MaterialCommunityIcons name="plus" size={30} color={colors.textOnColor} />

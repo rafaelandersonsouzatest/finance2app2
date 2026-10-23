@@ -48,8 +48,11 @@ function Bandeira({ bandeira }) {
 //     mês" (Cartões → Por cartão, escolha de cartão no formulário) ou
 //     "Limite" (Gerenciar cartões, prévia do cadastro);
 //   - resumoMes: linha pequena opcional ("3 compras este mês");
-//   - etiqueta: selo opcional ("Não cadastrado"); arquivado mostra "Arquivado".
-export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes, etiqueta }) {
+//   - etiqueta: selo opcional ("Não cadastrado"); arquivado mostra "Arquivado";
+//   - nomeNoTopo: nome também na faixa de cima — na carteira empilhada só essa
+//     faixa aparece dos cartões de trás (cartão antigo pode não ter bandeira
+//     nem dígitos para identificar).
+export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes, etiqueta, nomeNoTopo = false }) {
   const compacto = tamanho === 'compacto';
   const cor = cartao?.cor || colors.primary;
   const digitos = `•••• ${cartao?.ultimos4Digitos || '••••'}`;
@@ -67,6 +70,11 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
     >
       <View style={[globalStyles.rowBetween, globalStyles.alignCenter]}>
         <Bandeira bandeira={cartao?.bandeira} />
+        {nomeNoTopo && (
+          <Text style={globalStyles.cartaoVisualNomeTopo} numberOfLines={1}>
+            {cartao?.nome || 'Cartão'}
+          </Text>
+        )}
         <Text style={globalStyles.cartaoVisualDigitos}>{digitos}</Text>
       </View>
 
