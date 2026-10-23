@@ -242,6 +242,26 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
     atividades). Um card "Em breve" sem nome continua na tela inicial (sugere que vem mais).
   - Ideia do produto (usuário): o app ser **completo** — a pessoa não precisar anotar as coisas em mil
     lugares nem ter mil apps.
+- **Outros módulos sugeridos** (2026-10-22, anotados a pedido do usuário — **não iniciar sem alinhar**).
+  O diferencial é os módulos **conversarem entre si**, principalmente com Finanças:
+
+  | Módulo | O que faz | Conversa com | Por que vale |
+  |---|---|---|---|
+  | **Casa** | Contas da casa, manutenção (filtro, gás, dedetização), garantias e manuais | Finanças (manutenção vira gasto), Agenda (lembretes) | Ninguém lembra quando trocou o filtro nem onde está a garantia |
+  | **Veículo** | Revisões, óleo, IPVA, seguro, licenciamento, abastecimentos | Finanças (abastecer vira gasto; IPVA vira conta com vencimento), Agenda | Dor de todo dono de carro; muito pedido em apps de finanças |
+  | **Documentos** | Vencimentos de CNH, passaporte, RG das crianças, seguros, contratos | Agenda (avisa antes de vencer) | Simples de fazer e muito útil |
+  | **Assinaturas** | Streaming, academia, apps: custo mensal e data de renovação | Finanças (já são gastos fixos, ganham visão própria) | Mostra o gasto com assinaturas "esquecidas" |
+  | **Metas e sonhos** | Viagem, reserva de emergência, troca de carro — valor e prazo | Finanças e Investimentos (meta de investimento já existe) | Motivo para abrir o app; reaproveita o que existe |
+  | **Pets** | Vacinas, vermífugo, banho, ração, veterinário | Saúde (mesma ideia), Finanças, Mercado (ração na lista) | Público fiel e engajado |
+  | **Cardápio da semana** | Planejar as refeições da semana | Mercado (ingredientes vão para a lista) | Fecha o ciclo cardápio → lista → gasto |
+  | **Viagens** | Roteiro, reservas, checklist de mala, orçamento | Finanças (gastos da viagem), Tarefas | Uso pontual, mas marcante |
+
+  **Prioridade sugerida** (força da conexão com o que já existe × esforço): 1) Mercado (já anunciado,
+  fecha o ciclo com Finanças); 2) Assinaturas ou Metas (aproveitam dados que o app já tem — entrega
+  rápida); 3) Saúde e Hábitos (já anunciados); 4) Veículo, Casa e Documentos (pacote de "lembretes da
+  vida adulta" usando a Agenda).
+  **Com muitos módulos**, ganha força a ideia já anotada de a pessoa **escolher quais módulos aparecem**
+  (o app continua simples para quem só quer Finanças).
 - **Prévia na tela inicial (2026-10-20, posição/ordem a decidir):** atalhos rápidos (+ Gasto/Entrada/Compra), resumo no card de Finanças e o olho no cabeçalho. "Para hoje" e o destaque "Próximos 7 dias" saíram em 2026-10-21 (o 📅 do topo já leva à agenda). A "Agenda Financeira" passou a se chamar **Agenda**, para receber itens de outros módulos no futuro.
 - **Para decidir — atalhos da tela inicial** (anotado em 2026-10-21; hoje o atalho leva à aba de
   Finanças e lá abre o formulário):
