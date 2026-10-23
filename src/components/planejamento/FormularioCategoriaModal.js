@@ -90,7 +90,7 @@ export default function FormularioCategoriaModal({
             {editando ? 'Editar categoria' : parentNome ? `Nova subcategoria em ${parentNome}` : 'Nova categoria'}
           </Text>
           <TouchableOpacity onPress={onFechar}>
-            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textTertiary} />
+            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 

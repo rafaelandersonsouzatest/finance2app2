@@ -81,7 +81,7 @@ export default function ModalDecidirDestino({
               {escolhendoNovo ? 'Destinar a quem?' : 'O que fazer com este valor?'}
             </Text>
             <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textTertiary} />
+              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 

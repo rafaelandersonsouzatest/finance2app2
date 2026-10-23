@@ -136,11 +136,11 @@ const ResumoFinanceiro = ({
             <MaterialCommunityIcons
               name="cash-refund"
               size={22}
-              color={colors.textTertiary}
+              color={colors.textSecondary}
               style={{ marginRight: 8, marginTop: -10 }}
             />
             <Text
-              style={[globalStyles.infoRowLabel, { color: colors.textTertiary }]}
+              style={[globalStyles.infoRowLabel, { color: colors.textSecondary }]}
             >
               {rotuloDesconto}
             </Text>
@@ -652,14 +652,14 @@ export default function ModalDetalhes({
                   <MaterialCommunityIcons
                     name="pencil-circle-outline"
                     size={32}
-                    color={colors.textTertiary}
+                    color={colors.textSecondary}
                   />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={onClose}>
                   <MaterialCommunityIcons
                     name="close-circle"
                     size={32}
-                    color={colors.textTertiary}
+                    color={colors.textSecondary}
                   />
                 </TouchableOpacity>
               </View>

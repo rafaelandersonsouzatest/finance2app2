@@ -109,15 +109,15 @@ const GastoCartaoCard = ({
               <TouchableOpacity
                 style={[
                   globalStyles.gastoCartaoStatusBotao,
-                  transacao.pago ? globalStyles.fundoSuaveAccent : globalStyles.fundoSuavePending,
+                  transacao.pago ? globalStyles.fundoSuavePositive : globalStyles.fundoSuavePending,
                 ]}
                 onPress={(e) => { e.stopPropagation(); vibrarSucesso(); onToggleStatus?.(transacao.id, transacao.pago); }}
               >
-                <MaterialCommunityIcons name={transacao.pago ? 'check-circle' : 'calendar-clock-outline'} size={16} color={transacao.pago ? colors.income : colors.pending} />
+                <MaterialCommunityIcons name={transacao.pago ? 'check-circle' : 'calendar-clock-outline'} size={16} color={transacao.pago ? colors.balance : colors.pending} />
                 <Text
                   style={[
                     globalStyles.textSmallBold,
-                    transacao.pago ? globalStyles.textAccent : globalStyles.textPending,
+                    transacao.pago ? globalStyles.textPositive : globalStyles.textPending,
                     { marginLeft: 6 },
                   ]}
                 >

@@ -425,7 +425,7 @@ export default function ModalHistoricoParcelas({ visible, onClose, item }) {
               <MaterialCommunityIcons
                 name="close-circle"
                 size={32}
-                color={colors.textTertiary}
+                color={colors.textSecondary}
               />
             </TouchableOpacity>
           </View>

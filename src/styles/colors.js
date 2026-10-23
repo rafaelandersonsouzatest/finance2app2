@@ -20,7 +20,8 @@ export const colors = {
   // --- Cores de texto ---
   textPrimary: '#ffffff',
   textSecondary: '#b0b0b0',
-  textTertiary: '#BBBBBB',
+  // (2026-10-23) `textTertiary` ('#BBBBBB') removido: quase igual a
+  // `textSecondary`, dois cinzas que não se distinguiam — usar só este.
   // Texto/ícone sobre fundo colorido (botões). Separado de `textPrimary`:
   // num tema claro o texto comum escurece, mas o texto em cima de um botão
   // colorido continua branco.

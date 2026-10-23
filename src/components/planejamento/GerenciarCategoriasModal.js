@@ -25,7 +25,7 @@ export default function GerenciarCategoriasModal({ visivel, onFechar }) {
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Gerenciar Categorias</Text>
           <TouchableOpacity onPress={onFechar}>
-            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textTertiary} />
+            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
         <CategoriasManager />

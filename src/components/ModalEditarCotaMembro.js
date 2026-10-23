@@ -46,7 +46,7 @@ export default function ModalEditarCotaMembro({
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Editar cota</Text>
             <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textTertiary} />
+              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           <AreaFormulario>

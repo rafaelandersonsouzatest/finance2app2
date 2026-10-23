@@ -115,7 +115,7 @@ export default function MovimentacaoInvestModal({
                 {initialData ? 'Editar Movimentação' : 'Nova Movimentação'}
               </Text>
               <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons name="close" size={28} color={colors.textTertiary} />
+                <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 

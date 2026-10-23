@@ -39,7 +39,7 @@ function ItemParcelaDoMes({ item, onPress, onAdiantar }) {
   const status = item.adiantada
     ? { texto: 'Antecipada', estilo: globalStyles.textEarlyPayment }
     : item.pago
-    ? { texto: 'Paga', estilo: globalStyles.textAccent }
+    ? { texto: 'Paga', estilo: globalStyles.textPositive }
     : { texto: 'Pendente', estilo: globalStyles.textPending };
   // 🔹 Mesma condição de GastoCartaoCard.js para mostrar o atalho de antecipar.
   const podeAntecipar = (item.totalParcelas || 1) > 1 && !item.pago && !item.adiantada && onAdiantar;
@@ -247,7 +247,7 @@ export default function CartaoCard({
             <View style={globalStyles.modalHeader}>
               <Text style={globalStyles.modalTitle}>{cartao.nome || 'Cartão'}</Text>
               <TouchableOpacity onPress={handleClose}>
-                <MaterialCommunityIcons name="close-circle" size={28} color={colors.textTertiary} />
+                <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 

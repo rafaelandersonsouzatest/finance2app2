@@ -166,7 +166,7 @@ export default function ModalGerenciarDivisao({
             <View style={globalStyles.modalHeader}>
               <Text style={globalStyles.modalTitle}>Gerenciar divisão</Text>
               <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons name="close-circle" size={32} color={colors.textTertiary} />
+                <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 

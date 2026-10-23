@@ -451,7 +451,7 @@ const renderHeader = () => (
                           color: item.adiantada
                             ? colors.earlyPayment
                             : item.pago
-                            ? colors.income
+                            ? colors.balance
                             : colors.pending,
                         },
                       ]}

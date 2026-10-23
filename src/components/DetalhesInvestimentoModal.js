@@ -167,7 +167,7 @@ export default function DetalhesInvestimentoModal({
                   <MaterialCommunityIcons
                     name="history"
                     size={30}
-                    color={colors.textTertiary}
+                    color={colors.textSecondary}
                   />
                 </TouchableOpacity>
                 {/* ✏️ Botão para abrir ModalEdicao do investimento */}
@@ -178,14 +178,14 @@ export default function DetalhesInvestimentoModal({
                   <MaterialCommunityIcons
                     name="pencil-circle-outline"
                     size={32}
-                    color={colors.textTertiary}
+                    color={colors.textSecondary}
                   />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={onClose}>
                   <MaterialCommunityIcons
                     name="close-circle"
                     size={32}
-                    color={colors.textTertiary}
+                    color={colors.textSecondary}
                   />
                 </TouchableOpacity>
               </View>

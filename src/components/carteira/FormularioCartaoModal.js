@@ -129,7 +129,7 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>{editando ? 'Editar cartão' : 'Novo cartão'}</Text>
           <TouchableOpacity onPress={onFechar}>
-            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textTertiary} />
+            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 

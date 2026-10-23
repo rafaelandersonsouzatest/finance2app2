@@ -82,7 +82,7 @@ export default function UserMenu() {
               <MaterialCommunityIcons
                 name="close-circle"
                 size={28}
-                color={colors.textTertiary}
+                color={colors.textSecondary}
               />
             </TouchableOpacity>
           </View>

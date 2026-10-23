@@ -141,7 +141,7 @@ export const CartaoSelect = ({
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>
             <TouchableOpacity onPress={fecharModal}>
-              <MaterialCommunityIcons name="close-circle" size={28} color={colors.textTertiary} />
+              <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 

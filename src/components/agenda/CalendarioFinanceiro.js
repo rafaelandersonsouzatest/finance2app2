@@ -99,7 +99,7 @@ export default function CalendarioFinanceiro() {
           dayTextColor: colors.textPrimary,
           monthTextColor: colors.textPrimary,
           textSectionTitleColor: colors.textSecondary,
-          textDisabledColor: colors.textTertiary,
+          textDisabledColor: colors.textSecondary,
           arrowColor: colors.primary,
           todayTextColor: colors.primary,
         }}

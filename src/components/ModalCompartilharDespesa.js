@@ -118,7 +118,7 @@ export default function ModalCompartilharDespesa({
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Compartilhar despesa</Text>
             <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textTertiary} />
+              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
           <AreaFormulario>
