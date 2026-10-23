@@ -71,8 +71,6 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
         selecionado && globalStyles.cartaoVisualSelecionado,
       ]}
     >
-      {atras && <View style={globalStyles.cartaoVisualVeuAtras} pointerEvents="none" />}
-
       <View style={[globalStyles.rowBetween, globalStyles.alignCenter]}>
         <Bandeira bandeira={cartao?.bandeira} />
         {nomeNoTopo && (
@@ -119,6 +117,11 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
           )
         )}
       </View>
+
+      {/* Véu POR CIMA de tudo (texto incluso): o cartão de trás fica
+          esmaecido por inteiro — por baixo do texto, só o fundo escurecia e
+          não parecia "apagado" (usuário, 2026-10-23). */}
+      {atras && <View style={globalStyles.cartaoVisualVeuAtras} pointerEvents="none" />}
 
       {(arquivado || !!etiqueta) && (
         <View style={globalStyles.cartaoVisualSelo}>

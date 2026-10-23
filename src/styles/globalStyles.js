@@ -359,7 +359,7 @@ export const globalStyles = StyleSheet.create({
   },
   // Cartão da frente na carteira empilhada: borda na cor do app (selecionado)
   cartaoVisualSelecionado: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.primary
   },
   // Cartão de trás na carteira empilhada: véu escuro por cima (profundidade)
@@ -370,7 +370,7 @@ export const globalStyles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 20,
-    backgroundColor: colors.shadowColor + '73' // mais escuro = "apagado", não selecionado
+    backgroundColor: colors.shadowColor + '66' // por cima de tudo: cartão esmaecido = não selecionado
   },
   cartaoVisualNormal: {
     height: 180
