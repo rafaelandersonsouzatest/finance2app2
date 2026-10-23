@@ -429,7 +429,7 @@ return (
         proteção estava desligada (behavior undefined) e o `avoidKeyboard`
         da lib não bastava. */}
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-      {/* Mesma caixa do formulário de criação (modalContainer) — igualadas em 2026-10-23 */
+      {/* Mesma caixa do formulário de criação (modalContainer) — igualadas em 2026-10-23 */}
       <View
         style={globalStyles.modalContainer}
       >
