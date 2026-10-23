@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.3',
+    data: '2026-10-23',
+    texto: 'As janelas de criar e de editar um lançamento agora têm a mesma aparência, com Cancelar e Salvar sempre à direita. Na edição, o "Pago" marcado aparece em verde.',
+  },
+  {
     versao: '1.11.2',
     data: '2026-10-23',
     texto: 'Cartões agora aparecem empilhados como numa carteira: toque num cartão de trás para trazê-lo para a frente (o mais usado no mês já começa na frente). Tudo que está pago aparece em verde.',
