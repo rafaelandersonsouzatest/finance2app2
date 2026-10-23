@@ -429,9 +429,9 @@ return (
         proteção estava desligada (behavior undefined) e o `avoidKeyboard`
         da lib não bastava. */}
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-      {/* Container “sheet” (mantém o visual anterior) */}
+      {/* Mesma caixa do formulário de criação (modalContainer) — igualadas em 2026-10-23 */
       <View
-        style={globalStyles.formularioEdicaoContainer}
+        style={globalStyles.modalContainer}
       >
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>{titulo || 'Editar Item'}</Text>

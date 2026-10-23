@@ -1062,18 +1062,6 @@ export const globalStyles = StyleSheet.create({
     borderTopRightRadius: 20,
     maxHeight: '90%'
   },
-  // Caixa do formulário de edição (ModalEdicao): fundo mais escuro e margens
-  // menores que o `modalContainer` do formulário de criação — mantido como
-  // estava; unificar os dois é decisão visual em aberto
-  formularioEdicaoContainer: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
-    maxHeight: '90%'
-  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

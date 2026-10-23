@@ -21,6 +21,7 @@ import CategoriaSelect from './CategoriaSelect';
 import { MembroSelect } from '../components/MembroSelect';
 import { CartaoSelect } from '../components/CartaoSelect';
 import OpcaoPersonalizarParcelas from './OpcaoPersonalizarParcelas';
+import SeletorModoCalculo from './SeletorModoCalculo';
 import { parseBRL } from '../utils/formatarValor';
 import { somarParcelas } from '../utils/parcelamento';
 
@@ -458,39 +459,7 @@ useEffect(() => {
                     />
                   </View>
 
-                  {/* BOTÕES DE SELEÇÃO */}
-                  <View style={{ alignItems: 'center', marginTop: 10 }}>
-                    <View
-                      style={globalStyles.seletorModo}
-                    >
-                      {[
-                        { modo: 'total', label: 'Valor Total' },
-                        { modo: 'parcela', label: 'Valor da Parcela' },
-                      ].map(({ modo, label }) => {
-                        const isSelecionado = modoCalculo === modo;
-                        return (
-                          <TouchableOpacity
-                            key={modo}
-                            activeOpacity={0.8}
-                            onPress={() => {
-                              // Sem import('react-native') dinâmico aqui: no iPhone ele falhava no
-                              // toque e o botão não respondia (e copiava o react-native inteiro,
-                              // gerando os avisos de componentes descontinuados no modo dev). A
-                              // animação (LayoutAnimation) já não funciona na nova arquitetura.
-                              setModoCalculo(modo);
-                            }}
-                            style={[globalStyles.seletorModoOpcao, isSelecionado && globalStyles.seletorModoOpcaoSelecionada]}
-                          >
-                            <Text
-                              style={[globalStyles.seletorModoTexto, isSelecionado && globalStyles.seletorModoTextoSelecionado]}
-                            >
-                              {label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
+                  <SeletorModoCalculo modo={modoCalculo} aoMudar={setModoCalculo} />
 
                   {/* CAMPOS DEPENDENTES */}
                   {modoCalculo === null && (
@@ -623,39 +592,7 @@ useEffect(() => {
                 faturasPorCartao={faturasPorCartao}
               />
             </View>
-      {/* BOTÕES DE SELEÇÃO */}
-<View style={{ alignItems: 'center', marginTop: 10}}>
-  <View
-    style={globalStyles.seletorModo}
-  >
-    {[
-      { modo: 'total', label: 'Valor Total' },
-      { modo: 'parcela', label: 'Valor da Parcela' },
-    ].map(({ modo, label }) => {
-      const isSelecionado = modoCalculo === modo;
-      return (
-        <TouchableOpacity
-          key={modo}
-          activeOpacity={0.8}
-          onPress={() => {
-            // Sem import('react-native') dinâmico aqui: no iPhone ele falhava no
-            // toque e o botão não respondia (e copiava o react-native inteiro,
-            // gerando os avisos de componentes descontinuados no modo dev). A
-            // animação (LayoutAnimation) já não funciona na nova arquitetura.
-            setModoCalculo(modo);
-          }}
-          style={[globalStyles.seletorModoOpcao, isSelecionado && globalStyles.seletorModoOpcaoSelecionada]}
-        >
-          <Text
-            style={[globalStyles.seletorModoTexto, isSelecionado && globalStyles.seletorModoTextoSelecionado]}
-          >
-            {label}
-          </Text>
-        </TouchableOpacity>
-      );
-    })}
-  </View>
-</View>
+      <SeletorModoCalculo modo={modoCalculo} aoMudar={setModoCalculo} />
             {/* Renderização condicional dos campos */}
             {modoCalculo === 'total' && (
               <>

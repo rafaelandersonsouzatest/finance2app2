@@ -261,8 +261,9 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   do cartão e os formulários de criação/edição (`ModalCriacao`/`ModalEdicao` saíram da lista de pendências do
   `estilosDiretos.test.js`). Nos formulários, mudanças visíveis só duas: "Pago? Sim" da edição em verde (era
   azul — decisão "tudo que é pago em verde") e o texto apagado do seletor "Valor Total / Valor da Parcela"
-  do empréstimo igual ao da compra no cartão. Em aberto: o formulário de edição tem fundo mais escuro que o de
-  criação (`formularioEdicaoContainer` × `modalContainer`).
+  do empréstimo igual ao da compra no cartão. Depois do teste: a caixa do formulário de edição ficou igual à do de criação (`modalContainer`, antes
+  mais escura) e o seletor "Valor Total / Valor da Parcela", que estava escrito duas vezes, virou o
+  componente `SeletorModoCalculo`.
 - **Próximos lotes (levantamento de 2026-10-23, ~259 estilos em 61 arquivos)**: lote 2 — telas do dia a dia
   (listas, Resumo, detalhes, filtro, alertas, agenda: 25 arquivos/83); lote 3 — menu e configurações (Conta,
   Membros, Categorias, Modelos, Avatar…: 22/93); lote 4 — entrar e cadastro (login, cadastro, onboarding:
