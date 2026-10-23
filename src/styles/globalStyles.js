@@ -359,7 +359,7 @@ export const globalStyles = StyleSheet.create({
   },
   // Cartão da frente na carteira empilhada: borda na cor do app (selecionado)
   cartaoVisualSelecionado: {
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.primary
   },
   // Cartão de trás na carteira empilhada: véu escuro por cima (profundidade)
@@ -388,11 +388,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     marginHorizontal: 10
-  },
-  // Carteira empilhada: cada cartão de trás mostra só a faixa de cima
-  // (altura do cartão 180 − faixa visível 58)
-  carteiraFaixa: {
-    marginBottom: -122
   },
   cartaoVisualDigitos: {
     color: colors.textOnColor,

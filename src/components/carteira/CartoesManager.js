@@ -17,14 +17,25 @@ import { useVisibility } from '../../contexts/VisibilityContext';
 import FormularioCartaoModal from './FormularioCartaoModal';
 import CarteiraEmpilhada from './CarteiraEmpilhada';
 
-function LinhaCartao({ item, onEditar, onArquivar, onExcluir, selecionado = false }) {
+// Na carteira empilhada: `atras` = só a faixa aparece (o toque traz para a
+// frente, aoSelecionar; sem botões); `selecionado` = o da frente.
+function LinhaCartao({ item, onEditar, onArquivar, onExcluir, selecionado = false, atras = false, aoSelecionar }) {
   const arquivado = item.ativo === false;
   const { formatValue } = useVisibility();
   // Limite do cartão em destaque no desenho, quando cadastrado (2026-10-21).
   const destaque = item.limite ? { rotulo: 'Limite', valor: formatValue(item.limite) } : undefined;
   return (
     <View style={{ marginBottom: 20 }}>
-      <CartaoVisual cartao={item} arquivado={arquivado} onPress={onEditar} destaque={destaque} selecionado={selecionado} />
+      <CartaoVisual
+        cartao={item}
+        arquivado={arquivado}
+        onPress={atras ? aoSelecionar : onEditar}
+        destaque={destaque}
+        selecionado={selecionado}
+        atras={atras}
+        nomeNoTopo={atras}
+      />
+      {!atras && (
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 10, gap: 20 }}>
         <TouchableOpacity onPress={onArquivar} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MaterialCommunityIcons
@@ -41,6 +52,7 @@ function LinhaCartao({ item, onEditar, onArquivar, onExcluir, selecionado = fals
           <Text style={{ color: colors.error, marginLeft: 4, fontSize: 13 }}>Excluir</Text>
         </TouchableOpacity>
       </View>
+      )}
     </View>
   );
 }
@@ -132,8 +144,11 @@ export default function CartoesManager() {
           <CarteiraEmpilhada
             itens={cartoesOrdenados.map((c) => ({ chave: c.id, cartao: c, arquivado: c.ativo === false }))}
             chaveInicial={cartoesOrdenados[0].id}
-            renderFrente={({ cartao }, { selecionado }) => (
+            alturaExtra={50}
+            renderCartao={({ cartao }, { atras, selecionado, trazerParaFrente }) => (
               <LinhaCartao
+                atras={atras}
+                aoSelecionar={trazerParaFrente}
                 selecionado={selecionado}
                 item={cartao}
                 onEditar={() => abrirEdicao(cartao)}

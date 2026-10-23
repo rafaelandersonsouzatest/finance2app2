@@ -96,8 +96,11 @@ export default function CartaoCard({
   onAdiantarParcelas,
   buscarParcelasDoCartao,
   vincularParcelasAoCartao,
-  // Cartão da frente da carteira empilhada (borda de destaque no desenho).
+  // Carteira empilhada: `selecionado` = cartão da frente (borda de destaque);
+  // `atras` = só a faixa aparece — o toque traz para a frente (aoSelecionar).
   selecionado = false,
+  atras = false,
+  aoSelecionar,
 }) {
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
   // a borda de baixo da tela (mesma regra do AreaFormulario/UserMenu).
@@ -220,7 +223,9 @@ export default function CartaoCard({
       <View style={{ marginBottom: 16 }}>
         <CartaoVisual
           cartao={cartao}
-          onPress={handlePress}
+          onPress={atras ? aoSelecionar : handlePress}
+          atras={atras}
+          nomeNoTopo={atras}
           destaque={destaqueFatura}
           resumoMes={resumoMesTexto}
           etiqueta={cadastrado ? undefined : 'Não cadastrado'}

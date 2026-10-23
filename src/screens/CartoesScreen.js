@@ -149,8 +149,10 @@ export default function CartoesScreen({
             <CarteiraEmpilhada
               itens={itensCarteira}
               chaveInicial={chaveMaisUsado}
-              renderFrente={({ grupo }, { selecionado }) => (
+              renderCartao={({ grupo }, { atras, selecionado, trazerParaFrente }) => (
                 <CartaoCard
+                  atras={atras}
+                  aoSelecionar={trazerParaFrente}
                   selecionado={selecionado}
                   cartao={grupo.cartao}
                   gastos={grupo.gastos}
