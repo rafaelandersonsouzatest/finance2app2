@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.1',
+    data: '2026-10-22',
+    texto: 'Na tela inicial, conheça os próximos módulos: Mercado, Saúde e Hábitos. Toque em cada um para ver o que vem por aí.',
+  },
+  {
     versao: '1.11.0',
     data: '2026-10-22',
     texto: 'Nova tela inicial com os módulos (Finanças e os que vêm por aí), atalhos rápidos e o resumo do mês. Cartões com novo visual: bandeira, fatura do mês e limite; cartões antigos podem ser cadastrados tocando neles. Detalhes do cartão mostram só o mês escolhido. Agenda em português e o voltar do Android funcionando em todas as janelas. No iPhone, telas que travavam depois de tocar numa compra dentro do cartão foram corrigidas.',
