@@ -12,9 +12,15 @@ import CartaoVisual from '../CartaoVisual';
 //   - itens: [{ chave, cartao, arquivado? }]
 //   - chaveInicial: cartão que começa na frente (quem chama decide: em Por
 //     cartão, o mais usado no mês)
-//   - renderFrente(item): o cartão da frente completo (com o que mais a tela
-//     precisar: detalhes ao tocar, botões de arquivar/excluir…)
+//   - renderFrente(item, { selecionado }): o cartão da frente completo (com o
+//     que mais a tela precisar: detalhes ao tocar, botões de arquivar/excluir…);
+//     `selecionado` (há cartões atrás) pede a borda de destaque no desenho.
 const TRANSICAO = LinearTransition.duration(250);
+
+// Cada cartão de trás fica um pouco mais estreito que o da frente dele (em
+// degraus, até um limite) — profundidade de pilha de verdade (2026-10-23).
+const ESTREITAR_POR_NIVEL = 6;
+const ESTREITAR_MAXIMO = 18;
 
 export default function CarteiraEmpilhada({ itens, chaveInicial, renderFrente }) {
   const [escolhida, setEscolhida] = useState(null);
@@ -29,8 +35,15 @@ export default function CarteiraEmpilhada({ itens, chaveInicial, renderFrente })
 
   return (
     <View>
-      {tras.map((item) => (
-        <Animated.View key={item.chave} layout={TRANSICAO} style={globalStyles.carteiraFaixa}>
+      {tras.map((item, i) => (
+        <Animated.View
+          key={item.chave}
+          layout={TRANSICAO}
+          style={[
+            globalStyles.carteiraFaixa,
+            { marginHorizontal: Math.min((tras.length - i) * ESTREITAR_POR_NIVEL, ESTREITAR_MAXIMO) },
+          ]}
+        >
           <CartaoVisual
             cartao={item.cartao}
             arquivado={item.arquivado}
@@ -41,7 +54,7 @@ export default function CarteiraEmpilhada({ itens, chaveInicial, renderFrente })
         </Animated.View>
       ))}
       <Animated.View key={frente.chave} layout={TRANSICAO}>
-        {renderFrente(frente)}
+        {renderFrente(frente, { selecionado: tras.length > 0 })}
       </Animated.View>
     </View>
   );

@@ -96,6 +96,8 @@ export default function CartaoCard({
   onAdiantarParcelas,
   buscarParcelasDoCartao,
   vincularParcelasAoCartao,
+  // Cartão da frente da carteira empilhada (borda de destaque no desenho).
+  selecionado = false,
 }) {
   // Recuo da barra de navegação do sistema: o modal é translúcido e vai até
   // a borda de baixo da tela (mesma regra do AreaFormulario/UserMenu).
@@ -222,6 +224,7 @@ export default function CartaoCard({
           destaque={destaqueFatura}
           resumoMes={resumoMesTexto}
           etiqueta={cadastrado ? undefined : 'Não cadastrado'}
+          selecionado={selecionado}
         />
       </View>
 

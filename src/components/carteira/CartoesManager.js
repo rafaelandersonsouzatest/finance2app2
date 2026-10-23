@@ -17,14 +17,14 @@ import { useVisibility } from '../../contexts/VisibilityContext';
 import FormularioCartaoModal from './FormularioCartaoModal';
 import CarteiraEmpilhada from './CarteiraEmpilhada';
 
-function LinhaCartao({ item, onEditar, onArquivar, onExcluir }) {
+function LinhaCartao({ item, onEditar, onArquivar, onExcluir, selecionado = false }) {
   const arquivado = item.ativo === false;
   const { formatValue } = useVisibility();
   // Limite do cartão em destaque no desenho, quando cadastrado (2026-10-21).
   const destaque = item.limite ? { rotulo: 'Limite', valor: formatValue(item.limite) } : undefined;
   return (
     <View style={{ marginBottom: 20 }}>
-      <CartaoVisual cartao={item} arquivado={arquivado} onPress={onEditar} destaque={destaque} />
+      <CartaoVisual cartao={item} arquivado={arquivado} onPress={onEditar} destaque={destaque} selecionado={selecionado} />
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 10, gap: 20 }}>
         <TouchableOpacity onPress={onArquivar} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MaterialCommunityIcons
@@ -132,8 +132,9 @@ export default function CartoesManager() {
           <CarteiraEmpilhada
             itens={cartoesOrdenados.map((c) => ({ chave: c.id, cartao: c, arquivado: c.ativo === false }))}
             chaveInicial={cartoesOrdenados[0].id}
-            renderFrente={({ cartao }) => (
+            renderFrente={({ cartao }, { selecionado }) => (
               <LinhaCartao
+                selecionado={selecionado}
                 item={cartao}
                 onEditar={() => abrirEdicao(cartao)}
                 onArquivar={() => confirmarArquivar(cartao)}

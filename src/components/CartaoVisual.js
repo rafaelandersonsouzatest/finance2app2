@@ -52,8 +52,9 @@ function Bandeira({ bandeira }) {
 //   - nomeNoTopo: nome também na faixa de cima — na carteira empilhada só essa
 //     faixa aparece dos cartões de trás (cartão antigo pode não ter bandeira
 //     nem dígitos para identificar);
-//   - atras: cartão de trás na carteira empilhada — fica um pouco mais escuro.
-export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes, etiqueta, nomeNoTopo = false, atras = false }) {
+//   - atras: cartão de trás na carteira empilhada — fica um pouco mais escuro;
+//   - selecionado: cartão da frente na carteira — borda na cor do app.
+export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arquivado = false, destaque, resumoMes, etiqueta, nomeNoTopo = false, atras = false, selecionado = false }) {
   const compacto = tamanho === 'compacto';
   const cor = cartao?.cor || colors.primary;
   const digitos = `•••• ${cartao?.ultimos4Digitos || '••••'}`;
@@ -67,6 +68,7 @@ export default function CartaoVisual({ cartao, tamanho = 'normal', onPress, arqu
         globalStyles.cartaoVisual,
         compacto ? globalStyles.cartaoVisualCompacto : globalStyles.cartaoVisualNormal,
         arquivado && globalStyles.cartaoVisualArquivado,
+        selecionado && globalStyles.cartaoVisualSelecionado,
       ]}
     >
       {atras && <View style={globalStyles.cartaoVisualVeuAtras} pointerEvents="none" />}
