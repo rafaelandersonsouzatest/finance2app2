@@ -238,6 +238,10 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
     vacinas e remédios da família num só lugar, com lembretes."
   - **Hábitos**: "Acompanhe hábitos do dia a dia, como beber água, ler e se exercitar, com metas e a
     sequência de dias seguidos."
+  - **Limpeza** (pedido do usuário, 2026-10-23): organizar a limpeza da casa — o que limpar e quando
+    (tarefas que se repetem: semanal, quinzenal, mensal), quem fica com cada uma. Detalhes a definir
+    na proposta; conversa com Mercado (produtos de limpeza na lista) e com o Modo Família (dividir
+    tarefas entre os membros). Ainda não aparece na tela inicial.
   - Também anotados antes: **lista de tarefas** (to-do); outras coisas das **crianças** (escola,
     atividades). Um card "Em breve" sem nome continua na tela inicial (sugere que vem mais).
   - Ideia do produto (usuário): o app ser **completo** — a pessoa não precisar anotar as coisas em mil
