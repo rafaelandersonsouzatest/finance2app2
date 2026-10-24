@@ -70,7 +70,7 @@ export default function ItemEventoFinanceiro({
   const hojeISO = normalizarParaISO(new Date());
   const vencido = !evento.pago && evento.data < hojeISO;
   const statusLabel = evento.pago ? 'Pago' : vencido ? 'Vencido' : 'Pendente';
-  const statusColor = evento.pago ? colors.primary : vencido ? colors.error : colors.pending;
+  const statusEstilo = evento.pago ? globalStyles.textPositive : vencido ? globalStyles.textError : globalStyles.textPending;
 
   const card = (
     <View style={globalStyles.listItem}>
@@ -91,7 +91,7 @@ export default function ItemEventoFinanceiro({
       </View>
 
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={[globalStyles.listItemTitle, { color: statusColor }]}>
+        <Text style={[globalStyles.listItemTitle, statusEstilo]}>
           {formatValue(evento.valor)}
         </Text>
         {interativo && (

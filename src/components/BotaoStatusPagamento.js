@@ -16,7 +16,7 @@ export default function BotaoStatusPagamento({ pago, onPress, style }) {
     <TouchableOpacity
       style={[
         globalStyles.statusButton,
-        { backgroundColor: pago ? colors.balance + '20' : colors.pending + '20' },
+        pago ? globalStyles.fundoSuavePositive : globalStyles.fundoSuavePending,
         style,
       ]}
       onPress={(e) => {

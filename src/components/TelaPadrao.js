@@ -27,7 +27,8 @@ import CabecalhoUsuario from './CabecalhoUsuario';
 
 
 
-const InfoRow = ({ icon, label, value, color = colors.textPrimary, isMonetary = false }) => {
+// `estiloValor`: cor do valor, um estilo do globalStyles (textIncome, textPositive…)
+const InfoRow = ({ icon, label, value, estiloValor, isMonetary = false }) => {
   const { formatValue } = useVisibility();
 
 
@@ -43,7 +44,7 @@ const InfoRow = ({ icon, label, value, color = colors.textPrimary, isMonetary = 
       />
       <View>
         <Text style={globalStyles.infoRowLabel}>{label}</Text>
-        <Text style={[globalStyles.infoRowValue, { color: color }]}>{displayValue}</Text>
+        <Text style={[globalStyles.infoRowValue, estiloValor]}>{displayValue}</Text>
       </View>
     </View>
   );
@@ -212,7 +213,7 @@ export default function TelaPadrao({
     if (!itemSelecionado) return null;
 
     const item = itemSelecionado;
-    const statusCor = item.pago ? colors.balance : colors.pending;
+    const statusEstilo = item.pago ? globalStyles.textPositive : globalStyles.textPending;
 
     if (tipo === 'entrada') {
       const dataExibicao = item.data
@@ -221,10 +222,10 @@ export default function TelaPadrao({
 
       return (
         <>
-          <InfoRow icon="cash" label="Valor" value={item.valor} color={colors.income} isMonetary={true} />
+          <InfoRow icon="cash" label="Valor" value={item.valor} estiloValor={globalStyles.textIncome} isMonetary={true} />
           <InfoRow icon="shape-outline" label="Categoria" value={item.categoria || 'Não informada'} />
           <InfoRow icon="calendar-arrow-left" label="Data do Recebimento" value={dataExibicao} />
-          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Recebido" : "Pendente"} color={statusCor} />
+          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Recebido" : "Pendente"} estiloValor={statusEstilo} />
         </>
       );
     }
@@ -236,10 +237,10 @@ export default function TelaPadrao({
 
       return (
         <>
-          <InfoRow icon="cash" label="Valor" value={item.valor} color={colors.expense} isMonetary={true} />
+          <InfoRow icon="cash" label="Valor" value={item.valor} estiloValor={globalStyles.textExpense} isMonetary={true} />
           <InfoRow icon="shape-outline" label="Categoria" value={item.categoria || 'Não informada'} />
           <InfoRow icon="calendar-arrow-right" label="Data de Vencimento" value={dataExibicao} />
-          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Pago" : "Pendente"} color={statusCor} />
+          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Pago" : "Pendente"} estiloValor={statusEstilo} />
         </>
       );
     }
@@ -251,7 +252,7 @@ export default function TelaPadrao({
 
       return (
         <>
-          <InfoRow icon="cash" label="Valor da Parcela" value={item.valor} color={colors.expense} isMonetary={true} />
+          <InfoRow icon="cash" label="Valor da Parcela" value={item.valor} estiloValor={globalStyles.textExpense} isMonetary={true} />
           <InfoRow icon="account-group-outline" label="Pessoa/Instituição" value={item.credor || 'Não informada'} />
           <InfoRow icon="calendar-arrow-right" label="Vencimento da Parcela" value={dataExibicao} />
           <InfoRow
@@ -259,7 +260,7 @@ export default function TelaPadrao({
             label="Progresso"
             value={`${item.parcelaAtual} de ${item.totalParcelas}`}
           />
-          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Paga" : "Pendente"} color={statusCor} />
+          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status" value={item.pago ? "Paga" : "Pendente"} estiloValor={statusEstilo} />
         </>
       );
     }
@@ -272,7 +273,7 @@ export default function TelaPadrao({
 
       return (
         <>
-          <InfoRow icon="cash" label="Valor da Parcela" value={item.valor} color={colors.expense} isMonetary={true} />
+          <InfoRow icon="cash" label="Valor da Parcela" value={item.valor} estiloValor={globalStyles.textExpense} isMonetary={true} />
           <InfoRow icon="credit-card-outline" label="Cartão" value={item.cartao || 'Não informado'} />
           <InfoRow icon="account-group-outline" label="Pessoa" value={item.pessoa || 'Não informada'} />
           <InfoRow
@@ -282,7 +283,7 @@ export default function TelaPadrao({
           />
           <InfoRow icon="calendar-star" label="Data da Compra" value={dataCompraFormatada} />
           <InfoRow icon="cash-multiple" label="Valor Total da Compra" value={valorTotalCompra} isMonetary={true} />
-          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status da Parcela" value={item.pago ? "Paga" : "Pendente"} color={statusCor} />
+          <InfoRow icon={item.pago ? "check-circle-outline" : "alert-circle-outline"} label="Status da Parcela" value={item.pago ? "Paga" : "Pendente"} estiloValor={statusEstilo} />
         </>
       );
     }
@@ -393,11 +394,7 @@ const renderHeader = () => (
         {/* 👇 ADIÇÃO: agora os children aparecem antes da lista */}
       {children && (
         <View
-          style={{
-            marginTop: -4, // 🔹 aproxima as abas do header
-            backgroundColor: colors.background, // 🔹 garante que o fundo “tampe” o corte
-            zIndex: 2,
-          }}
+          style={globalStyles.telaPadraoAbas}
         >
           {children}
         </View>
@@ -435,7 +432,7 @@ const renderHeader = () => (
                       <Text
                         style={[
                           globalStyles.listItemAmount,
-                          { marginBottom: 0, color: colors.textPrimary },
+                          { marginBottom: 0 },
                         ]}
                       >
                         {formatValue(item.valorAtual)}
@@ -447,13 +444,7 @@ const renderHeader = () => (
                     <Text
                       style={[
                         globalStyles.listItemStatus,
-                        {
-                          color: item.adiantada
-                            ? colors.earlyPayment
-                            : item.pago
-                            ? colors.balance
-                            : colors.pending,
-                        },
+                        item.adiantada ? globalStyles.textEarlyPayment : item.pago ? globalStyles.textPositive : globalStyles.textPending,
                       ]}
                     >
                       {tipo === 'entrada'

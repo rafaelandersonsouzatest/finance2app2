@@ -114,7 +114,7 @@ export default function FormularioCategoriaModal({
             ]}
             activeTab={tipoTransacao}
             setActiveTab={setTipoTransacao}
-            backgroundColor="transparent"
+            transparente
           />
 
           <Text style={[globalStyles.label, { marginTop: 16 }]}>Ícone</Text>

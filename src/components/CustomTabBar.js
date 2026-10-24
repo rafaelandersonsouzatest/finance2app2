@@ -59,10 +59,8 @@ const CustomTabBar = ({ state, descriptors, navigation }) => {
               <Animated.View
                 style={[
                   styles.iconContainer,
-                  {
-                    transform: [{ scale: animations[index] }],
-                    backgroundColor: isFocused ? colors.tabActiveBubble : 'transparent',
-                  },
+                  isFocused && globalStyles.tabBolhaAtiva,
+                  { transform: [{ scale: animations[index] }] },
                 ]}
               >
                 <Ionicons
@@ -72,10 +70,7 @@ const CustomTabBar = ({ state, descriptors, navigation }) => {
                 />
               </Animated.View>
               <Text
-                style={{
-                  fontSize: 11,
-                  color: isFocused ? colors.primary : colors.inactiveIcon,
-                }}
+                style={[globalStyles.tabRotulo, isFocused && globalStyles.tabRotuloAtivo]}
               >
                 {label}
               </Text>

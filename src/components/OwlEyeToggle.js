@@ -52,49 +52,19 @@ export default function OwlEyeToggle({ onModeChange }) {
     <TouchableOpacity onPress={nextMode} style={{ flexDirection: "row", gap: 12 }}>
       {/* Olho Esquerdo */}
       <View
-        style={{
-          width: 28,
-          height: 28,
-          backgroundColor: colors.owlEye,
-          borderRadius: 14,
-          borderWidth: 2,
-          borderColor: colors.owlEyeBorder,
-          justifyContent: "center",
-          alignItems: "center",
-          overflow: "hidden",
-        }}
+        style={globalStyles.olhoCoruja}
       >
         <Animated.View
-          style={{
-            width: 10,
-            height: interpolateEye(leftEye),
-            backgroundColor: colors.owlEyeShine,
-            borderRadius: 5,
-          }}
+          style={[globalStyles.olhoCorujaBrilho, { height: interpolateEye(leftEye) }]}
         />
       </View>
 
       {/* Olho Direito */}
       <View
-        style={{
-          width: 28,
-          height: 28,
-          backgroundColor: colors.owlEye,
-          borderRadius: 14,
-          borderWidth: 2,
-          borderColor: colors.owlEyeBorder,
-          justifyContent: "center",
-          alignItems: "center",
-          overflow: "hidden",
-        }}
+        style={globalStyles.olhoCoruja}
       >
         <Animated.View
-          style={{
-            width: 10,
-            height: interpolateEye(rightEye),
-            backgroundColor: colors.owlEyeShine,
-            borderRadius: 5,
-          }}
+          style={[globalStyles.olhoCorujaBrilho, { height: interpolateEye(rightEye) }]}
         />
       </View>
     </TouchableOpacity>

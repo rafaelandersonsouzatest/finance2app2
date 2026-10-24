@@ -30,13 +30,8 @@ const ToggleVisibilidade = ({ size = 24, style = {} }) => {
     <TouchableOpacity
       onPress={handlePress}
       style={[
-        {
-          padding: 8,
-          borderRadius: 20,
-          backgroundColor: isVisible ? 'transparent' : colors.primary + '20',
-          borderWidth: 1,
-          borderColor: isVisible ? 'transparent' : colors.primary + '40',
-        },
+        globalStyles.botaoVisibilidade,
+        !isVisible && globalStyles.botaoVisibilidadeOculto,
         style,
       ]}
       activeOpacity={0.7}

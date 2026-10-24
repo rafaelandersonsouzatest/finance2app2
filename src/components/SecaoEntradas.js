@@ -247,7 +247,7 @@ export default function SecaoEntradas({ entradas = [] }) {
 
         <View style={[globalStyles.centerContent, { position: 'absolute' }]}>
           <Text style={globalStyles.textSecondary}>Recebido</Text>
-          <Text style={[globalStyles.value, globalStyles.textPositive, { fontSize: 22 }]}>
+          <Text style={[globalStyles.value, globalStyles.textPositive, globalStyles.valorDestaque]}>
             {formatValue(totalRealizado)}
           </Text>
           <Text style={globalStyles.miniCardNote}>
@@ -289,7 +289,7 @@ export default function SecaoEntradas({ entradas = [] }) {
                 <Text
                   style={[
                     globalStyles.value,
-                    { color: isFullyPaid ? colors.balance : colors.textPrimary },
+                    isFullyPaid ? globalStyles.textPositive : globalStyles.textDefault,
                   ]}
                 >
                   {formatValue(vals.total)}

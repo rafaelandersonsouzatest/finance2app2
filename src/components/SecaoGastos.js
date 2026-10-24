@@ -7,16 +7,13 @@ import { useVisibility } from '../contexts/VisibilityContext'; // 👈 novo
 const SecaoGastos = ({ gastos = [] }) => {
   const { formatValue } = useVisibility(); // 👈 usar o contexto
 
-  const getIconColor = (iconType) => {
+  // Fundo suave do ícone, no tom de cada tipo de gasto
+  const getIconFundo = (iconType) => {
     switch (iconType) {
-      case 'heart': return colors.decorativeRed;
-      case 'droplet': return colors.decorativeBlue;
-      case 'home': return colors.decorativeBlue;
-      case 'wifi': return colors.decorativeBlue;
-      case 'zap': return colors.decorativeBlue;
-      case 'shield': return colors.balance;
-      case 'credit-card': return colors.decorativePurple;
-      default: return colors.decorativeBlue;
+      case 'heart': return globalStyles.fundoSuaveDecorativoVermelho;
+      case 'shield': return globalStyles.fundoSuavePositive;
+      case 'credit-card': return globalStyles.fundoSuaveDecorativo;
+      default: return globalStyles.fundoSuaveDecorativoAzul; // droplet, home, wifi, zap
     }
   };
 
@@ -54,7 +51,7 @@ const SecaoGastos = ({ gastos = [] }) => {
                 <View 
                   style={[
                     globalStyles.iconContainer,
-                    { backgroundColor: getIconColor(gasto.icon) + '20' }
+                    getIconFundo(gasto.icon)
                   ]}
                 >
                   <Text style={globalStyles.iconText}>{getIconSymbol(gasto.icon)}</Text>

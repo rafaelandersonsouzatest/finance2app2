@@ -111,7 +111,7 @@ const formatarDataSegura = (dataString) => {
           <Text
             style={[
               globalStyles.listItemStatus,
-              { color: item.pago ? colors.balance : colors.pending },
+              item.pago ? globalStyles.textPositive : globalStyles.textPending,
             ]}
           >
             {item.pago ? '✓ Pago' : '⏳ Aguardando'}
@@ -125,7 +125,7 @@ const formatarDataSegura = (dataString) => {
         <TouchableOpacity
           style={[
             globalStyles.statusButton,
-            { backgroundColor: item.pago ? colors.balance + '20' : colors.pending + '20' },
+            item.pago ? globalStyles.fundoSuavePositive : globalStyles.fundoSuavePending,
           ]}
           onPress={(e) => {
             e.stopPropagation();

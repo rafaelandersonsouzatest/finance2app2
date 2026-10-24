@@ -10,7 +10,8 @@ export default function ModernTabs({
   setActiveTab,
   activeColor = colors.primary,
   inactiveColor = colors.textSecondary,
-  backgroundColor = colors.background,
+  // true: barra sem fundo próprio (abas dentro de uma janela de cor diferente)
+  transparente = false,
   children,
   compact = false,
 }) {
@@ -28,10 +29,7 @@ export default function ModernTabs({
     <View style={compact ? {} : { flex: 1 }}>
       {/* 🔹 BARRA DE ABAS */}
       <View
-        style={[
-          globalStyles.modernTabBarContainer,
-          { backgroundColor: backgroundColor },
-        ]}
+        style={[globalStyles.modernTabBarContainer, transparente && globalStyles.modernTabBarTransparente]}
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;

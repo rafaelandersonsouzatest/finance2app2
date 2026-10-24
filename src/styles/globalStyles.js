@@ -168,6 +168,10 @@ export const globalStyles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold'
   },
+  // Valor grande no centro de um gráfico (ex.: "Recebido" das Entradas)
+  valorDestaque: {
+    fontSize: 22
+  },
   // Cores de texto por significado (usar junto com o estilo do texto)
   textPositive: {
     color: colors.balance // pago, quitado, desconto, conectado
@@ -177,6 +181,18 @@ export const globalStyles = StyleSheet.create({
   },
   textEarlyPayment: {
     color: colors.earlyPayment // antecipado
+  },
+  textDefault: {
+    color: colors.textPrimary // texto comum (quando a cor alterna com uma de significado)
+  },
+  textIncome: {
+    color: colors.income // valor de entrada
+  },
+  textExpense: {
+    color: colors.expense // valor de saída, saldo negativo
+  },
+  textError: {
+    color: colors.error // vencido
   },
   textSemibold: {
     fontWeight: '600'
@@ -331,6 +347,12 @@ export const globalStyles = StyleSheet.create({
   },
   fundoSuaveEarlyPayment: {
     backgroundColor: colors.earlyPayment + '25'
+  },
+  fundoSuaveDecorativoVermelho: {
+    backgroundColor: colors.decorativeRed + '25'
+  },
+  fundoSuaveDecorativoAzul: {
+    backgroundColor: colors.decorativeBlue + '25'
   },
   textAccent: {
     color: colors.primary
@@ -680,6 +702,10 @@ export const globalStyles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4
   },
+  // Nota menor ainda, embaixo da nota ("(Gastos + Empréstimos)")
+  miniCardNotePequena: {
+    fontSize: 9
+  },
   miniCardNote: {
     fontSize: 10,
     color: colors.textSecondary,
@@ -853,6 +879,12 @@ export const globalStyles = StyleSheet.create({
   },
   borderLeftEarlyPayment: {
     borderLeftColor: colors.earlyPayment
+  },
+  borderLeftIncome: {
+    borderLeftColor: colors.income
+  },
+  borderLeftExpense: {
+    borderLeftColor: colors.expense
   },
   listItemStatus: {
     fontSize: 11,
@@ -1483,10 +1515,60 @@ export const globalStyles = StyleSheet.create({
     // Novo estilo para o texto ativo
     color: colors.textPrimary
   },
+  // Barra de abas de baixo (CustomTabBar): bolha do ícone e nome da aba
+  tabBolhaAtiva: {
+    backgroundColor: colors.tabActiveBubble
+  },
+  tabRotulo: {
+    fontSize: 11,
+    color: colors.inactiveIcon
+  },
+  tabRotuloAtivo: {
+    color: colors.primary
+  },
+  // Abas logo abaixo do cabeçalho do TelaPadrao: sobem um pouco e o fundo
+  // tampa o corte
+  telaPadraoAbas: {
+    marginTop: -4,
+    backgroundColor: colors.background,
+    zIndex: 2
+  },
+  // Botão do olho (mostrar/esconder valores, ToggleVisibilidade): com os
+  // valores escondidos, fica com fundo e borda na cor do app
+  botaoVisibilidade: {
+    padding: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'transparent'
+  },
+  botaoVisibilidadeOculto: {
+    backgroundColor: colors.primary + '20',
+    borderColor: colors.primary + '40'
+  },
+  // Olhos da coruja (OwlEyeToggle, modo privacidade)
+  olhoCoruja: {
+    width: 28,
+    height: 28,
+    backgroundColor: colors.owlEye,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.owlEyeBorder,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden'
+  },
+  olhoCorujaBrilho: {
+    width: 10,
+    backgroundColor: colors.owlEyeShine,
+    borderRadius: 5
+  },
   modernTabBarContainer: {
     flexDirection: 'row',
     marginBottom: 8,
     backgroundColor: colors.background
+  },
+  modernTabBarTransparente: {
+    backgroundColor: 'transparent'
   },
   modernTabButton: {
     flex: 1,

@@ -271,7 +271,7 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
             ]}
             activeTab={modoCalculo}
             setActiveTab={setModoCalculo}
-            backgroundColor="transparent"
+            transparente
           />
         </View>
       )}
@@ -819,7 +819,7 @@ export default function GerenciarModelosModal({
                 setEditingItem(null);
                 setAbaAtiva(key);
               }}
-              backgroundColor="transparent"
+              transparente
             />
           </View>
 

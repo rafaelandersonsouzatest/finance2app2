@@ -14,15 +14,15 @@ const MiniResumo = ({
   const { formatValue } = useVisibility(); // <-- Usar função do contexto
 
   // A cor do balanço é baseada no valor REALIZADO
-  const balanceColor = finalBalanceRealizado >= 0 ? colors.balance : colors.expense;
+  const saldoPositivo = finalBalanceRealizado >= 0;
 
   return (
     <View style={globalStyles.miniResumoContainer}>
       {/* Card de Entradas */}
-      <View style={[globalStyles.miniCard, { borderLeftColor: colors.income }]}>
+      <View style={[globalStyles.miniCard, globalStyles.borderLeftIncome]}>
         <Text style={globalStyles.miniCardTitle}>Entradas</Text>
         {/* Valor Realizado */}
-        <Text style={[globalStyles.miniCardValue, { color: colors.income }]}>
+        <Text style={[globalStyles.miniCardValue, globalStyles.textIncome]}>
           {formatValue(totalEntradaRealizado)}
         </Text>
         {/* Valor Previsto */}
@@ -32,25 +32,25 @@ const MiniResumo = ({
       </View>
 
       {/* Card de Saídas */}
-      <View style={[globalStyles.miniCard, { borderLeftColor: colors.expense }]}>
+      <View style={[globalStyles.miniCard, globalStyles.borderLeftExpense]}>
         <Text style={globalStyles.miniCardTitle}>Saídas</Text>
-        <Text style={[globalStyles.miniCardValue, { color: colors.expense }]}>
+        <Text style={[globalStyles.miniCardValue, globalStyles.textExpense]}>
           {formatValue(totalGastosRealizado)}
         </Text>
         <Text style={globalStyles.miniCardNote}>
           Previsto: {formatValue(totalGastosPrevisto)}
         </Text>
         {/* Nota extra */}
-        <Text style={[globalStyles.miniCardNote, { fontSize: 9, marginTop: 2 }]}>
+        <Text style={[globalStyles.miniCardNote, globalStyles.miniCardNotePequena]}>
           (Gastos + Empréstimos)
         </Text>
       </View>
 
       {/* Card de Balanço */}
-      <View style={[globalStyles.miniCard, { borderLeftColor: balanceColor }]}>
+      <View style={[globalStyles.miniCard, saldoPositivo ? globalStyles.borderLeftPositive : globalStyles.borderLeftExpense]}>
         <Text style={globalStyles.miniCardTitle}>Balanço Atual</Text>
         {/* Valor Realizado */}
-        <Text style={[globalStyles.miniCardValue, { color: balanceColor }]}>
+        <Text style={[globalStyles.miniCardValue, saldoPositivo ? globalStyles.textPositive : globalStyles.textExpense]}>
           {formatValue(finalBalanceRealizado)}
         </Text>
         {/* Valor Previsto */}

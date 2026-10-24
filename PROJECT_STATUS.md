@@ -266,6 +266,12 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   componente `SeletorModoCalculo`. Cancelar/Salvar sempre à direita (`rightButtons` com `marginLeft: auto`; antes, sem o
   Excluir, iam para a esquerda — criação, editor de parcelas e excluir conta). **Juntar criação e edição (os 5
   tipos repetidos): antes da publicação na loja** (decisão do usuário, ver `ROADMAP.md`).
+- **Lote 2a ✅ (2026-10-23, listas e status)**: 12 arquivos fora da lista de pendências (listas de gastos/empréstimos,
+  botão de pago, TelaPadrao, Agenda, seções do Resumo, mini resumo, abas, coruja, olho). Nomes novos de cor por
+  significado (`textIncome`/`textExpense`/`textError`/`textDefault`, `borderLeftIncome`/`Expense`). Mudanças visíveis:
+  valor pago na Agenda em verde (era azul — faltou na troca "pago em verde"); fundo suave do botão de pago e dos
+  ícones de gasto do Resumo um tom igual ao dos outros fundos suaves (20→25). `ModernTabs`: `backgroundColor` virou
+  `transparente` (só era usado assim).
 - **Próximos lotes (levantamento de 2026-10-23, ~259 estilos em 61 arquivos)**: lote 2 — telas do dia a dia
   (listas, Resumo, detalhes, filtro, alertas, agenda: 25 arquivos/83); lote 3 — menu e configurações (Conta,
   Membros, Categorias, Modelos, Avatar…: 22/93); lote 4 — entrar e cadastro (login, cadastro, onboarding:
