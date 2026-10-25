@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Modal from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import AreaFormulario from './AreaFormulario';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
@@ -130,13 +130,7 @@ export const CartaoSelect = ({
       </TouchableOpacity>
 
       {/* Modal principal — lista de cartões cadastrados + "Outro cartão..." */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalVisivel}
-        onBackdropPress={fecharModal}
-        onBackButtonPress={fecharModal}
-        onDismiss={aoTerminarDeFechar}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalVisivel} aoFechar={fecharModal} onDismiss={aoTerminarDeFechar}>
         <View style={[globalStyles.modalContainer, { maxHeight: '80%' }, { paddingBottom: 20 + insets.bottom }]}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>
@@ -197,17 +191,12 @@ export const CartaoSelect = ({
             }
           />
         </View>
-      </Modal>
+      </JanelaModal>
 
       {/* Modal pequeno — só pede o nome, para o caso pontual de um cartão
           não cadastrado (mesmo tratamento de "Outra pessoa..." em
           MembroSelect.js). */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalOutroVisivel}
-        onBackdropPress={fecharOutro}
-        onBackButtonPress={fecharOutro}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalOutroVisivel} aoFechar={fecharOutro}>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Outro cartão</Text>
@@ -232,7 +221,7 @@ export const CartaoSelect = ({
             </TouchableOpacity>
           </AreaFormulario>
         </View>
-      </Modal>
+      </JanelaModal>
 
       {modalGerenciarVisivel && (
         <GerenciarCarteiraModal visivel={modalGerenciarVisivel} onFechar={fecharGerenciar} />

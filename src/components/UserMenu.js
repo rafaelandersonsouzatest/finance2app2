@@ -1,11 +1,9 @@
 // src/components/UserMenu.js
 // Hub central de conta/configurações — bottom sheet aberto a partir do
-// cabeçalho (ver TelaPadrao.js). Reaproveita react-native-modal, já usado
-// em vários outros modais do app (ContaCriadaModal, GerenciarMembrosModal,
-// MembroSelect, ModalCriacao, ModalEdicao) — nenhuma dependência nova.
+// cabeçalho (ver TelaPadrao.js). Usa a JanelaModal, como as demais janelas.
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigate } from '../navigation/navigationRef';
@@ -66,13 +64,7 @@ export default function UserMenu() {
 
   return (
     <>
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={isOpen}
-        onBackdropPress={close}
-        onBackButtonPress={close}
-        style={globalStyles.bottomSheetModal}
-        useNativeDriver
-      >
+      <JanelaModal visivel={isOpen} aoFechar={close}>
         {/* paddingBottom soma a barra de navegação do sistema (botões ou
             gestos) — mesma regra do AreaFormulario. */}
         <View style={[globalStyles.modalContainer, { paddingBottom: 24 + insets.bottom }]}>
@@ -173,7 +165,7 @@ export default function UserMenu() {
             </View>
           </TouchableOpacity>
         </View>
-      </Modal>
+      </JanelaModal>
 
       <AlertaModal
         visible={confirmarSaida}

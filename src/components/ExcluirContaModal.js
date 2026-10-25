@@ -8,7 +8,7 @@
 //   3. "Excluindo..." — ao terminar, o app volta sozinho para o login.
 import { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -194,12 +194,7 @@ export default function ExcluirContaModal({ visivel, onFechar }) {
   );
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={fechar}
-      onBackButtonPress={fechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={fechar}>
       <View style={[globalStyles.modalContainer, { maxHeight: '90%' }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Excluir minha conta</Text>
@@ -214,6 +209,6 @@ export default function ExcluirContaModal({ visivel, onFechar }) {
         {etapa === 'confirmacao' && renderConfirmacao()}
         {excluindo && renderExcluindo()}
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

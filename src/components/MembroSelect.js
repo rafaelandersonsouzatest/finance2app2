@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import AreaFormulario from "./AreaFormulario";
 import { useTrocaDeModal } from "../hooks/useTrocaDeModal";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -172,13 +172,7 @@ export const MembroSelect = ({
       </TouchableOpacity>
 
       {/* Modal principal — só a lista de Membros + "Outra pessoa..." */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalVisivel}
-        onBackdropPress={fecharModal}
-        onBackButtonPress={fecharModal}
-        onDismiss={aoTerminarDeFechar}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalVisivel} aoFechar={fecharModal} onDismiss={aoTerminarDeFechar}>
         <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>
@@ -248,17 +242,12 @@ export const MembroSelect = ({
             }
           />
         </View>
-      </Modal>
+      </JanelaModal>
 
       {/* Modal pequeno — só pede o nome, para o caso raro de alguém fora
           da família (~10% dos lançamentos, ver decisão registrada em
           SPRINT5_DISCOVERY.md). */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalOutraPessoaVisivel}
-        onBackdropPress={fecharOutraPessoa}
-        onBackButtonPress={fecharOutraPessoa}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalOutraPessoaVisivel} aoFechar={fecharOutraPessoa}>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Outra pessoa</Text>
@@ -298,7 +287,7 @@ export const MembroSelect = ({
             )}
           </AreaFormulario>
         </View>
-      </Modal>
+      </JanelaModal>
 
       {modalGerenciarVisivel && (
         <GerenciarMembrosModal visivel={modalGerenciarVisivel} onFechar={fecharGerenciar} />

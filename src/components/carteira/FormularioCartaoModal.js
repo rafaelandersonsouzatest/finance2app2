@@ -5,7 +5,7 @@
 // `cartao` vem preenchido ao editar, vazio ao criar.
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCarteira } from '../../hooks/useCarteira';
@@ -118,13 +118,7 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      onDismiss={onDismiss}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar} onDismiss={onDismiss}>
       <View style={[globalStyles.modalContainer, { maxHeight: '90%' }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>{editando ? 'Editar cartão' : 'Novo cartão'}</Text>
@@ -248,6 +242,6 @@ export default function FormularioCartaoModal({ visivel, onFechar, cartao = null
           </TouchableOpacity>
         </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

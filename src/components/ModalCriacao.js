@@ -5,7 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
-import ModalRN from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import AreaFormulario from './AreaFormulario';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -748,15 +748,10 @@ case 'investimento':
 
 return (
   <>
-    <ModalRN statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={() => { if (!bloquearFechamento) aoFechar(); }}
-      onBackButtonPress={() => { if (!bloquearFechamento) aoFechar(); }} // Android
+    <JanelaModal
+      visivel={visivel}
+      aoFechar={() => { if (!bloquearFechamento) aoFechar(); }}
       onDismiss={aoTerminarDeFechar}
-      useNativeDriver
-      hideModalContentWhileAnimating
-      propagateSwipe={false}
-      style={globalStyles.bottomSheetModal}
     >
       {/* Teclado tratado só pelo AreaFormulario — antes havia duas proteções
           ao mesmo tempo (`avoidKeyboard` da lib + KeyboardAvoidingView
@@ -809,7 +804,7 @@ return (
           {...alerta}
         />
       )}
-    </ModalRN>
+    </JanelaModal>
 
     {/* Com o formulário fechado (ex.: "Sucesso!" depois de salvar), o aviso
         fica fora dele — senão sumiria junto com o formulário. */}

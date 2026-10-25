@@ -8,7 +8,7 @@
 // Firestore diretamente.
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import { MaterialIcons } from "@expo/vector-icons";
 import { globalStyles } from "../styles/globalStyles";
 import { colors } from "../styles/colors";
@@ -66,12 +66,7 @@ export default function EditarMembroModal({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar}>
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Editar membro</Text>
@@ -180,6 +175,6 @@ export default function EditarMembroModal({
           aoSalvar={aoSalvarAvatar}
         />
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

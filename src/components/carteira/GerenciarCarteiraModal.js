@@ -6,7 +6,7 @@
 // CRUD também aparece como tela cheia em GerenciarCartoesScreen.js —
 // nenhuma lógica é duplicada entre os dois, ambos só embrulham CartoesManager.
 import { View, Text, TouchableOpacity } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from '../JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
@@ -14,12 +14,7 @@ import CartoesManager from './CartoesManager';
 
 export default function GerenciarCarteiraModal({ visivel, onFechar }) {
   return (
-    <Modal
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar}>
       <View style={[globalStyles.modalContainer, { height: '85%', paddingBottom: 0 }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Gerenciar Cartões</Text>
@@ -29,6 +24,6 @@ export default function GerenciarCarteiraModal({ visivel, onFechar }) {
         </View>
         <CartoesManager />
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

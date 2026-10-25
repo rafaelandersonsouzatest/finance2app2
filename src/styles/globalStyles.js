@@ -1077,11 +1077,7 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 8. Modais de baixo (bottom sheet) ──────────────────────────────
-  // `style` do <Modal> (react-native-modal): cola o modal na base da tela
-  bottomSheetModal: {
-    justifyContent: 'flex-end',
-    margin: 0
-  },
+  // Fundo escuro com a janela na base (JanelaModal e modais antigos)
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -1700,7 +1696,11 @@ export const globalStyles = StyleSheet.create({
     width: 36,
     height: 36
   },
-  // Modal centralizado (usado pelo MonthYearPicker)
+  // Fundo quase opaco do "Conta criada" (ContaCriadaModal, sob o desfoque)
+  contaCriadaFundo: {
+    backgroundColor: colors.cardBackground + 'F7'
+  },
+  // Modal centralizado (MonthYearPicker e JanelaModal posicao="centro")
   modalOverlayCenter: {
     flex: 1,
     justifyContent: 'center',

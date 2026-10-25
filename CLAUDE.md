@@ -144,7 +144,7 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
 
 ## Stack
 
-- React Native + Expo (SDK 57), React 19, React Navigation (bottom-tabs + native-stack).
+- React Native + Expo (SDK 58, desde 2026-10-25; React Native 0.88), React 19, React Navigation (bottom-tabs + native-stack).
 - Firebase (Auth + Firestore) — sem backend próprio; toda regra de negócio roda no
   cliente hoje.
 - 4 variantes de build a partir do mesmo código
@@ -208,6 +208,8 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   (nem hooks que os chamem por dentro, como `useAdiantamento`) por conta própria — os
   dados devem vir por prop de quem já os busca (ver `ARQUITETURA.md` seção 19, princípio
   "um dono, vários apresentadores").
+- **Janela (modal) nova usa a `JanelaModal`** (`src/components/JanelaModal.js`), nunca a `react-native-modal`
+  (abandonada, quebrou no React Native 0.88 — removida em 2026-10-25; o `npm test` impede a volta).
 - Modal com campo de digitação deve envolver o conteúdo em `AreaFormulario`
   (`src/components/AreaFormulario.js`) e o `<Modal>` precisa de `statusBarTranslucent
   navigationBarTranslucent` — nunca `KeyboardAvoidingView`/`avoidKeyboard` próprios nem

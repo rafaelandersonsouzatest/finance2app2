@@ -8,7 +8,7 @@ import {
   Dimensions,
   Image,
 } from "react-native";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import { MaterialIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { colors } from "../styles/colors";
@@ -113,17 +113,12 @@ export const ContaCriadaModal = ({
   }, [visivel]);
 
   return (
-    <Modal
-  isVisible={visivel}
-  animationIn="zoomIn"
-  animationOut="zoomOut"
-  // usa o backdrop do próprio modal para escurecer o fundo
-  backdropColor={colors.cardBackground} 
-  backdropOpacity={0.97} 
-  style={{ margin: 0, justifyContent: "center", alignItems: "center" }}
-  onBackdropPress={onFechar}
-  onBackButtonPress={onFechar}
->
+    <JanelaModal
+      visivel={visivel}
+      aoFechar={onFechar}
+      posicao="centro"
+      estiloFundo={globalStyles.contaCriadaFundo}
+    >
       {/* FUNDO COM BLUR */}
       <BlurView
         intensity={65}
@@ -268,6 +263,6 @@ export const ContaCriadaModal = ({
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
-    </Modal>
+    </JanelaModal>
   );
 };
