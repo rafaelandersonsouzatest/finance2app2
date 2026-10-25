@@ -148,6 +148,18 @@ Conforme `git status` no momento desta análise:
 | ~~`firestore.rules` escrito mas não publicado~~ ✅ **Publicado nos 4 projetos** (2026-10-14 no `financeapp-christian`; 2026-10-15 em `fincanceapp-rafael`, `financeapp-teste-rafael`, `financeapp-teste-marina`) | projeto inteiro | — Corrigida antes a brecha da reserva de CPF (`documentosCadastrados` só criável no cadastro da própria conta, com o próprio CPF); 14 testes no emulador (`functions/regras`, `npm run test:regras`). Risco residual aceito: várias contas (um e-mail cada) reservando vários CPFs. |
 | ~~Aba "Linha do Tempo" do Histórico da Compra abria mostrando só ~1,5cm de tela~~ ✅ Corrigido (2026-08-06) | `ModalHistoricoParcelas.js` | — `ModernTabs` precisa de um container pai com `height` concreto para seu `flex:1` funcionar; o container usava `maxHeight` (padrão de todo outro modal do app), que não define espaço pra distribuir. Ver `ARQUITETURA.md` seção 19.8 — armadilha registrada para não reintroduzir em outro modal que venha a usar `ModernTabs` |
 
+## 5.1 Perfil protegido e modo testador (✅ 2026-10-25)
+
+- **Regra** (`firestore.rules`): no perfil `users/{uid}`, os campos `plano`, `testador`, `tenantId` e `documento` não
+  podem ser mudados pelo app (só pelo console do Firebase). Na criação, só `plano: "free"`, `tenantId` = o próprio uid e
+  sem `testador`. Fecha dois furos: qualquer usuário podia se dar o premium/trocar o `tenantId`; e trocar o CPF do
+  perfil permitia apagar a reserva do CPF de outra pessoa. Achado no caminho: o `match /{document=**}` das
+  subcoleções também casava com o próprio perfil (o `**` aceita nenhum trecho) e liberava tudo — virou
+  `/{subcolecao}/{document=**}`. 11 testes novos (`functions/regras`, total 34) cobrindo os 7 caminhos de gravação do app.
+- **Modo testador**: `testador: true` no perfil (ligado à mão no console) + `recursoLiberado(recurso, profile)`
+  (`src/config/recursosEmTeste.js`, lista `EM_TESTE` hoje vazia). O Sobre mostra "🧪 Modo testador ligado". Testadores
+  hoje: só o usuário (conta dele no `meu-app`); amiga e primo depois.
+
 ## 6. Pendências técnicas (arquitetura/dívida)
 
 Ver `ARQUITETURA.md` para o mapeamento completo de pastas/fluxos. Resumo das maiores dívidas:

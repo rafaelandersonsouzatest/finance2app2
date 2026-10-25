@@ -174,6 +174,11 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
 
 Ver `PROJECT_STATUS.md` para a lista completa e `ARQUITETURA.md` para o porquê de cada uma.
 Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
+- **Campos protegidos do perfil** (`users/{uid}`, 2026-10-25): `plano`, `testador`, `tenantId` e `documento` o app
+  não muda (a regra recusa) — só pelo console do Firebase. Gravação nova no perfil não pode tocar neles. Recurso
+  em teste: `recursoLiberado(recurso, profile)` (`src/config/recursosEmTeste.js`). Nas regras, subcoleções com
+  `match /{subcolecao}/{document=**}`, nunca `match /{document=**}` dentro de um documento (o `**` casa com o
+  próprio documento e anula as proteções dele).
 - `firestore.rules` está **publicado nos 4 projetos Firebase** (desde 2026-10-14/15). Toda coleção
   nova precisa de regra correspondente — senão o app recebe "sem permissão" em produção. Testes
   das regras: `cd functions && npm run test:regras` (emulador local, nunca o banco real); publicar:

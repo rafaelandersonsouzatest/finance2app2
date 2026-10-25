@@ -5,8 +5,10 @@ import * as Updates from 'expo-updates';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { CHANGELOG } from '../config/changelog';
+import { useAuth } from '../auth/useAuth';
 
 export default function SobreScreen() {
+  const { profile } = useAuth();
   // Só no modo de desenvolvimento: provoca um erro de desenho para testar a
   // rede de proteção (ProtecaoDeErro.js). Não aparece para o usuário.
   const [simularErro, setSimularErro] = useState(false);
@@ -40,6 +42,11 @@ export default function SobreScreen() {
       <Text style={globalStyles.helperText}>
         Versão {versao}
       </Text>
+      {/* Confirma que o `testador` (ligado no console do Firebase) chegou ao
+          app — ver src/config/recursosEmTeste.js */}
+      {profile?.testador === true && (
+        <Text style={[globalStyles.helperText, globalStyles.textAccent]}>🧪 Modo testador ligado</Text>
+      )}
       <Text style={{ color: colors.textSecondary, marginTop: 2, fontSize: 12 }}>
         {ultimaAtualizacao
           ? `Atualizado em ${ultimaAtualizacao}`

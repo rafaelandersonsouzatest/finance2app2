@@ -3,14 +3,47 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function dono(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // O campo não mudou nesta gravação (ausente antes e depois também vale —
+    // contas antigas sem o campo continuam editando o resto do perfil).
+    function naoMudou(campo) {
+      return request.resource.data.get(campo, null) == resource.data.get(campo, null);
+    }
+
     // Cada usuário só pode ler/escrever o próprio documento de perfil
     // (users/{userId}) e tudo dentro dele: gastos, entradas, emprestimos,
     // cartoes, investimentos, modelosDeGasto, modelosDeEntrada.
+    //
+    // Campos PROTEGIDOS do perfil (2026-10-25): o app nunca muda — só o dono
+    // do projeto, pelo console do Firebase (que ignora as regras):
+    //   - plano: futuro plano pago (senão qualquer um se daria o premium);
+    //   - testador: vê recursos ainda em teste (src/config/featureFlags.js);
+    //   - tenantId: chave do espaço compartilhado do futuro Modo Família;
+    //   - documento: CPF/CNPJ — a regra de documentosCadastrados confia nele
+    //     (trocá-lo permitiria apagar a reserva do CPF de outra pessoa).
+    // Na criação, só os valores que o cadastro já grava: plano "free",
+    // tenantId = o próprio uid, sem testador.
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if dono(userId);
+      allow create: if dono(userId)
+                    && request.resource.data.get('plano', 'free') == 'free'
+                    && request.resource.data.get('tenantId', userId) == userId
+                    && !('testador' in request.resource.data);
+      allow update: if dono(userId)
+                    && naoMudou('plano')
+                    && naoMudou('testador')
+                    && naoMudou('tenantId')
+                    && naoMudou('documento');
 
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Subcoleções (gastos, entradas…). `/{subcolecao}/{document=**}` e não
+      // só `/{document=**}`: na versão 2 das regras o `**` também casa com
+      // NENHUM trecho — ou seja, com o próprio perfil — e liberaria gravar os
+      // campos protegidos por aqui.
+      match /{subcolecao}/{document=**} {
+        allow read, write: if dono(userId);
       }
     }
 

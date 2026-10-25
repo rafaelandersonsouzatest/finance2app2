@@ -74,6 +74,91 @@ describe("users/{uid} — dados de cada usuário", () => {
     await assertFails(getDoc(doc(semLogin(), "users/ana")));
     await assertFails(setDoc(doc(semLogin(), "users/ana"), { apelido: "X" }));
   });
+
+  it("o dono exclui o próprio perfil (exclusão de conta)", async () => {
+    await prepararDados((db) => setDoc(doc(db, "users/ana"), PERFIL_ANA));
+    await assertSucceeds(deleteDoc(doc(comoUsuario("ana"), "users/ana")));
+  });
+});
+
+// Perfil como o app grava hoje (src/auth/useAuth.js).
+const PERFIL_ANA = {
+  uid: "ana",
+  apelido: "Ana",
+  tipoUsuario: "pessoa_fisica",
+  plano: "free",
+  tenantId: "ana",
+  documento: CPF,
+  tipoDocumento: "cpf",
+  primeiroAcesso: true,
+  jaViuOnboarding: false,
+};
+
+describe("users/{uid} — campos protegidos (plano, testador, tenantId, documento)", () => {
+  it("cadastro de verdade (perfil + reserva do CPF no mesmo lote) continua funcionando", async () => {
+    const db = comoUsuario("ana");
+    const lote = writeBatch(db);
+    lote.set(doc(db, "users/ana"), PERFIL_ANA);
+    lote.set(doc(db, `documentosCadastrados/${CPF}`), { reservado: true });
+    await assertSucceeds(lote.commit());
+  });
+
+  it("perfil criado no primeiro login (criarUserProfileSeNaoExistir) continua funcionando", async () => {
+    const { documento, tipoDocumento, ...semDocumento } = PERFIL_ANA;
+    await assertSucceeds(setDoc(doc(comoUsuario("ana"), "users/ana"), { ...semDocumento, documento: "" }));
+  });
+
+  it("não cria a conta já premium, testadora ou com o tenantId de outra pessoa", async () => {
+    const db = comoUsuario("ana");
+    await assertFails(setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, plano: "premium" }));
+    await assertFails(setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, testador: true }));
+    await assertFails(setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, testador: false }));
+    await assertFails(setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, tenantId: "bruno" }));
+  });
+
+  it("as gravações que o app faz no perfil continuam funcionando", async () => {
+    await prepararDados((db) => setDoc(doc(db, "users/ana"), PERFIL_ANA));
+    const db = comoUsuario("ana");
+    await assertSucceeds(updateDoc(doc(db, "users/ana"), { apelido: "Aninha" })); // Conta, Membros
+    await assertSucceeds(updateDoc(doc(db, "users/ana"), { avatarUrl: "seed:ana" })); // avatar
+    await assertSucceeds(setDoc(doc(db, "users/ana"), { jaViuOnboarding: true }, { merge: true })); // onboarding
+    await assertSucceeds(updateDoc(doc(db, "users/ana"), { codigoConexao: "ABC123" })); // Conexões
+  });
+
+  it("não muda nenhum campo protegido depois de criado", async () => {
+    await prepararDados((db) => setDoc(doc(db, "users/ana"), PERFIL_ANA));
+    const db = comoUsuario("ana");
+    await assertFails(updateDoc(doc(db, "users/ana"), { plano: "premium" }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { testador: true }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { tenantId: "bruno" }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { documento: OUTRO_CPF }));
+    await assertFails(setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, plano: "premium" }));
+  });
+
+  it("testador ligado pelo console continua ligado quando a pessoa edita o resto", async () => {
+    await prepararDados((db) => setDoc(doc(db, "users/ana"), { ...PERFIL_ANA, testador: true }));
+    const db = comoUsuario("ana");
+    await assertSucceeds(updateDoc(doc(db, "users/ana"), { apelido: "Aninha" }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { testador: false }));
+  });
+
+  it("conta antiga sem os campos protegidos edita o apelido, mas não ganha os campos", async () => {
+    await prepararDados((db) => setDoc(doc(db, "users/ana"), { apelido: "Ana" }));
+    const db = comoUsuario("ana");
+    await assertSucceeds(updateDoc(doc(db, "users/ana"), { apelido: "Aninha" }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { plano: "premium" }));
+    await assertFails(updateDoc(doc(db, "users/ana"), { testador: true }));
+  });
+
+  it("não troca o CPF do perfil para apagar a reserva de outra pessoa", async () => {
+    await prepararDados(async (db) => {
+      await setDoc(doc(db, "users/ana"), PERFIL_ANA);
+      await setDoc(doc(db, `documentosCadastrados/${OUTRO_CPF}`), { reservado: true });
+    });
+    const db = comoUsuario("ana");
+    await assertFails(updateDoc(doc(db, "users/ana"), { documento: OUTRO_CPF }));
+    await assertFails(deleteDoc(doc(db, `documentosCadastrados/${OUTRO_CPF}`)));
+  });
 });
 
 describe("documentosCadastrados — reserva de CPF/CNPJ", () => {
