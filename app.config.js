@@ -88,6 +88,8 @@ export default ({ config }) => {
       "expo-web-browser",
       "expo-status-bar",
       "expo-font",
+      // Pedido pelo `expo install --fix` no SDK 58 (seletor de data nativo).
+      "@react-native-community/datetimepicker",
       [
         "expo-splash-screen",
         {
