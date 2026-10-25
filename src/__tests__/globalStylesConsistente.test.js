@@ -83,6 +83,22 @@ describe('globalStyles consistente', () => {
     expect(inexistentes).toEqual([]);
   });
 
+  // Ao trocar um estilo direto por `globalStyles.<nome>` é fácil esquecer o
+  // import — o erro não aparece ao compilar, só ao abrir a tela
+  // ("Property 'globalStyles' doesn't exist", lote 2a, 2026-10-25).
+  it('todo arquivo que usa `globalStyles.` importa o globalStyles', () => {
+    const semImport = arquivosJs(RAIZ)
+      .filter((arquivo) => {
+        const codigo = fs.readFileSync(arquivo, 'utf8');
+        const usa = codigo
+          .split(/\r?\n/)
+          .some((linha) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(linha) && /(^|[^.\w])globalStyles\./.test(linha));
+        return usa && !/import\s*\{[^}]*\bglobalStyles\b[^}]*\}\s*from/.test(codigo);
+      })
+      .map((arquivo) => path.relative(RAIZ, arquivo).replace(/\\/g, '/'));
+    expect(semImport).toEqual([]);
+  });
+
   it('nenhum estilo definido duas vezes', () => {
     const duplicados = [...new Set(nomes.filter((n, i) => nomes.indexOf(n) !== i))].filter(
       (n) => !DUPLICADOS_PENDENTES.includes(n)

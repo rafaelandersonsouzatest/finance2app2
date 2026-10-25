@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, Animated } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
+import { globalStyles } from '../styles/globalStyles';
 import { useVisibility } from '../contexts/VisibilityContext';
 
 const ToggleVisibilidade = ({ size = 24, style = {} }) => {

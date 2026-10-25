@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { TouchableOpacity, View, Animated, Easing } from "react-native";
 import { colors } from "../styles/colors";
+import { globalStyles } from "../styles/globalStyles";
 
 export default function OwlEyeToggle({ onModeChange }) {
   const [mode, setMode] = useState(0); 
