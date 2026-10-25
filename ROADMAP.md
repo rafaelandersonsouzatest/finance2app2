@@ -322,6 +322,10 @@ Anotadas a pedido do usuário — **não iniciar sem alinhar**.
   "Novo gasto"), (2) ações na notificação ("Marcar como pago"), (3) widget na tela inicial (iOS
   exige Swift e não permite digitar no widget — abriria o formulário). Sugestão: atalhos primeiro.
   Todos com parte nativa → APK novo.
+- **Olho interativo no login** (anotado em 2026-10-25) — a ideia original da coruja: um olho que
+  pisca e "finge olhar" a senha ao mostrar/esconder. A primeira tentativa não ficou boa; o
+  componente `src/components/OwlEyeToggle.js` está guardado (hoje não aparece em nenhuma tela) como
+  ponto de partida — não apagar na faxina.
 
 ## Publicação na loja — o que já foi levantado (2026-10-15)
 
