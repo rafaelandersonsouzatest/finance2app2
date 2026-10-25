@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.4',
+    data: '2026-10-25',
+    texto: 'Ajustes de aparência nas listas, abas e cards (o valor pago na Agenda agora aparece em verde). Mais proteção nos dados da conta. Testadores veem um aviso aqui no Sobre.',
+  },
+  {
     versao: '1.11.3',
     data: '2026-10-23',
     texto: 'As janelas de criar e de editar um lançamento agora têm a mesma aparência, com Cancelar e Salvar sempre à direita. Na edição, o "Pago" marcado aparece em verde.',
