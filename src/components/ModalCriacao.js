@@ -755,8 +755,11 @@ return (
     >
       {/* Teclado tratado só pelo AreaFormulario — antes havia duas proteções
           ao mesmo tempo (`avoidKeyboard` da lib + KeyboardAvoidingView
-          "height"), que no Android calculavam o espaço errado. */}
-      <View style={globalStyles.modalOverlay}>
+          "height"), que no Android calculavam o espaço errado.
+          Sem fundo escuro próprio: o da JanelaModal já escurece e fecha ao
+          toque (um segundo fundo por cima escurecia em dobro e segurava o
+          toque, 2026-10-25). */}
+      <>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{titulo || `Novo ${tipo}`}</Text>
@@ -792,7 +795,7 @@ return (
             {renderCamposPorTipo()}
           </AreaFormulario>
         </View>
-      </View>
+      </>
 
       {/* Com o formulário aberto (ex.: "Campos obrigatórios"), o aviso é
           desenhado DENTRO dele — no iPhone, um modal ao lado de outro aberto

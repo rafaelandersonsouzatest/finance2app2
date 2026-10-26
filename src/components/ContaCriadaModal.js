@@ -120,7 +120,9 @@ export const ContaCriadaModal = ({
       estiloFundo={globalStyles.contaCriadaFundo}
     >
       {/* FUNDO COM BLUR */}
+      {/* pointerEvents none: o desfoque não segura o toque no fundo (fecha) */}
       <BlurView
+        pointerEvents="none"
         intensity={65}
         tint="dark"
         style={{
