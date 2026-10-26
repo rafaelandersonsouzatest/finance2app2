@@ -177,8 +177,8 @@ Conforme `git status` no momento desta análise:
   lápis de editar o investimento não abria no iPhone.
 - **Preparação do APK 1.11.6 (2026-10-26):** `fingerprint.config.js` tira os `scripts` do `package.json` do cálculo
   da etiqueta (conferido: mudar os scripts e o `version` não muda mais a etiqueta); atalhos `publish:*` removidos;
-  `version` do `app.json` = 1.11.6; `$etiquetaApk` do `publicar.ps1` = `befeff15…` (etiqueta nova).
-- **Falta:** build do APK no EAS (perfil `meuapp`), conferir que a etiqueta do build é a `befeff15…`, instalar
+  `version` do `app.json` = 1.11.6; `$etiquetaApk` do `publicar.ps1` = `a89df46c…` (etiqueta nova). Incluída a `expo-notifications` (só a biblioteca + plugin, sem uso no código) para as notificações de vencimento chegarem depois por atualização, sem reinstalar o APK.
+- **Falta:** build do APK no EAS (perfil `meuapp`), conferir que a etiqueta do build é a `a89df46c…`, instalar
   (usuário e primo), publicar a 1.11.6 e juntar `sdk-58` no `master`.
 
 ## 6. Pendências técnicas (arquitetura/dívida)

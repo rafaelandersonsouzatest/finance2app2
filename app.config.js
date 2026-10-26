@@ -90,6 +90,10 @@ export default ({ config }) => {
       "expo-font",
       // Pedido pelo `expo install --fix` no SDK 58 (seletor de data nativo).
       "@react-native-community/datetimepicker",
+      // Notificações locais (vencimentos) — incluída no APK 1.11.6 para a
+      // funcionalidade chegar depois por atualização, sem reinstalar. Ainda
+      // não usada no código (2026-10-26).
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
