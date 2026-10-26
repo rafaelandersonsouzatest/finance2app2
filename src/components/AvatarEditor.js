@@ -152,7 +152,7 @@ export default function AvatarEditor({
   };
 
   return (
-    <JanelaModal visivel={visivel} aoFechar={onFechar}>
+    <JanelaModal visivel={visivel} aoFechar={onFechar} fecharAoTocarFora={false}>
       <View style={[globalStyles.modalContainer, { maxHeight: "85%" }, { paddingBottom: 20 + insets.bottom }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Editar avatar{nome ? ` de ${nome}` : ""}</Text>

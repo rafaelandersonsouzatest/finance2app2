@@ -175,7 +175,7 @@ export default function CategoriaSelect({
         <MaterialCommunityIcons name="chevron-down" size={22} color={colors.textSecondary} />
       </TouchableOpacity>
 
-      <JanelaModal visivel={visivel} aoFechar={fechar}>
+      <JanelaModal visivel={visivel} aoFechar={fechar} fecharAoTocarFora>
         <View style={[globalStyles.modalContainer, { maxHeight: '80%' }]}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>

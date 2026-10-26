@@ -47,7 +47,7 @@ export default function ModalGerarPendentes({
   const isEntrada = tipo === 'entrada';
 
   return (
-    <JanelaModal posicao="centro" visivel={visible} aoFechar={gerando ? undefined : onClose} onDismiss={onDismiss} estiloFundo={styles.overlay}>
+    <JanelaModal posicao="centro" visivel={visible} aoFechar={gerando ? undefined : onClose} onDismiss={onDismiss} estiloFundo={styles.overlay} fecharAoTocarFora={false}>
       <View style={styles.container}>
         <View style={styles.cabecalho}>
           <Text style={styles.titulo}>

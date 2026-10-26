@@ -118,6 +118,7 @@ export const ContaCriadaModal = ({
       aoFechar={onFechar}
       posicao="centro"
       estiloFundo={globalStyles.contaCriadaFundo}
+      fecharAoTocarFora={false}
     >
       {/* FUNDO COM BLUR */}
       {/* pointerEvents none: o desfoque não segura o toque no fundo (fecha) */}

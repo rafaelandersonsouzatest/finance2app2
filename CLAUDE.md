@@ -210,6 +210,8 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   "um dono, vários apresentadores").
 - **Janela (modal) nova usa a `JanelaModal`** (`src/components/JanelaModal.js`), nunca a `react-native-modal`
   (abandonada, quebrou no React Native 0.88 — removida em 2026-10-25; o `npm test` impede a volta).
+  Toque no fundo escuro: janela com `AreaFormulario` já não fecha sozinha; decisão sem campo (confirmar, escolher)
+  precisa de `fecharAoTocarFora={false}` — um toque sem querer não pode perder dados nem decidir pela pessoa.
 - Modal com campo de digitação deve envolver o conteúdo em `AreaFormulario`
   (`src/components/AreaFormulario.js`) e o `<Modal>` precisa de `statusBarTranslucent
   navigationBarTranslucent` — nunca `KeyboardAvoidingView`/`avoidKeyboard` próprios nem

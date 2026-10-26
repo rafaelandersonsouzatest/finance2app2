@@ -74,7 +74,7 @@ export default function ModalDecidirDestino({
   const temNovaPessoaDisponivel = conexoesAceitas.length > 0 || membrosSelecionaveis.length > 0;
 
   return (
-    <JanelaModal visivel={visible} aoFechar={onClose}>
+    <JanelaModal visivel={visible} aoFechar={onClose} fecharAoTocarFora={false}>
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>

@@ -31,7 +31,14 @@ export default function AlertaModal({
   const temBotoesCustomizados = botoes && botoes.length > 0;
 
   return (
-    <JanelaModal posicao="centro" visivel={visible} aoFechar={onClose} estiloFundo={styles.overlay}>
+    <JanelaModal
+      posicao="centro"
+      visivel={visible}
+      aoFechar={onClose}
+      estiloFundo={styles.overlay}
+      // Aviso simples fecha pelo fundo; com escolha ("Excluir?") só pelos botões.
+      fecharAoTocarFora={!temBotoesCustomizados}
+    >
       <View style={styles.container}>
         <View style={styles.iconContainer}>
           <MaterialCommunityIcons name={icone} size={48} color={corIcone} />

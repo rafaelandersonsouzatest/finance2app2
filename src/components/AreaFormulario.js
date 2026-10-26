@@ -26,10 +26,11 @@
 // e `navigationBarTranslucent` — assim ocupa a tela inteira e as medidas
 // (measureInWindow) ficam nas mesmas coordenadas da tela, usadas para o
 // topo do teclado.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, TextInput, Dimensions } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { JanelaModalContexto } from './JanelaModal';
 
 // Folga entre o campo e o topo do teclado, para o texto não ficar colado.
 const FOLGA_TECLADO = 24;
@@ -53,6 +54,13 @@ export default function AreaFormulario({
   estiloConteudo,
 }) {
   const insets = useSafeAreaInsets();
+
+  // Avisa a janela em volta que ela tem um formulário: o toque no fundo
+  // escuro deixa de fechá-la (um toque sem querer perderia o que foi
+  // preenchido — ver JanelaModal).
+  const janela = useContext(JanelaModalContexto);
+  useEffect(() => janela?.registrarFormulario(), [janela]);
+
   const containerRef = useRef(null);
   const scrollRef = useRef(null);
   const offsetRef = useRef(0);

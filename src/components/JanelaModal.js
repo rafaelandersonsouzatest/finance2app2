@@ -3,7 +3,7 @@
 // o Modal do próprio React Native com as proteções que toda janela precisa:
 //   - ocupa a tela inteira, barras do sistema inclusive (statusBarTranslucent
 //     + navigationBarTranslucent — requisito do AreaFormulario);
-//   - toque no fundo escuro fecha;
+//   - toque no fundo escuro fecha — menos em formulário e decisão (abaixo);
 //   - "voltar" do Android fecha;
 //   - `onDismiss` avisa quando terminou de fechar (iPhone) — usar com o
 //     useTrocaDeModal para abrir outra janela depois.
@@ -26,12 +26,24 @@
 //   </JanelaModal>
 // `posicao="centro"`: aviso no meio da tela.
 // `aoFechar` ausente: o fundo e o "voltar" não fecham (ex.: salvando).
-import { useEffect, useRef, useState } from 'react';
+//
+// 🔹 Toque no fundo escuro (pedido do usuário, 2026-10-26): um toque sem
+// querer não pode jogar fora o que a pessoa preencheu nem decidir por ela.
+// Automático: janela com formulário (`AreaFormulario` dentro — todo campo de
+// digitação usa) NÃO fecha pelo fundo; leitura, lista e aviso fecham.
+// Exceções, marcadas uma vez na janela: `fecharAoTocarFora={false}` para
+// decisão sem campo (confirmar, escolher destino, gerar itens...) e
+// `fecharAoTocarFora` para lista com campo de busca. O "voltar" do Android
+// fecha sempre (é um gesto de propósito).
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { globalStyles } from '../styles/globalStyles';
 
 const DURACAO_ABRIR_MS = 280;
 const DURACAO_FECHAR_MS = 220;
+
+// Usado pela AreaFormulario para avisar que a janela tem formulário.
+export const JanelaModalContexto = createContext(null);
 
 export default function JanelaModal({
   visivel,
@@ -39,6 +51,7 @@ export default function JanelaModal({
   onDismiss,
   posicao = 'base',
   estiloFundo,
+  fecharAoTocarFora,
   children,
 }) {
   const noCentro = posicao === 'centro';
@@ -47,6 +60,19 @@ export default function JanelaModal({
   // visível (ex.: detalhes das Entradas, montados na hora do toque) também
   // sobe — antes aparecia direto no lugar.
   const progresso = useRef(new Animated.Value(0)).current;
+  // Quantas AreaFormulario há dentro desta janela agora.
+  const formularios = useRef(0);
+  const contexto = useMemo(() => ({
+    registrarFormulario: () => {
+      formularios.current += 1;
+      return () => { formularios.current -= 1; };
+    },
+  }), []);
+
+  const tocarNoFundo = () => {
+    const fecha = fecharAoTocarFora ?? formularios.current === 0;
+    if (fecha) aoFechar?.();
+  };
 
   useEffect(() => {
     if (visivel) {
@@ -92,8 +118,8 @@ export default function JanelaModal({
       onDismiss={onDismiss}
     >
       <View style={[noCentro ? globalStyles.modalOverlayCenter : globalStyles.modalOverlay, estiloFundo]}>
-        {/* Fundo escuro tocável, por baixo do conteúdo */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => aoFechar?.()} />
+        {/* Fundo escuro tocável, por baixo do conteúdo (ver tocarNoFundo) */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={tocarNoFundo} />
         {/* box-none: o vazio em volta da janela deixa o toque chegar ao fundo */}
         <Animated.View
           pointerEvents="box-none"
@@ -103,7 +129,7 @@ export default function JanelaModal({
             animacao,
           ]}
         >
-          {children}
+          <JanelaModalContexto.Provider value={contexto}>{children}</JanelaModalContexto.Provider>
         </Animated.View>
       </View>
     </Modal>
