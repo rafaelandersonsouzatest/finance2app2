@@ -299,7 +299,7 @@ useEffect(() => {
         case 'investimento':
           mensagem = `Meta salva!\n${valores.nome} - R$ ${Number(valores.valorInicial).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
           if (Number(valores.meta) > 0) {
-            mensagem += `\nQuer juntar: R$ ${Number(valores.meta).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            mensagem += `\nMeta: R$ ${Number(valores.meta).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
           }
           break;
         default:
@@ -343,7 +343,7 @@ useEffect(() => {
       case 'gasto': return ['descricao', 'valor', 'dataVencimento'];
       case 'emprestimo': return ['descricao', 'valorTotal', 'totalParcelas', 'dataInicio'];
       case 'cartao': return ['descricao', 'dataCompra', 'pessoa', 'cartao', modoCalculo === 'total' ? 'valorTotal' : 'valorParcela'];
-      case 'investimento': return ['nome', 'valorInicial', 'instituicao'];
+      case 'investimento': return ['nome', 'valorInicial'];
       default: return [];
     }
   };
@@ -696,7 +696,7 @@ case 'investimento':
         return (
           <>
             <View>
-              <Text style={globalStyles.label}>Nome da Meta *</Text>
+              <Text style={globalStyles.label}>Qual sua Meta? *</Text>
               <TextInput
                 style={globalStyles.input}
                 value={valores.nome || ''}
@@ -717,7 +717,7 @@ case 'investimento':
               />
             </View>
             <View>
-              <Text style={globalStyles.label}>Instituição *</Text>
+              <Text style={globalStyles.label}>Onde está guardado? (Opcional)</Text>
               <TextInput
                 style={globalStyles.input}
                 value={valores.instituicao || ''}

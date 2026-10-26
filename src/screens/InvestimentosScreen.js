@@ -37,7 +37,7 @@ export default function InvestimentosScreen() {
 const handleAdicionar = async (novo) => {
   const investimento = {
     nome: novo.nome || 'Sem nome',
-    instituicao: novo.instituicao || 'Não Informado',
+    instituicao: novo.instituicao || '',
     // 👉 agora gravamos apenas valorInicial
     valorInicial: Number(String(novo.valorInicial || '0').replace(',', '.')) || 0,
     meta: Number(String(novo.meta || '0').replace(',', '.')) || 0,
@@ -56,7 +56,7 @@ const getIconePorCategoria = (categoria) => {
     Inter: 'wallet',
     'XP Investimentos': 'chart-line',
   };
-  return icones[categoria] || 'trending-up';
+  return icones[categoria] || 'piggy-bank-outline';
 };
 
   return (

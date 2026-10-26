@@ -49,7 +49,8 @@ export default function BottomTabs() {
         component={InvestimentosScreen}
         options={{
           tabBarLabel: 'Metas',
-          tabBarIcon: 'trending-up-outline',
+          tabBarIcon: 'piggy-bank-outline',
+          tabBarIconMaterial: true,
         }}
       />
       {/* <Tab.Screen 

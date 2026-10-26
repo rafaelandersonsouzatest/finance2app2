@@ -115,7 +115,7 @@ export const useInvestimentos = () => {
       );
       const novo = {
         nome: investment.nome || 'Sem nome',
-        instituicao: investment.instituicao || 'Não Informado',
+        instituicao: investment.instituicao || '',
         valorInicial,
         valorAtual: valorInicial,
         meta: parseNumber(investment.meta ?? 0),
@@ -180,10 +180,8 @@ export const useInvestimentos = () => {
 
         tx.update(investmentRef, {
           nome: dadosAtualizados.nome || atual.nome || 'Sem nome',
-          instituicao:
-            dadosAtualizados.instituicao ||
-            atual.instituicao ||
-            'Não Informado',
+          // Opcional: apagar o campo na edição tem que valer (por isso `??`).
+          instituicao: dadosAtualizados.instituicao ?? atual.instituicao ?? '',
           valorInicial: novoValorInicial,
           valorAtual: saldoReal,
           meta: parseNumber(dadosAtualizados.meta ?? atual.meta ?? 0),

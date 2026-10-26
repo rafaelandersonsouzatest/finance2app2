@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
@@ -35,6 +35,9 @@ const CustomTabBar = ({ state, descriptors, navigation }) => {
               : route.name;
 
           const iconName = options.tabBarIcon;
+          // Ionicons por padrão; `tabBarIconMaterial` para ícone que só existe
+          // na MaterialCommunityIcons (o porquinho de Metas).
+          const Icone = options.tabBarIconMaterial ? MaterialCommunityIcons : Ionicons;
           const isFocused = state.index === index;
 
           const onPress = () => {
@@ -64,7 +67,7 @@ const CustomTabBar = ({ state, descriptors, navigation }) => {
                   { transform: [{ scale: animations[index] }] },
                 ]}
               >
-                <Ionicons
+                <Icone
                   name={iconName}
                   size={13}
                   color={isFocused ? colors.primary : colors.inactiveIcon}

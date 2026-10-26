@@ -60,7 +60,7 @@ export default function DetalhesInvestimentoModal({
     nome = 'Sem nome',
     valorAtual = 0,
     meta = 0,
-    instituicao = 'Sem instituição',
+    instituicao = '',
     movimentacoes = [],
   } = investment;
 
@@ -184,7 +184,11 @@ export default function DetalhesInvestimentoModal({
             </View>
           </View>
 
-          <Text style={globalStyles.modalSubtitle}>{instituicao}</Text>
+          {/* "Onde está guardado" é opcional; "Não Informado" é o que as metas
+              antigas gravavam quando o campo ficava vazio. */}
+          {!!instituicao && instituicao !== 'Não Informado' && (
+            <Text style={globalStyles.modalSubtitle}>{instituicao}</Text>
+          )}
 
           <ScrollView
             showsVerticalScrollIndicator={false}
