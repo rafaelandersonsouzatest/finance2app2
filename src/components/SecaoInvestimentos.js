@@ -2,7 +2,7 @@ import { View, Text } from 'react-native';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
 import { useVisibility } from '../contexts/VisibilityContext'; // 👈 novo
-import { calcularProgressoMeta, corProgressoMeta } from '../utils/metas';
+import { calcularProgressoMeta } from '../utils/metas';
 
 const SecaoInvestimentos = ({ investimentos = [] }) => {
   const { formatValue } = useVisibility(); // 👈 usar o contexto
@@ -23,7 +23,6 @@ const SecaoInvestimentos = ({ investimentos = [] }) => {
       <View style={globalStyles.gap16}>
         {investimentos.map((investment, index) => {
           const progress = calcularProgressoMeta(investment.valorAtual, investment.meta);
-          const progressColor = corProgressoMeta(progress);
 
           return (
             <View key={`${investment.id || 'inv'}-${index}`} style={globalStyles.investmentItem}>
@@ -49,7 +48,9 @@ const SecaoInvestimentos = ({ investimentos = [] }) => {
                   <View
                     style={[
                       globalStyles.progressFill,
-                      { width: `${progress}%`, backgroundColor: progressColor },
+                      // Azul (cor principal), igual à lista e aos detalhes: meta é
+                      // dinheiro guardado crescendo, nunca "alerta" (2026-10-26).
+                      { width: `${progress}%` },
                     ]}
                   />
                 </View>

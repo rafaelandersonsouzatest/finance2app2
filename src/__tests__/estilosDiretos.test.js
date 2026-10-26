@@ -73,7 +73,7 @@ const PENDENTES = {
   'components/PlaceholderMenuScreen.js': 2,
   'components/planejamento/CategoriasManager.js': 2,
   'components/planejamento/FormularioCategoriaModal.js': 3,
-  'components/SecaoInvestimentos.js': 2,
+  'components/SecaoInvestimentos.js': 1,
   'components/SeletorConexoes.js': 8,
   'components/SeletorData.js': 1,
   'components/UserMenu.js': 4,

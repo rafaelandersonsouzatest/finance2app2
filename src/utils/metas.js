@@ -1,5 +1,4 @@
 // src/utils/metas.js
-import { colors } from '../styles/colors';
 // Cálculo único de progresso de meta — hoje só Meta de Investimento usa,
 // mas qualquer tipo de meta futuro (Sprint 5, "Planejamento Financeiro")
 // reaproveita a mesma função. Antes desta sprint havia 3 implementações
@@ -16,10 +15,3 @@ export function calcularProgressoMeta(valorAtual, valorMeta) {
   return Math.min((atual / meta) * 100, 100);
 }
 
-// Cor "semáforo" por faixa de progresso — mesmos limiares que
-// SecaoInvestimentos.js já usava.
-export function corProgressoMeta(percentual) {
-  if (percentual < 33) return colors.expense;
-  if (percentual < 66) return colors.pending;
-  return colors.balance;
-}

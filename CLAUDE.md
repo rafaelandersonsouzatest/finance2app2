@@ -135,8 +135,10 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
 
 ## Foco atual
 
-- Prioridade absoluta agora: **concluir e publicar a versão mobile** (Fase MVP Mobile
-  / Publicação do `ROADMAP.md`).
+- Prioridade agora (decisão do usuário, 2026-10-26): **deixar alguns módulos funcionando antes de
+  publicar na loja** — o app é de organização pessoal e não pode chegar à loja parecendo só um app
+  financeiro incompleto. Não precisam estar completos, mas o app tem que ser multifuncional. A
+  publicação (Fase 1 do `ROADMAP.md`) continua sendo o objetivo, logo depois disso.
 - Melhorias estruturais são bem-vindas quando agregarem valor imediato ou prepararem o
   projeto para as próximas fases sem gerar complexidade desnecessária.
 - A versão Web será desenvolvida depois, reaproveitando a mesma base de código —
