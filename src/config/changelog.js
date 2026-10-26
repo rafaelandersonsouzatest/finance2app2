@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.5',
+    data: '2026-10-25',
+    texto: 'App atualizado para a versão nova do Expo (volta a abrir no Expo Go). As janelas que sobem de baixo foram refeitas: o fundo escuro agora sobe junto com elas.',
+  },
+  {
     versao: '1.11.4',
     data: '2026-10-25',
     texto: 'Ajustes de aparência nas listas, abas e cards (o valor pago na Agenda agora aparece em verde). Mais proteção nos dados da conta. Testadores veem um aviso aqui no Sobre.',
