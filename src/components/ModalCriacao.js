@@ -722,7 +722,7 @@ case 'investimento':
                 style={globalStyles.input}
                 value={valores.instituicao || ''}
                 onChangeText={(texto) => handleChange('instituicao', texto)}
-                placeholder="Ex: Nubank, XP, etc."
+                placeholder="Ex: Nubank, poupança, em casa"
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
