@@ -5,8 +5,8 @@ Este arquivo orienta o Claude Code ao trabalhar neste repositório.
 ## Visão do produto
 
 Este projeto **não é apenas um aplicativo de controle financeiro**: desde 2026-10-20 é um
-app de **organização pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único
-funcional); planejados: Mercado (lista de compras que vira gasto), Saúde (consultas, exames,
+app de **organização pessoal/familiar com módulos**. Finanças é o primeiro; **Mercado** (listas de
+compras que viram gasto, desde 2026-10-26) é o segundo; planejados: Saúde (consultas, exames,
 vacinas, remédios da família), Hábitos, Limpeza (organizar a limpeza da casa), lista de tarefas, coisas das crianças —
 um por vez, priorizando os que se conectam às finanças. A tela inicial (`InicioScreen`)
 mostra os módulos. Para Finanças, o objetivo de longo prazo continua: a mesma base de

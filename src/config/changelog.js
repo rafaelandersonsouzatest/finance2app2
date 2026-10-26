@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.12.0',
+    data: '2026-10-26',
+    texto: 'Novo módulo Mercado: monte suas listas de compras com sugestões enquanto digita, quantidade, peso e preço, e veja o total do carrinho na hora. Cada item mostra se está mais caro ou mais barato que da última vez. Ao finalizar, a compra pode virar um gasto ou uma compra no cartão em Finanças. No Android, é preciso instalar o APK novo.',
+  },
+  {
     versao: '1.11.7',
     data: '2026-10-26',
     texto: 'Investimentos agora se chama Metas: um lugar para juntar dinheiro para um objetivo (uma viagem, uma reserva, um investimento). Nas movimentações, "Guardar" e "Retirar". Dizer onde o dinheiro está guardado ficou opcional. A barra da meta é sempre azul.',

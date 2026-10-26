@@ -12,7 +12,7 @@ import CabecalhoUsuario from '../components/CabecalhoUsuario';
 import AlertaModal from '../components/AlertaModal';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
-// 2026-10-20): Finanças é o primeiro módulo. Mercado, Saúde e Hábitos aparecem
+// 2026-10-20): Finanças é o primeiro módulo; Mercado, o segundo (2026-10-26). Saúde e Hábitos aparecem
 // como "Em breve" com nome e, ao tocar, uma frase do que vão fazer (um
 // "gostinho" — usuário, 2026-10-22); um card sem nome sugere que vem mais.
 //
@@ -24,13 +24,6 @@ import AlertaModal from '../components/AlertaModal';
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [
-  {
-    chave: 'mercado',
-    nome: 'Mercado',
-    icone: 'cart-outline',
-    descricao:
-      'Monte sua lista de compras e, ao finalizar, o total vira um gasto em Finanças automaticamente.',
-  },
   {
     chave: 'saude',
     nome: 'Saúde',
@@ -113,6 +106,20 @@ export default function InicioScreen({ navigation }) {
                 A pagar no mês: {formatValue(mes.aPagar)} · A receber: {formatValue(mes.aReceber)}
               </Text>
             )}
+          </TouchableOpacity>
+
+          {/* Mercado: segundo módulo funcional (2026-10-26). */}
+          <TouchableOpacity
+            style={globalStyles.moduleCard}
+            onPress={() => {
+              vibrarLeve();
+              navigation.navigate('Mercado');
+            }}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="cart-outline" size={28} color={colors.primary} />
+            <Text style={globalStyles.moduleCardTitle}>Mercado</Text>
+            <Text style={globalStyles.moduleCardResumo}>Listas de compras</Text>
           </TouchableOpacity>
 
           {MODULOS_EM_BREVE.map((modulo) => (

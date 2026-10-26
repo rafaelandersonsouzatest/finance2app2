@@ -1767,4 +1767,75 @@ export const globalStyles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '600'
   },
+
+  // ── 16. Mercado (lista de compras) ──────────────────────────────────
+  // Título de seção da lista (Hortifrúti, Limpeza…, No carrinho)
+  mercadoSecaoTitulo: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5
+  },
+  // Item já no carrinho: apagado e riscado
+  mercadoItemNoCarrinho: {
+    opacity: 0.55
+  },
+  mercadoTextoRiscado: {
+    textDecorationLine: 'line-through'
+  },
+  // Sugestões do autocompletar, logo abaixo do campo
+  mercadoSugestoes: {
+    backgroundColor: colors.surface,
+    borderRadius: 8,
+    overflow: 'hidden'
+  },
+  mercadoSugestaoItem: {
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight
+  },
+  // Barra fixa de baixo: total do carrinho e "Finalizar"
+  mercadoRodape: {
+    backgroundColor: colors.cardBackground,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight
+  },
+  mercadoRodapeTotal: {
+    color: colors.textPrimary,
+    fontSize: 22,
+    fontWeight: '700'
+  },
+  // Escolha de unidade (un, kg, g…) e de mercado já usado
+  mercadoChip: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderLight
+  },
+  mercadoChipAtivo: {
+    backgroundColor: colors.primary + '15',
+    borderColor: colors.primary
+  },
+  // Botões − / + da quantidade
+  mercadoQuantidadeBotao: {
+    backgroundColor: colors.surface,
+    borderRadius: 22
+  },
+  mercadoQuantidadeTexto: {
+    color: colors.textPrimary,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center'
+  },
+  // Opções de "Finalizar compra" (à vista / cartão / não registrar)
+  mercadoOpcao: {
+    backgroundColor: colors.surface,
+    borderRadius: 12
+  },
+  mercadoOpcaoTitulo: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '600'
+  },
 });

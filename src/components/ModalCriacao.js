@@ -22,7 +22,7 @@ import { MembroSelect } from '../components/MembroSelect';
 import { CartaoSelect } from '../components/CartaoSelect';
 import OpcaoPersonalizarParcelas from './OpcaoPersonalizarParcelas';
 import SeletorModoCalculo from './SeletorModoCalculo';
-import { parseBRL } from '../utils/formatarValor';
+import { parseBRL, formatarBRL } from '../utils/formatarValor';
 import { somarParcelas } from '../utils/parcelamento';
 
 
@@ -36,6 +36,10 @@ const ModalCriacao = ({
   anoSelecionado,
   // Fatura do mês por cartão (da SaidasScreen), só para mostrar na escolha de cartão.
   faturasPorCartao,
+  // Campos já preenchidos ao abrir (ex.: Mercado → gasto com o total da compra)
+  // e o modo de cálculo já escolhido (cartão/empréstimo: 'total' | 'parcela').
+  valoresIniciais,
+  modoCalculoInicial,
 }) => {
   const [bloquearFechamento, setBloquearFechamento] = useState(false);
   const [valores, setValores] = useState({});
@@ -47,12 +51,14 @@ const ModalCriacao = ({
   const [modoCalculo, setModoCalculo] = useState(null);
   const {
         texto: valorTexto,
-        handleChange: handleValorTextoChange
+        handleChange: handleValorTextoChange,
+        setTexto: setValorTexto
       } = useCurrencyInput(valores.valor, (n) => handleChange('valor', n));
 
       const {
         texto: valorTotalTexto,
-        handleChange: handleValorTotalTextoChange
+        handleChange: handleValorTotalTextoChange,
+        setTexto: setValorTotalTexto
       } = useCurrencyInput(valores.valorTotal, (n) => handleChange('valorTotal', n));
 
       const {
@@ -121,8 +127,12 @@ useEffect(() => {
 
 useEffect(() => {
   if (visivel && !valores?.id) { // só limpa se for novo (sem id)
-    setValores(getValoresIniciais());
-    setModoCalculo(null);
+    setValores({ ...getValoresIniciais(), ...valoresIniciais });
+    setModoCalculo(modoCalculoInicial ?? null);
+    // Formulário já preenchido por outro módulo (ex.: total da compra do
+    // Mercado): o texto dos campos de valor também.
+    if (valoresIniciais?.valor) setValorTexto(formatarBRL(valoresIniciais.valor));
+    if (valoresIniciais?.valorTotal) setValorTotalTexto(formatarBRL(valoresIniciais.valorTotal));
   }
 }, [visivel, tipo]);
 

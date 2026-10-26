@@ -181,6 +181,23 @@ Conforme `git status` no momento desta análise:
 - **Falta:** build do APK no EAS (perfil `meuapp`), conferir que a etiqueta do build é a `c07a7aad…`, instalar
   (usuário e primo), publicar a 1.11.6 e juntar `sdk-58` no `master`.
 
+## 5.3 Módulo Mercado — Fase 1 (🚧 2026-10-26, a testar)
+
+- **O que faz:** listas de compras (várias, com nome), autocompletar (catálogo de ~250 itens em
+  `config/catalogoMercado.js` + o que a pessoa já comprou, com tamanho e último preço), quantidade com − / + e
+  unidade (un, kg, g — preço por kg —, L, pct, dz, cx), preço, total do item e do carrinho na hora, itens agrupados por
+  seção (corredor) com o carrinho no fim, comparação com a compra anterior (▲ mais caro / ▼ mais barato) e o menor
+  preço já pago e onde. **Finalizar compra** pergunta onde foi e como foi pago: à vista → gasto já pago; cartão de
+  crédito → compra no cartão (o formulário de Finanças de sempre, já preenchido — `ModalCriacao` ganhou
+  `valoresIniciais`/`modoCalculoInicial`); ou não registrar. O que não foi pego continua na lista.
+- **Dados:** `users/{uid}/listasCompras` (itens dentro do documento) e `users/{uid}/comprasMercado` (cada compra
+  finalizada — fonte do histórico de preço e do autocompletar). Já cobertas pela regra de subcoleções do
+  `firestore.rules` (sem deploy) e incluídas na exclusão de conta. Valores em centavos inteiros (`utils/mercado.js`,
+  testes em `utils/__tests__/mercado.test.js`).
+- **APK 1.12.0:** inclui `expo-camera` (leitor de código de barras da Fase 2, ainda sem uso; sem microfone).
+- **Próximas fases (propostas ao usuário):** 2 — código de barras (Open Food Facts) e comparação por produto exato;
+  3 — QR code da nota fiscal (NFC-e) e lista compartilhada com a família (depende das Conexões/Blaze).
+
 ## 6. Pendências técnicas (arquitetura/dívida)
 
 Ver `ARQUITETURA.md` para o mapeamento completo de pastas/fluxos. Resumo das maiores dívidas:

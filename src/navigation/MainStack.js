@@ -19,6 +19,8 @@ import NotificacoesScreen from '../screens/NotificacoesScreen';
 import SobreScreen from '../screens/SobreScreen';
 import AgendaFinanceiraScreen from '../screens/AgendaFinanceiraScreen';
 import CentralAvisosScreen from '../screens/CentralAvisosScreen';
+import MercadoScreen from '../screens/MercadoScreen';
+import ListaComprasScreen from '../screens/ListaComprasScreen';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
 
@@ -61,6 +63,9 @@ export default function MainStack() {
         component={CentralAvisosScreen}
         options={{ title: 'Central de Avisos' }}
       />
+      {/* Módulo Mercado (2026-10-26): listas de compras. */}
+      <Stack.Screen name="Mercado" component={MercadoScreen} options={{ title: 'Mercado' }} />
+      <Stack.Screen name="ListaCompras" component={ListaComprasScreen} options={{ title: 'Lista' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen
         name="AlterarSenha"
