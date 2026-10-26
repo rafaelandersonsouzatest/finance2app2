@@ -43,8 +43,10 @@ export default function JanelaModal({
 }) {
   const noCentro = posicao === 'centro';
   const [montado, setMontado] = useState(!!visivel);
-  // 0 = fechada, 1 = aberta
-  const progresso = useRef(new Animated.Value(visivel ? 1 : 0)).current;
+  // 0 = fechada, 1 = aberta. Sempre começa fechada: janela que já nasce
+  // visível (ex.: detalhes das Entradas, montados na hora do toque) também
+  // sobe — antes aparecia direto no lugar.
+  const progresso = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visivel) {
