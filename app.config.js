@@ -102,7 +102,8 @@ export default ({ config }) => {
         "expo-image-picker",
         {
           photosPermission: "O app usa suas fotos para você escolher a imagem do seu perfil.",
-          cameraPermission: "O app usa a câmera para você tirar a foto do seu perfil.",
+          // Mesmo texto do expo-camera abaixo (os dois escrevem o mesmo aviso no iPhone).
+          cameraPermission: "O app usa a câmera para tirar a foto do seu perfil e ler códigos de barras no Mercado.",
           // Só foto, nunca vídeo: sem pedir o microfone (permissão sem uso
           // pesa na revisão da loja).
           microphonePermission: false,
@@ -113,6 +114,15 @@ export default ({ config }) => {
         { faceIDPermission: "O app usa o Face ID para você entrar sem digitar a senha." },
       ],
       "@sentry/react-native",
+      // Leitor de código de barras do Mercado (APK 1.12.0, 2026-10-26).
+      [
+        "expo-camera",
+        {
+          cameraPermission: "O app usa a câmera para tirar a foto do seu perfil e ler códigos de barras no Mercado.",
+          microphonePermission: false,
+          recordAudioAndroid: false,
+        },
+      ],
       [
         "expo-splash-screen",
         {
