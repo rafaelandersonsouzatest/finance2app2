@@ -48,7 +48,7 @@ export default function BottomTabs() {
         name="Investimentos" 
         component={InvestimentosScreen}
         options={{
-          tabBarLabel: 'Investir',
+          tabBarLabel: 'Metas',
           tabBarIcon: 'trending-up-outline',
         }}
       />

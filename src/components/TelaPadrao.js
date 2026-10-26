@@ -53,6 +53,7 @@ const InfoRow = ({ icon, label, value, estiloValor, isMonetary = false }) => {
 export default function TelaPadrao({
   
   titulo,
+  tituloCriacao,
   tipo,
   dados = [],
   total = 0,
@@ -372,7 +373,7 @@ const renderHeader = () => (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View>
               <Text style={globalStyles.cardTitle}>
-                {tipo === 'investimento' ? 'Total Investido' : 'Total do Mês'}
+                {tipo === 'investimento' ? 'Total Guardado' : 'Total do Mês'}
               </Text>
               <Text
                 style={[
@@ -529,7 +530,7 @@ const renderHeader = () => (
         aoFechar={() => setModalCriacaoVisivel(false)}
         aoSalvar={handleSalvarCriacao}
         tipo={tipo}
-        titulo={`Novo ${titulo}`}
+        titulo={tituloCriacao || `Novo ${titulo}`}
       />
 
 <ModalDetalhes

@@ -297,7 +297,10 @@ useEffect(() => {
           break;
         }
         case 'investimento':
-          mensagem = `Investimento salvo!\n${valores.nome} - R$ ${Number(valores.valorInicial).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\nMeta: R$ ${Number(valores.meta || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+          mensagem = `Meta salva!\n${valores.nome} - R$ ${Number(valores.valorInicial).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+          if (Number(valores.meta) > 0) {
+            mensagem += `\nQuer juntar: R$ ${Number(valores.meta).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+          }
           break;
         default:
           mensagem = 'Item salvo com sucesso!';
@@ -693,7 +696,7 @@ case 'investimento':
         return (
           <>
             <View>
-              <Text style={globalStyles.label}>Nome do Investimento *</Text>
+              <Text style={globalStyles.label}>Nome da Meta *</Text>
               <TextInput
                 style={globalStyles.input}
                 value={valores.nome || ''}
@@ -724,7 +727,7 @@ case 'investimento':
               />
             </View>
             <View>
-              <Text style={globalStyles.label}>Definir uma meta? (Opcional)</Text>
+              <Text style={globalStyles.label}>Quanto quer juntar? (Opcional)</Text>
               <TextInput
                 style={globalStyles.input}
                 value={metaTexto}

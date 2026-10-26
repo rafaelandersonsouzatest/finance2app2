@@ -203,10 +203,10 @@ const CamposModal = memo(({ tipo, valores, atualizarCampo, marcarComoPago, parce
       case 'investimento':
         return (
           <>
-            <CampoTexto label="Nome do Investimento *" campo="nome" placeholder="Ex: Reserva de Emergência" valores={valores} atualizarCampo={atualizarCampo} />
+            <CampoTexto label="Nome da Meta *" campo="nome" placeholder="Ex: Reserva de Emergência" valores={valores} atualizarCampo={atualizarCampo} />
             <CampoMonetario label="Valor Inicial *" campo="valorInicial" valores={valores} atualizarCampo={atualizarCampo} />
             <CampoTexto label="Instituição *" campo="instituicao" placeholder="Ex: Nubank, XP..." valores={valores} atualizarCampo={atualizarCampo} />
-            <CampoMonetario label="Meta (Opcional)" campo="meta" valores={valores} atualizarCampo={atualizarCampo} />
+            <CampoMonetario label="Quanto quer juntar? (Opcional)" campo="meta" valores={valores} atualizarCampo={atualizarCampo} />
           </>
         );
 

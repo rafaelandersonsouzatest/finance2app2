@@ -159,7 +159,7 @@ export default function ExcluirContaModal({ visivel, onFechar }) {
       </View>
       <Text style={{ color: colors.textPrimary, fontSize: 16, lineHeight: 22 }}>
         Isso apaga <Text style={{ fontWeight: 'bold' }}>definitivamente</Text> todos os seus
-        lançamentos, cartões, empréstimos, investimentos, modelos, categorias e membros, e a sua
+        lançamentos, cartões, empréstimos, metas, modelos, categorias e membros, e a sua
         conta. <Text style={{ fontWeight: 'bold' }}>Não dá para desfazer.</Text>
       </Text>
 

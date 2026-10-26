@@ -62,7 +62,8 @@ const getIconePorCategoria = (categoria) => {
   return (
     <>
       <TelaPadrao
-        titulo="Investimentos"
+        titulo="Metas"
+        tituloCriacao="Nova Meta"
         tipo="investimento"
         dados={investimentos}
         total={totalInvestido}

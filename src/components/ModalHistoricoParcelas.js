@@ -217,7 +217,7 @@ const ResumoFinanceiro = ({
 const TITULO_POR_ENTIDADE_AVULSA = {
   gasto: 'Histórico do Gasto',
   entrada: 'Histórico da Entrada',
-  investimento: 'Histórico do Investimento',
+  investimento: 'Histórico da Meta',
 };
 
 // ==========================================================

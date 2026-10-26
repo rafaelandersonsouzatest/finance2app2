@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.7',
+    data: '2026-10-26',
+    texto: 'Investimentos agora se chama Metas: um lugar para juntar dinheiro para um objetivo (uma viagem, uma reserva, um investimento). Nas movimentações, "Guardar" e "Retirar". A barra da meta é sempre azul.',
+  },
+  {
     versao: '1.11.6',
     data: '2026-10-26',
     texto: 'Todas as janelas abrem do mesmo jeito: o fundo escurece na hora e a janela sobe. Tocar no fundo escuro fecha as janelas de consulta e de escolha; formulários e confirmações só fecham pelos botões, para um toque sem querer não perder o que foi preenchido. No iPhone, o lápis de editar o investimento voltou a funcionar. O campo de membro mostra o avatar.',

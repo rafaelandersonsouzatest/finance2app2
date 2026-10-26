@@ -129,7 +129,7 @@ export default function MovimentacaoInvestModal({
                     tipo === 'Aporte' && globalStyles.tipoTextoAtivo,
                   ]}
                 >
-                  Aporte
+                  Guardar
                 </Text>
               </TouchableOpacity>
 
@@ -146,7 +146,7 @@ export default function MovimentacaoInvestModal({
                     tipo === 'Retirada' && globalStyles.tipoTextoAtivo,
                   ]}
                 >
-                  Retirada
+                  Retirar
                 </Text>
               </TouchableOpacity>
             </View>
@@ -166,7 +166,7 @@ export default function MovimentacaoInvestModal({
             <Text style={globalStyles.label}>Descrição</Text>
             <TextInput
               style={globalStyles.input}
-              placeholder="Ex: Aporte do salário"
+              placeholder="Ex: Sobra do salário"
               placeholderTextColor={colors.textSecondary}
               value={descricao}
               onChangeText={setDescricao}

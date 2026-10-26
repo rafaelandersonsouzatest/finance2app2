@@ -338,7 +338,7 @@ export default function DetalhesInvestimentoModal({
           }}
           item={investment}
           tipo="investimento"
-          titulo="Editar Investimento"
+          titulo="Editar Meta"
         />
 
         <ModalHistoricoParcelas

@@ -27,7 +27,7 @@ const NOME_ENTIDADE = {
   emprestimo: { artigo: 'o empréstimo', criado: 'Empréstimo criado', excluido: 'Empréstimo excluído' },
   gasto: { artigo: 'o gasto', criado: 'Gasto criado', excluido: 'Gasto excluído', pago: 'Gasto pago' },
   entrada: { artigo: 'a entrada', criado: 'Entrada criada', excluido: 'Entrada excluída', pago: 'Entrada recebida' },
-  investimento: { artigo: 'o investimento', criado: 'Investimento criado', excluido: 'Investimento excluído' },
+  investimento: { artigo: 'a meta', criado: 'Meta criada', excluido: 'Meta excluída' },
 };
 
 const formatarValorExibicao = (valor) =>

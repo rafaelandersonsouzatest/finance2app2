@@ -10,15 +10,15 @@ const SecaoInvestimentos = ({ investimentos = [] }) => {
   if (!investimentos || investimentos.length === 0) {
     return (
       <View style={[globalStyles.card, globalStyles.mb16]}>
-        <Text style={globalStyles.subtitle}>Investimentos</Text>
-        <Text style={globalStyles.noDataText}>Nenhum investimento cadastrado.</Text>
+        <Text style={globalStyles.subtitle}>Metas</Text>
+        <Text style={globalStyles.noDataText}>Nenhuma meta cadastrada.</Text>
       </View>
     );
   }
 
   return (
     <View style={[globalStyles.card, globalStyles.summaryCard]}>
-      <Text style={globalStyles.subtitle}>Investimentos</Text>
+      <Text style={globalStyles.subtitle}>Metas</Text>
 
       <View style={globalStyles.gap16}>
         {investimentos.map((investment, index) => {
