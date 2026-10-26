@@ -137,6 +137,13 @@ export const MembroSelect = ({
     onBloquearFechamento?.(false);
   };
 
+  // O lançamento guarda só {id, nome} (ou o nome, nos antigos) — o avatar
+  // vem do cadastro de membros: pelo id ou, sem id, pelo nome.
+  const nomeSelecionado = membroSelecionado?.nome || membroSelecionado;
+  const membroCadastrado = membroSelecionado
+    ? membros.find((m) => (membroSelecionado?.id ? m.id === membroSelecionado.id : m.nome === nomeSelecionado))
+    : null;
+
   // =========================================================
   // 🔹 Render
   // =========================================================
@@ -157,15 +164,13 @@ export const MembroSelect = ({
         <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 1 }}>
           {!!membroSelecionado && (
             <AvatarRenderer
-              avatar={membroSelecionado?.avatar}
-              nome={membroSelecionado?.nome || membroSelecionado}
+              avatar={membroCadastrado?.avatar}
+              nome={nomeSelecionado}
               variante="mini"
             />
           )}
           <Text style={[globalStyles.text, !!membroSelecionado && { marginLeft: 8 }]}>
-            {membroSelecionado
-              ? membroSelecionado?.nome || membroSelecionado
-              : `Selecionar ${label.toLowerCase()}`}
+            {membroSelecionado ? nomeSelecionado : `Selecionar ${label.toLowerCase()}`}
           </Text>
         </View>
         <MaterialIcons name="keyboard-arrow-down" size={24} color={colors.textSecondary} />
