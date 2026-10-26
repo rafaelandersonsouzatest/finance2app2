@@ -175,8 +175,11 @@ Conforme `git status` no momento desta análise:
   também passaram para a `JanelaModal` — hoje só ela usa o `Modal`. Junto: nos detalhes do investimento e na
   movimentação, as janelas filhas (editar, movimentação, histórico, avisos) passaram para DENTRO da janela-mãe — o
   lápis de editar o investimento não abria no iPhone.
-- **Falta:** teste no Expo Go 58 (Android e iPhone), APK novo (etiqueta muda — aproveitar para corrigir os
-  `publish:*` do `package.json` e atualizar `$etiquetaApk` no `publicar.ps1`), depois juntar no `master`.
+- **Preparação do APK 1.11.6 (2026-10-26):** `fingerprint.config.js` tira os `scripts` do `package.json` do cálculo
+  da etiqueta (conferido: mudar os scripts e o `version` não muda mais a etiqueta); atalhos `publish:*` removidos;
+  `version` do `app.json` = 1.11.6; `$etiquetaApk` do `publicar.ps1` = `befeff15…` (etiqueta nova).
+- **Falta:** build do APK no EAS (perfil `meuapp`), conferir que a etiqueta do build é a `befeff15…`, instalar
+  (usuário e primo), publicar a 1.11.6 e juntar `sdk-58` no `master`.
 
 ## 6. Pendências técnicas (arquitetura/dívida)
 
