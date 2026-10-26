@@ -32,7 +32,7 @@ $ErrorActionPreference = "Stop"
 # Etiqueta Android do APK do meu-app instalado hoje (APK 1.11.6, Expo SDK 58,
 # 2026-10-26; o anterior, de 2026-10-10, era aeb2a276...). Atualizar aqui
 # quando sair um APK novo.
-$etiquetaApk = "a89df46c8693f9d5c4ad0a18a36b05ad346a762f"
+$etiquetaApk = "c07a7aadc30b97c5af49fdaf28591b1da9b0b880"
 
 try {
     $env:APP_ENV = $App

@@ -94,6 +94,25 @@ export default ({ config }) => {
       // funcionalidade chegar depois por atualização, sem reinstalar. Ainda
       // não usada no código (2026-10-26).
       "expo-notifications",
+      // Também incluídas no APK 1.11.6 para ativar depois por atualização
+      // (ainda sem uso no código, 2026-10-26): foto no avatar, entrar com
+      // digital/rosto e registro de falhas (Sentry — conta ainda não criada;
+      // envio de arquivos de depuração desligado no eas.json até lá).
+      [
+        "expo-image-picker",
+        {
+          photosPermission: "O app usa suas fotos para você escolher a imagem do seu perfil.",
+          cameraPermission: "O app usa a câmera para você tirar a foto do seu perfil.",
+          // Só foto, nunca vídeo: sem pedir o microfone (permissão sem uso
+          // pesa na revisão da loja).
+          microphonePermission: false,
+        },
+      ],
+      [
+        "expo-local-authentication",
+        { faceIDPermission: "O app usa o Face ID para você entrar sem digitar a senha." },
+      ],
+      "@sentry/react-native",
       [
         "expo-splash-screen",
         {
