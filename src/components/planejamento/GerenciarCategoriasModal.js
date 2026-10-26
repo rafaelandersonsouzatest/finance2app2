@@ -7,7 +7,7 @@
 // duplicada entre os dois, ambos só embrulham CategoriasManager.
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from '../JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
@@ -15,12 +15,7 @@ import CategoriasManager from './CategoriasManager';
 
 export default function GerenciarCategoriasModal({ visivel, onFechar }) {
   return (
-    <Modal
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar}>
       <View style={[globalStyles.modalContainer, { height: '85%', paddingBottom: 0 }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Gerenciar Categorias</Text>
@@ -30,6 +25,6 @@ export default function GerenciarCategoriasModal({ visivel, onFechar }) {
         </View>
         <CategoriasManager />
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

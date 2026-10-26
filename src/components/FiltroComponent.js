@@ -1,13 +1,7 @@
 // src/components/FiltroComponent.js
 import React from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  Modal, 
-  ScrollView, 
-  StyleSheet 
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons  } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 
@@ -21,57 +15,50 @@ const FiltroComponent = ({
   icone = 'filter-outline' 
 }) => {
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="slide"
-      onRequestClose={() => setVisible(false)}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
-          <View style={styles.modalHeader}>
-            <MaterialCommunityIcons  name={icone} size={24} color={colors.primary} />
-            <Text style={styles.modalTitulo}>{titulo}</Text>
-          </View>
-          
-          <ScrollView style={styles.modalScrollView} showsVerticalScrollIndicator={false}>
-            {opcoes.map((opcao, index) => (
-              <TouchableOpacity
-                key={`${opcao}-${index}`}
-                style={[
-                  styles.modalOpcao,
-                  valorAtual === opcao && styles.modalOpcaoSelecionada
-                ]}
-                onPress={() => {
-                  onSelect(opcao);
-                  setVisible(false);
-                }}
-              >
-                <Text style={[
-                  styles.modalOpcaoTexto,
-                  valorAtual === opcao && styles.modalOpcaoTextoSelecionado
-                ]}>
-                  {opcao}
-                </Text>
-                {valorAtual === opcao && (
-                  <MaterialCommunityIcons  name="check-circle-outline" size={20} color={colors.primary} />
-                )}
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          
-          <View style={styles.modalFooter}>
+    <JanelaModal posicao="centro" visivel={visible} aoFechar={() => setVisible(false)} estiloFundo={styles.modalOverlay}>
+      <View style={styles.modalContent}>
+        <View style={styles.modalHeader}>
+          <MaterialCommunityIcons  name={icone} size={24} color={colors.primary} />
+          <Text style={styles.modalTitulo}>{titulo}</Text>
+        </View>
+        
+        <ScrollView style={styles.modalScrollView} showsVerticalScrollIndicator={false}>
+          {opcoes.map((opcao, index) => (
             <TouchableOpacity
-              style={styles.modalBotaoCancelar}
-              onPress={() => setVisible(false)}
+              key={`${opcao}-${index}`}
+              style={[
+                styles.modalOpcao,
+                valorAtual === opcao && styles.modalOpcaoSelecionada
+              ]}
+              onPress={() => {
+                onSelect(opcao);
+                setVisible(false);
+              }}
             >
-              <MaterialCommunityIcons  name="close-outline" size={20} color={colors.error} />
-              <Text style={styles.modalBotaoCancelarTexto}>Cancelar</Text>
+              <Text style={[
+                styles.modalOpcaoTexto,
+                valorAtual === opcao && styles.modalOpcaoTextoSelecionado
+              ]}>
+                {opcao}
+              </Text>
+              {valorAtual === opcao && (
+                <MaterialCommunityIcons  name="check-circle-outline" size={20} color={colors.primary} />
+              )}
             </TouchableOpacity>
-          </View>
+          ))}
+        </ScrollView>
+        
+        <View style={styles.modalFooter}>
+          <TouchableOpacity
+            style={styles.modalBotaoCancelar}
+            onPress={() => setVisible(false)}
+          >
+            <MaterialCommunityIcons  name="close-outline" size={20} color={colors.error} />
+            <Text style={styles.modalBotaoCancelarTexto}>Cancelar</Text>
+          </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 };
 

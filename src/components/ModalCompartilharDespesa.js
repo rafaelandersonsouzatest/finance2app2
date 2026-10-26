@@ -6,7 +6,8 @@
 // valor total enviado quando `origemLancamentoId` está presente, ver
 // functions/divisaoDespesa.js).
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -112,91 +113,89 @@ export default function ModalCompartilharDespesa({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={globalStyles.modalOverlay}>
-        <View style={globalStyles.modalContainer}>
-          <View style={globalStyles.modalHeader}>
-            <Text style={globalStyles.modalTitle}>Compartilhar despesa</Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <AreaFormulario>
-
-            <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>
-              {gasto.descricao || 'Gasto'}
-            </Text>
-            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginBottom: 16 }}>
-              R$ {(valorTotalCentavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </Text>
-
-            <SeletorConexoes
-              conexoes={conexoesAceitas}
-              selecionados={selecionados}
-              onToggle={toggleParticipante}
-              textoVazio="Você ainda não tem nenhuma conexão aceita. Conecte-se com alguém primeiro em Conexões."
-              renderExtra={(c) => (
-                <CampoMonetario
-                  label="Cota desta pessoa"
-                  valor={valoresPorUid[c.usuarioConectadoId] || 0}
-                  onChange={(valor) =>
-                    setValoresPorUid((atual) => ({ ...atual, [c.usuarioConectadoId]: valor }))
-                  }
-                  style={{ marginTop: 8 }}
-                />
-              )}
-              membros={membrosSelecionaveis}
-              membrosSelecionados={membrosSelecionados}
-              onToggleMembro={toggleMembro}
-              renderExtraMembro={(m) => (
-                <CampoMonetario
-                  label="Cota desta pessoa"
-                  valor={valoresPorMembroId[m.id] || 0}
-                  onChange={(valor) => setValoresPorMembroId((atual) => ({ ...atual, [m.id]: valor }))}
-                  style={{ marginTop: 8 }}
-                />
-              )}
-            />
-
-            <View style={{ marginTop: 8, marginBottom: 8 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                Sua cota: R$ {(Math.max(minhaCotaCentavos, 0) / 100).toLocaleString('pt-BR', {
-                  minimumFractionDigits: 2,
-                })}
-              </Text>
-              {minhaCotaCentavos < 0 && (
-                <Text style={{ color: colors.error, fontSize: 13, marginTop: 4 }}>
-                  A soma das cotas não pode passar do valor total.
-                </Text>
-              )}
-            </View>
-
-            {!!errorCompartilhar && (
-              <Text style={{ color: colors.error, marginBottom: 8 }}>{errorCompartilhar}</Text>
-            )}
-
-            <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                backgroundColor: colors.primary,
-                paddingVertical: 12,
-                borderRadius: 8,
-                opacity: podeConfirmar ? 1 : 0.5,
-              }}
-              onPress={handleConfirmar}
-              disabled={!podeConfirmar}
-            >
-              {compartilhando ? (
-                <ActivityIndicator color={colors.textOnColor} />
-              ) : (
-                <Text style={globalStyles.saveButtonText}>Compartilhar</Text>
-              )}
-            </TouchableOpacity>
-          </AreaFormulario>
+    <JanelaModal visivel={visible} aoFechar={onClose}>
+      <View style={globalStyles.modalContainer}>
+        <View style={globalStyles.modalHeader}>
+          <Text style={globalStyles.modalTitle}>Compartilhar despesa</Text>
+          <TouchableOpacity onPress={onClose}>
+            <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
+        <AreaFormulario>
+
+          <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>
+            {gasto.descricao || 'Gasto'}
+          </Text>
+          <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginBottom: 16 }}>
+            R$ {(valorTotalCentavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          </Text>
+
+          <SeletorConexoes
+            conexoes={conexoesAceitas}
+            selecionados={selecionados}
+            onToggle={toggleParticipante}
+            textoVazio="Você ainda não tem nenhuma conexão aceita. Conecte-se com alguém primeiro em Conexões."
+            renderExtra={(c) => (
+              <CampoMonetario
+                label="Cota desta pessoa"
+                valor={valoresPorUid[c.usuarioConectadoId] || 0}
+                onChange={(valor) =>
+                  setValoresPorUid((atual) => ({ ...atual, [c.usuarioConectadoId]: valor }))
+                }
+                style={{ marginTop: 8 }}
+              />
+            )}
+            membros={membrosSelecionaveis}
+            membrosSelecionados={membrosSelecionados}
+            onToggleMembro={toggleMembro}
+            renderExtraMembro={(m) => (
+              <CampoMonetario
+                label="Cota desta pessoa"
+                valor={valoresPorMembroId[m.id] || 0}
+                onChange={(valor) => setValoresPorMembroId((atual) => ({ ...atual, [m.id]: valor }))}
+                style={{ marginTop: 8 }}
+              />
+            )}
+          />
+
+          <View style={{ marginTop: 8, marginBottom: 8 }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+              Sua cota: R$ {(Math.max(minhaCotaCentavos, 0) / 100).toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+              })}
+            </Text>
+            {minhaCotaCentavos < 0 && (
+              <Text style={{ color: colors.error, fontSize: 13, marginTop: 4 }}>
+                A soma das cotas não pode passar do valor total.
+              </Text>
+            )}
+          </View>
+
+          {!!errorCompartilhar && (
+            <Text style={{ color: colors.error, marginBottom: 8 }}>{errorCompartilhar}</Text>
+          )}
+
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: colors.primary,
+              paddingVertical: 12,
+              borderRadius: 8,
+              opacity: podeConfirmar ? 1 : 0.5,
+            }}
+            onPress={handleConfirmar}
+            disabled={!podeConfirmar}
+          >
+            {compartilhando ? (
+              <ActivityIndicator color={colors.textOnColor} />
+            ) : (
+              <Text style={globalStyles.saveButtonText}>Compartilhar</Text>
+            )}
+          </TouchableOpacity>
+        </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

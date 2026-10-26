@@ -1,12 +1,6 @@
 import { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ScrollView } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -150,213 +144,214 @@ export default function DetalhesInvestimentoModal({
 
   return (
     <>
-      <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <View style={globalStyles.modalOverlay}>
-          <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
-            {/* Header */}
-            <View style={globalStyles.modalHeader}>
-              <Text style={globalStyles.modalTitle}>{nome}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {/* 🕘 Botão para abrir a Linha do Tempo do investimento (ver
-                    ARQUITETURA.md seção 18) — diferente do "Histórico de
-                    Movimentações" abaixo, que é sobre aportes/resgates. */}
-                <TouchableOpacity
-                  onPress={() => setHistoricoVisible(true)}
-                  style={{ marginRight: 15 }}
-                >
-                  <MaterialCommunityIcons
-                    name="history"
-                    size={30}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-                {/* ✏️ Botão para abrir ModalEdicao do investimento */}
-                <TouchableOpacity
-                  onPress={() => setModalEdicaoVisible(true)}
-                  style={{ marginRight: 15 }}
-                >
-                  <MaterialCommunityIcons
-                    name="pencil-circle-outline"
-                    size={32}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={onClose}>
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={32}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
+      <JanelaModal visivel={visible} aoFechar={onClose}>
+        <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
+          {/* Header */}
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>{nome}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {/* 🕘 Botão para abrir a Linha do Tempo do investimento (ver
+                  ARQUITETURA.md seção 18) — diferente do "Histórico de
+                  Movimentações" abaixo, que é sobre aportes/resgates. */}
+              <TouchableOpacity
+                onPress={() => setHistoricoVisible(true)}
+                style={{ marginRight: 15 }}
+              >
+                <MaterialCommunityIcons
+                  name="history"
+                  size={30}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+              {/* ✏️ Botão para abrir ModalEdicao do investimento */}
+              <TouchableOpacity
+                onPress={() => setModalEdicaoVisible(true)}
+                style={{ marginRight: 15 }}
+              >
+                <MaterialCommunityIcons
+                  name="pencil-circle-outline"
+                  size={32}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onClose}>
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={32}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
             </View>
+          </View>
 
-            <Text style={globalStyles.modalSubtitle}>{instituicao}</Text>
+          <Text style={globalStyles.modalSubtitle}>{instituicao}</Text>
 
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 20 }}
-            >
-              <Text style={globalStyles.modalSectionTitle}>Valor Atual</Text>
-              <Text style={globalStyles.modalValorAtual}>
-                R${' '}
-                {valorAtualSeguro.toLocaleString('pt-BR', {
-                  minimumFractionDigits: 2,
-                })}
-              </Text>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 20 }}
+          >
+            <Text style={globalStyles.modalSectionTitle}>Valor Atual</Text>
+            <Text style={globalStyles.modalValorAtual}>
+              R${' '}
+              {valorAtualSeguro.toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+              })}
+            </Text>
 
-              {metaSegura > 0 && (
-                <>
-                  <ProgressBar progress={progresso} color={colors.primary} />
-                  <View style={globalStyles.modalProgressLabels}>
-                    <Text style={globalStyles.textSecondary}>
-                      Meta: R${' '}
-                      {metaSegura.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                      })}
-                    </Text>
-                    <Text style={globalStyles.textSecondary}>
-                      {progresso.toFixed(1)}%
-                    </Text>
-                  </View>
-                </>
-              )}
+            {metaSegura > 0 && (
+              <>
+                <ProgressBar progress={progresso} color={colors.primary} />
+                <View style={globalStyles.modalProgressLabels}>
+                  <Text style={globalStyles.textSecondary}>
+                    Meta: R${' '}
+                    {metaSegura.toLocaleString('pt-BR', {
+                      minimumFractionDigits: 2,
+                    })}
+                  </Text>
+                  <Text style={globalStyles.textSecondary}>
+                    {progresso.toFixed(1)}%
+                  </Text>
+                </View>
+              </>
+            )}
 
-              <Text style={globalStyles.modalSectionTitle}>
-                Histórico de Movimentações
-              </Text>
-              {movimentacoes.length > 0 ? (
-                <FlatList
-                  data={[...movimentacoes].reverse()}
-                  keyExtractor={(item) => item.id}
-                  renderItem={({ item }) => (
-                    <TouchableOpacity onLongPress={() => handleLongPress(item)}>
-                      <View style={globalStyles.listItem}>
-                        <MaterialCommunityIcons
-                          name={
-                            item.tipo === 'Aporte'
-                              ? 'arrow-up-circle'
-                              : 'arrow-down-circle'
-                          }
-                          size={28}
-                          color={
-                            item.tipo === 'Aporte'
-                              ? colors.balance
-                              : colors.decorativeRed
-                          }
-                          style={globalStyles.listItemIcon}
-                        />
-                        <View style={globalStyles.listItemInfo}>
-                          <Text style={globalStyles.listItemTitle}>
-                            {item.descricao || 'Sem descrição'}
-                          </Text>
-                          <Text style={globalStyles.listItemSubtitle}>
-                            {item.data
-                              ? new Date(item.data).toLocaleDateString(
-                                  'pt-BR',
-                                  { timeZone: 'UTC' }
-                                )
-                              : ''}
-                          </Text>
-                        </View>
-                        <Text
-                          style={[
-                            globalStyles.value,
-                            {
-                              color:
-                                item.tipo === 'Aporte'
-                                  ? colors.income
-                                  : colors.expense,
-                            },
-                          ]}
-                        >
-                          {item.tipo === 'Aporte' ? '+' : '-'} R${' '}
-                          {Number(item.valor ?? 0).toLocaleString('pt-BR', {
-                            minimumFractionDigits: 2,
-                          })}
+            <Text style={globalStyles.modalSectionTitle}>
+              Histórico de Movimentações
+            </Text>
+            {movimentacoes.length > 0 ? (
+              <FlatList
+                data={[...movimentacoes].reverse()}
+                keyExtractor={(item) => item.id}
+                renderItem={({ item }) => (
+                  <TouchableOpacity onLongPress={() => handleLongPress(item)}>
+                    <View style={globalStyles.listItem}>
+                      <MaterialCommunityIcons
+                        name={
+                          item.tipo === 'Aporte'
+                            ? 'arrow-up-circle'
+                            : 'arrow-down-circle'
+                        }
+                        size={28}
+                        color={
+                          item.tipo === 'Aporte'
+                            ? colors.balance
+                            : colors.decorativeRed
+                        }
+                        style={globalStyles.listItemIcon}
+                      />
+                      <View style={globalStyles.listItemInfo}>
+                        <Text style={globalStyles.listItemTitle}>
+                          {item.descricao || 'Sem descrição'}
+                        </Text>
+                        <Text style={globalStyles.listItemSubtitle}>
+                          {item.data
+                            ? new Date(item.data).toLocaleDateString(
+                                'pt-BR',
+                                { timeZone: 'UTC' }
+                              )
+                            : ''}
                         </Text>
                       </View>
-                    </TouchableOpacity>
-                  )}
-                  scrollEnabled={false}
-                />
-              ) : (
-                <Text style={globalStyles.noDataText}>
-                  Nenhuma movimentação registrada.
-                </Text>
-              )}
-            </ScrollView>
-
-            <TouchableOpacity
-              style={globalStyles.modalBotaoAdd}
-              onPress={() => {
-                setMovimentoEmEdicao(null);
-                setModalMovVisible(true);
-              }}
-            >
-              <MaterialCommunityIcons name="plus" size={20} color={colors.textOnColor} />
-              <Text style={globalStyles.modalBotaoAddTexto}>
-                {' '}
-                Adicionar Movimentação
+                      <Text
+                        style={[
+                          globalStyles.value,
+                          {
+                            color:
+                              item.tipo === 'Aporte'
+                                ? colors.income
+                                : colors.expense,
+                          },
+                        ]}
+                      >
+                        {item.tipo === 'Aporte' ? '+' : '-'} R${' '}
+                        {Number(item.valor ?? 0).toLocaleString('pt-BR', {
+                          minimumFractionDigits: 2,
+                        })}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+                scrollEnabled={false}
+              />
+            ) : (
+              <Text style={globalStyles.noDataText}>
+                Nenhuma movimentação registrada.
               </Text>
-            </TouchableOpacity>
-          </View>
+            )}
+          </ScrollView>
+
+          <TouchableOpacity
+            style={globalStyles.modalBotaoAdd}
+            onPress={() => {
+              setMovimentoEmEdicao(null);
+              setModalMovVisible(true);
+            }}
+          >
+            <MaterialCommunityIcons name="plus" size={20} color={colors.textOnColor} />
+            <Text style={globalStyles.modalBotaoAddTexto}>
+              {' '}
+              Adicionar Movimentação
+            </Text>
+          </TouchableOpacity>
         </View>
-      </Modal>
 
-      {/* Modal para adicionar/editar movimentação */}
-      <MovimentacaoInvestModal
-        visible={modalMovVisible}
-        onClose={() => {
-          setMovimentoEmEdicao(null);
-          setModalMovVisible(false);
-        }}
-        onSave={handleSalvarMovimentacao}
-        initialData={movimentoEmEdicao}
-        saldoAtual={valorAtualSeguro}
-      />
+        {/* As janelas abaixo ficam DENTRO da janela de detalhes: no iPhone, uma
+            janela aberta ao lado de outra não aparece e trava a tela (era o
+            lápis de editar que não abria). */}
+        {/* Modal para adicionar/editar movimentação */}
+        <MovimentacaoInvestModal
+          visible={modalMovVisible}
+          onClose={() => {
+            setMovimentoEmEdicao(null);
+            setModalMovVisible(false);
+          }}
+          onSave={handleSalvarMovimentacao}
+          initialData={movimentoEmEdicao}
+          saldoAtual={valorAtualSeguro}
+        />
 
-      <AlertaModal
-        visible={alerta.visible}
-        titulo={alerta.titulo}
-        mensagem={alerta.mensagem}
-        botoes={alerta.botoes}
-        onClose={() => setAlerta((a) => ({ ...a, visible: false }))}
-      />
+        <AlertaModal
+          visible={alerta.visible}
+          titulo={alerta.titulo}
+          mensagem={alerta.mensagem}
+          botoes={alerta.botoes}
+          onClose={() => setAlerta((a) => ({ ...a, visible: false }))}
+        />
 
-<ModalEdicao
-  visivel={modalEdicaoVisible}
-  aoFechar={() => setModalEdicaoVisible(false)}
-  aoSalvar={async (dados) => {
-    try {
-      // ✅ Corrigido: passa apenas id e dados, conforme assinatura do hook
-      await onUpdateInvestment(id, dados);
-      setModalEdicaoVisible(false);
-    } catch (err) {
-      // Mantém o ModalEdicao aberto para o usuário corrigir o valor.
-      mostrarErro('Não foi possível salvar', err);
-    }
-  }}
-  aoExcluir={async () => {
-    await onDeleteInvestment(id);
-    setModalEdicaoVisible(false);
-    onClose();
-  }}
-  item={investment}
-  tipo="investimento"
-  titulo="Editar Investimento"
-/>
+        <ModalEdicao
+          visivel={modalEdicaoVisible}
+          aoFechar={() => setModalEdicaoVisible(false)}
+          aoSalvar={async (dados) => {
+            try {
+              // ✅ Corrigido: passa apenas id e dados, conforme assinatura do hook
+              await onUpdateInvestment(id, dados);
+              setModalEdicaoVisible(false);
+            } catch (err) {
+              // Mantém o ModalEdicao aberto para o usuário corrigir o valor.
+              mostrarErro('Não foi possível salvar', err);
+            }
+          }}
+          aoExcluir={async () => {
+            await onDeleteInvestment(id);
+            setModalEdicaoVisible(false);
+            onClose();
+          }}
+          item={investment}
+          tipo="investimento"
+          titulo="Editar Investimento"
+        />
 
-      <ModalHistoricoParcelas
-        visible={historicoVisible}
-        onClose={() => setHistoricoVisible(false)}
-        item={{
-          entidadeId: id,
-          entidade: 'investimento',
-          descricao: nome,
-          collectionName: 'investimentos',
-        }}
-      />
+        <ModalHistoricoParcelas
+          visible={historicoVisible}
+          onClose={() => setHistoricoVisible(false)}
+          item={{
+            entidadeId: id,
+            entidade: 'investimento',
+            descricao: nome,
+            collectionName: 'investimentos',
+          }}
+        />
+      </JanelaModal>
     </>
   );
 }

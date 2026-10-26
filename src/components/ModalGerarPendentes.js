@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
@@ -46,80 +47,78 @@ export default function ModalGerarPendentes({
   const isEntrada = tipo === 'entrada';
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={onDismiss}>
-      <View style={styles.overlay}>
-        <View style={styles.container}>
-          <View style={styles.cabecalho}>
-            <Text style={styles.titulo}>
-              {isEntrada ? 'Gerar entradas do mês' : 'Gerar gastos do mês'}
-            </Text>
-            <TouchableOpacity onPress={onClose} disabled={gerando}>
-              <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.subtitulo}>
-            Estes modelos ainda não foram lançados neste mês. Escolha quais gerar:
+    <JanelaModal posicao="centro" visivel={visible} aoFechar={gerando ? undefined : onClose} onDismiss={onDismiss} estiloFundo={styles.overlay} fecharAoTocarFora={false}>
+      <View style={styles.container}>
+        <View style={styles.cabecalho}>
+          <Text style={styles.titulo}>
+            {isEntrada ? 'Gerar entradas do mês' : 'Gerar gastos do mês'}
           </Text>
-
-          <TouchableOpacity onPress={alternarTodos} style={styles.linha} disabled={gerando}>
-            <MaterialCommunityIcons
-              name={todosMarcados ? 'checkbox-marked' : 'checkbox-blank-outline'}
-              size={22}
-              color={colors.primary}
-            />
-            <Text style={[styles.textoLinha, { fontWeight: '600' }]}>
-              {todosMarcados ? 'Desmarcar todos' : 'Marcar todos'}
-            </Text>
-          </TouchableOpacity>
-
-          <ScrollView style={styles.lista} showsVerticalScrollIndicator={false}>
-            {ordenados.map((modelo) => (
-              <TouchableOpacity
-                key={modelo.id}
-                onPress={() => alternar(modelo.id)}
-                style={styles.linha}
-                disabled={gerando}
-              >
-                <MaterialCommunityIcons
-                  name={selecionados.includes(modelo.id) ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                  size={22}
-                  color={colors.primary}
-                />
-                <View style={{ marginLeft: 8, flex: 1 }}>
-                  <Text style={[styles.textoLinha, { marginLeft: 0 }]} numberOfLines={1}>
-                    {modelo.descricao}
-                  </Text>
-                  <Text style={styles.detalhe}>
-                    {textoValor(modelo)} · Dia {modelo.diaVencimento || modelo.diaDoMes}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          <TouchableOpacity
-            onPress={() => onConfirmar(selecionados)}
-            disabled={gerando || selecionados.length === 0}
-            style={[
-              globalStyles.saveButton,
-              styles.botao,
-              (gerando || selecionados.length === 0) && { opacity: 0.5 },
-            ]}
-          >
-            {gerando ? (
-              <ActivityIndicator color={colors.textOnColor} />
-            ) : (
-              <Text style={globalStyles.saveButtonText}>
-                {selecionados.length === 0
-                  ? 'Nenhum selecionado'
-                  : `Gerar ${selecionados.length} ${selecionados.length === 1 ? 'item' : 'itens'}`}
-              </Text>
-            )}
+          <TouchableOpacity onPress={onClose} disabled={gerando}>
+            <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
+
+        <Text style={styles.subtitulo}>
+          Estes modelos ainda não foram lançados neste mês. Escolha quais gerar:
+        </Text>
+
+        <TouchableOpacity onPress={alternarTodos} style={styles.linha} disabled={gerando}>
+          <MaterialCommunityIcons
+            name={todosMarcados ? 'checkbox-marked' : 'checkbox-blank-outline'}
+            size={22}
+            color={colors.primary}
+          />
+          <Text style={[styles.textoLinha, { fontWeight: '600' }]}>
+            {todosMarcados ? 'Desmarcar todos' : 'Marcar todos'}
+          </Text>
+        </TouchableOpacity>
+
+        <ScrollView style={styles.lista} showsVerticalScrollIndicator={false}>
+          {ordenados.map((modelo) => (
+            <TouchableOpacity
+              key={modelo.id}
+              onPress={() => alternar(modelo.id)}
+              style={styles.linha}
+              disabled={gerando}
+            >
+              <MaterialCommunityIcons
+                name={selecionados.includes(modelo.id) ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={22}
+                color={colors.primary}
+              />
+              <View style={{ marginLeft: 8, flex: 1 }}>
+                <Text style={[styles.textoLinha, { marginLeft: 0 }]} numberOfLines={1}>
+                  {modelo.descricao}
+                </Text>
+                <Text style={styles.detalhe}>
+                  {textoValor(modelo)} · Dia {modelo.diaVencimento || modelo.diaDoMes}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <TouchableOpacity
+          onPress={() => onConfirmar(selecionados)}
+          disabled={gerando || selecionados.length === 0}
+          style={[
+            globalStyles.saveButton,
+            styles.botao,
+            (gerando || selecionados.length === 0) && { opacity: 0.5 },
+          ]}
+        >
+          {gerando ? (
+            <ActivityIndicator color={colors.textOnColor} />
+          ) : (
+            <Text style={globalStyles.saveButtonText}>
+              {selecionados.length === 0
+                ? 'Nenhum selecionado'
+                : `Gerar ${selecionados.length} ${selecionados.length === 1 ? 'item' : 'itens'}`}
+            </Text>
+          )}
+        </TouchableOpacity>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }
 

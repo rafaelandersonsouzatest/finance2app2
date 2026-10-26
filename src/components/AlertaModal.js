@@ -1,4 +1,5 @@
-import { Modal, View, Text, TouchableOpacity, StyleSheet, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 
@@ -30,55 +31,51 @@ export default function AlertaModal({
   const temBotoesCustomizados = botoes && botoes.length > 0;
 
   return (
-    <Modal
-      visible={visible}
-      animationType="fade"
-      transparent
-      onRequestClose={onClose}
+    <JanelaModal
+      posicao="centro"
+      visivel={visible}
+      aoFechar={onClose}
+      estiloFundo={styles.overlay}
+      // Aviso simples fecha pelo fundo; com escolha ("Excluir?") só pelos botões.
+      fecharAoTocarFora={!temBotoesCustomizados}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View style={styles.container}>
-              <View style={styles.iconContainer}>
-                <MaterialCommunityIcons name={icone} size={48} color={corIcone} />
-              </View>
-
-              <Text style={styles.titulo}>{titulo}</Text>
-              <Text style={styles.mensagem}>{mensagem}</Text>
-
-              {/* Renderização condicional: ou múltiplos botões, ou o botão único */}
-              {temBotoesCustomizados ? (
-                <View style={styles.botoesContainer}>
-                  {botoes.map((botao, index) => (
-                    <TouchableOpacity
-                      key={index}
-                      style={[
-                        styles.botao,
-                        botao.style === 'destructive' ? styles.botaoDestructive : styles.botaoPrimary,
-                        botoes.length > 1 && { flex: 1 }
-                      ]}
-                      onPress={botao.onPress}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.textoBotao}>{botao.texto}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              ) : (
-                <TouchableOpacity
-                  style={[styles.botao, styles.botaoPrimary]}
-                  onPress={onClose}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.textoBotao}>{textoBotao}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </TouchableWithoutFeedback>
+      <View style={styles.container}>
+        <View style={styles.iconContainer}>
+          <MaterialCommunityIcons name={icone} size={48} color={corIcone} />
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+
+        <Text style={styles.titulo}>{titulo}</Text>
+        <Text style={styles.mensagem}>{mensagem}</Text>
+
+        {/* Renderização condicional: ou múltiplos botões, ou o botão único */}
+        {temBotoesCustomizados ? (
+          <View style={styles.botoesContainer}>
+            {botoes.map((botao, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[
+                  styles.botao,
+                  botao.style === 'destructive' ? styles.botaoDestructive : styles.botaoPrimary,
+                  botoes.length > 1 && { flex: 1 }
+                ]}
+                onPress={botao.onPress}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.textoBotao}>{botao.texto}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.botao, styles.botaoPrimary]}
+            onPress={onClose}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.textoBotao}>{textoBotao}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </JanelaModal>
   );
 }
 

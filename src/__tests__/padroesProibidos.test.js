@@ -43,4 +43,11 @@ describe('padrões proibidos', () => {
   it('nenhuma data cortada do toISOString()', () => {
     expect(ocorrencias(/toISOString\(\)\s*\.\s*(split\(\s*['"]T['"]\s*\)|slice\(\s*0\s*,\s*10\s*\)|substring\(\s*0\s*,\s*10\s*\))/)).toEqual([]);
   });
+
+  // react-native-modal: abandonada e quebrada no React Native 0.88 (usa o
+  // InteractionManager, removido) — removida em 2026-10-25. Use a
+  // JanelaModal (components/JanelaModal.js).
+  it('nenhum import da react-native-modal', () => {
+    expect(ocorrencias(/from\s+['"]react-native-modal['"]|require\(\s*['"]react-native-modal['"]\s*\)/)).toEqual([]);
+  });
 });

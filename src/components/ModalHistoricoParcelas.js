@@ -1,13 +1,6 @@
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
@@ -404,68 +397,66 @@ export default function ModalHistoricoParcelas({ visible, onClose, item }) {
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={globalStyles.modalOverlay}>
-        {/* 🔹 `height` fixo, não `maxHeight` (diferente de todo outro modal do
-            app) — `ModernTabs` precisa de um pai com altura CONCRETA pra seu
-            `flex:1` interno funcionar; com `maxHeight` (encolhe até caber o
-            conteúdo), o `flex:1` não tem espaço nenhum pra distribuir e a
-            aba fica com ~0px de altura (achado real, ver ARQUITETURA.md
-            seção 19.8). Não trocar de volta para `maxHeight`. */}
-        <View style={[globalStyles.modalContainer, { height: '85%' }, { paddingBottom: 20 + insets.bottom }]}>
-          <View style={globalStyles.modalHeader}>
-            <Text style={globalStyles.modalTitle}>
-              {ehAgrupado
-                ? item?.collectionName === 'emprestimos'
-                  ? 'Histórico do Empréstimo'
-                  : 'Histórico da Compra'
-                : TITULO_POR_ENTIDADE_AVULSA[item?.entidade] || 'Histórico'}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons
-                name="close-circle"
-                size={32}
-                color={colors.textSecondary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <Text
-            style={[
-              globalStyles.modalSubtitle,
-              { marginTop: -10, marginBottom: 10 },
-            ]}
-          >
-            {item?.descricao || ''}
+    <JanelaModal visivel={visible} aoFechar={onClose}>
+      {/* 🔹 `height` fixo, não `maxHeight` (diferente de todo outro modal do
+          app) — `ModernTabs` precisa de um pai com altura CONCRETA pra seu
+          `flex:1` interno funcionar; com `maxHeight` (encolhe até caber o
+          conteúdo), o `flex:1` não tem espaço nenhum pra distribuir e a
+          aba fica com ~0px de altura (achado real, ver ARQUITETURA.md
+          seção 19.8). Não trocar de volta para `maxHeight`. */}
+      <View style={[globalStyles.modalContainer, { height: '85%' }, { paddingBottom: 20 + insets.bottom }]}>
+        <View style={globalStyles.modalHeader}>
+          <Text style={globalStyles.modalTitle}>
+            {ehAgrupado
+              ? item?.collectionName === 'emprestimos'
+                ? 'Histórico do Empréstimo'
+                : 'Histórico da Compra'
+              : TITULO_POR_ENTIDADE_AVULSA[item?.entidade] || 'Histórico'}
           </Text>
+          <TouchableOpacity onPress={onClose}>
+            <MaterialCommunityIcons
+              name="close-circle"
+              size={32}
+              color={colors.textSecondary}
+            />
+          </TouchableOpacity>
+        </View>
 
-          {ehAgrupado ? (
-            <ModernTabs
-              tabs={[
-                { key: 'parcelas', label: 'Parcelas', icon: 'format-list-bulleted' },
-                { key: 'linhaDoTempo', label: 'Linha do Tempo', icon: 'timeline-clock-outline' },
-              ]}
-              activeTab={abaAtiva}
-              setActiveTab={setAbaAtiva}
-            >
-              <View tabKey="parcelas" style={{ flex: 1 }}>
-                {renderContent()}
-              </View>
-              <ScrollView tabKey="linhaDoTempo" showsVerticalScrollIndicator={false}>
-                <LinhaDoTempoEventos eventos={eventos} carregando={carregandoEventos} meuUid={user?.uid} />
-              </ScrollView>
-            </ModernTabs>
-          ) : (
-            // 🔹 Gasto/entrada/investimento não têm parcelas — só a Linha do
-            // Tempo faz sentido, então nem entram no ModernTabs (que exige
-            // altura fixa do pai, ver ARQUITETURA.md seção 19.8, sem
-            // necessidade aqui já que é conteúdo único).
-            <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+        <Text
+          style={[
+            globalStyles.modalSubtitle,
+            { marginTop: -10, marginBottom: 10 },
+          ]}
+        >
+          {item?.descricao || ''}
+        </Text>
+
+        {ehAgrupado ? (
+          <ModernTabs
+            tabs={[
+              { key: 'parcelas', label: 'Parcelas', icon: 'format-list-bulleted' },
+              { key: 'linhaDoTempo', label: 'Linha do Tempo', icon: 'timeline-clock-outline' },
+            ]}
+            activeTab={abaAtiva}
+            setActiveTab={setAbaAtiva}
+          >
+            <View tabKey="parcelas" style={{ flex: 1 }}>
+              {renderContent()}
+            </View>
+            <ScrollView tabKey="linhaDoTempo" showsVerticalScrollIndicator={false}>
               <LinhaDoTempoEventos eventos={eventos} carregando={carregandoEventos} meuUid={user?.uid} />
             </ScrollView>
-          )}
-        </View>
+          </ModernTabs>
+        ) : (
+          // 🔹 Gasto/entrada/investimento não têm parcelas — só a Linha do
+          // Tempo faz sentido, então nem entram no ModernTabs (que exige
+          // altura fixa do pai, ver ARQUITETURA.md seção 19.8, sem
+          // necessidade aqui já que é conteúdo único).
+          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+            <LinhaDoTempoEventos eventos={eventos} carregando={carregandoEventos} meuUid={user?.uid} />
+          </ScrollView>
+        )}
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

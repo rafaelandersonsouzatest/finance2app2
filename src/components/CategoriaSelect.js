@@ -21,7 +21,7 @@
 // verdadeiro — não implementado agora, só deixado como extensão natural.
 import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, TextInput, FlatList } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import AreaFormulario from './AreaFormulario';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCategorias } from '../hooks/useCategorias';
@@ -175,12 +175,7 @@ export default function CategoriaSelect({
         <MaterialCommunityIcons name="chevron-down" size={22} color={colors.textSecondary} />
       </TouchableOpacity>
 
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={visivel}
-        onBackdropPress={fechar}
-        onBackButtonPress={fechar}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={visivel} aoFechar={fechar} fecharAoTocarFora>
         <View style={[globalStyles.modalContainer, { maxHeight: '80%' }]}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>
@@ -364,7 +359,7 @@ export default function CategoriaSelect({
             </TouchableOpacity>
           </AreaFormulario>
         </View>
-      </Modal>
+      </JanelaModal>
 
       <GerenciarCategoriasModal visivel={gerenciarVisivel} onFechar={fecharGerenciar} />
     </View>

@@ -309,7 +309,7 @@ Por quê um Stack e não telas dentro do próprio bottom sheet: as categorias (e
 
 ### 11.3 O menu em si: bottom sheet, sem nova dependência
 
-`react-native-modal` já é usado em 5 arquivos (`ContaCriadaModal.js`, `GerenciarMembrosModal.js`, `MembroSelect.js`, `ModalCriacao.js`, `ModalEdicao.js`) com o padrão `style={{ justifyContent: 'flex-end', margin: 0 }}` — é literalmente um bottom sheet. O novo `UserMenu.js` reaproveita esse mesmo padrão, sem adicionar `@gorhom/bottom-sheet` ou similar.
+*(Histórico — desde 2026-10-25 as janelas usam a `JanelaModal`, ver `PROJECT_STATUS.md` seção 5.2.)* `react-native-modal` já é usado em 5 arquivos (`ContaCriadaModal.js`, `GerenciarMembrosModal.js`, `MembroSelect.js`, `ModalCriacao.js`, `ModalEdicao.js`) com o padrão `style={{ justifyContent: 'flex-end', margin: 0 }}` — é literalmente um bottom sheet. O novo `UserMenu.js` reaproveita esse mesmo padrão, sem adicionar `@gorhom/bottom-sheet` ou similar.
 
 Cada categoria (exceto "Sair") fecha o sheet e navega (`navigation.navigate('Conta')` etc.) para a tela correspondente no `RootStack`. "Sair" não navega — chama `useAuth().logout()` direto, com uma confirmação (mesmo padrão de alerta destrutivo já usado em `GerenciarMembrosModal.js`).
 

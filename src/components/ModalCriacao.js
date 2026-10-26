@@ -5,7 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
-import ModalRN from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import AreaFormulario from './AreaFormulario';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -748,20 +748,18 @@ case 'investimento':
 
 return (
   <>
-    <ModalRN statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={() => { if (!bloquearFechamento) aoFechar(); }}
-      onBackButtonPress={() => { if (!bloquearFechamento) aoFechar(); }} // Android
+    <JanelaModal
+      visivel={visivel}
+      aoFechar={() => { if (!bloquearFechamento) aoFechar(); }}
       onDismiss={aoTerminarDeFechar}
-      useNativeDriver
-      hideModalContentWhileAnimating
-      propagateSwipe={false}
-      style={globalStyles.bottomSheetModal}
     >
       {/* Teclado tratado só pelo AreaFormulario — antes havia duas proteções
           ao mesmo tempo (`avoidKeyboard` da lib + KeyboardAvoidingView
-          "height"), que no Android calculavam o espaço errado. */}
-      <View style={globalStyles.modalOverlay}>
+          "height"), que no Android calculavam o espaço errado.
+          Sem fundo escuro próprio: o da JanelaModal já escurece e fecha ao
+          toque (um segundo fundo por cima escurecia em dobro e segurava o
+          toque, 2026-10-25). */}
+      <>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{titulo || `Novo ${tipo}`}</Text>
@@ -797,7 +795,7 @@ return (
             {renderCamposPorTipo()}
           </AreaFormulario>
         </View>
-      </View>
+      </>
 
       {/* Com o formulário aberto (ex.: "Campos obrigatórios"), o aviso é
           desenhado DENTRO dele — no iPhone, um modal ao lado de outro aberto
@@ -809,7 +807,7 @@ return (
           {...alerta}
         />
       )}
-    </ModalRN>
+    </JanelaModal>
 
     {/* Com o formulário fechado (ex.: "Sucesso!" depois de salvar), o aviso
         fica fora dele — senão sumiria junto com o formulário. */}

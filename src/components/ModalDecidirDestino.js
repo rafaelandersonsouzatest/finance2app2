@@ -10,7 +10,8 @@
 // alguém que ainda não fazia parte da divisão, sem precisar devolver para o
 // criador primeiro. Reaproveita SeletorConexoes em modo de seleção única.
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -73,104 +74,102 @@ export default function ModalDecidirDestino({
   const temNovaPessoaDisponivel = conexoesAceitas.length > 0 || membrosSelecionaveis.length > 0;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={globalStyles.modalOverlay}>
-        <View style={globalStyles.modalContainer}>
-          <View style={globalStyles.modalHeader}>
-            <Text style={globalStyles.modalTitle}>
-              {escolhendoNovo ? 'Destinar a quem?' : 'O que fazer com este valor?'}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>
-            {formatValue((valorCentavos || 0) / 100)}
-            {nomeOrigem ? ` — cota de ${nomeOrigem}` : ''}
+    <JanelaModal visivel={visible} aoFechar={onClose} fecharAoTocarFora={false}>
+      <View style={globalStyles.modalContainer}>
+        <View style={globalStyles.modalHeader}>
+          <Text style={globalStyles.modalTitle}>
+            {escolhendoNovo ? 'Destinar a quem?' : 'O que fazer com este valor?'}
           </Text>
-
-          {escolhendoNovo ? (
-            <>
-              <ScrollView showsVerticalScrollIndicator={false}>
-                <SeletorConexoes
-                  conexoes={conexoesAceitas}
-                  selecionados={uidNovo ? new Set([uidNovo]) : new Set()}
-                  onToggle={(uid) => {
-                    setMembroNovo(null);
-                    setUidNovo((atual) => (atual === uid ? null : uid));
-                  }}
-                  textoVazio="Você ainda não tem nenhuma conexão aceita disponível."
-                  membros={membrosSelecionaveis}
-                  membrosSelecionados={membroNovo ? new Set([membroNovo]) : new Set()}
-                  onToggleMembro={(id) => {
-                    setUidNovo(null);
-                    setMembroNovo((atual) => (atual === id ? null : id));
-                  }}
-                />
-              </ScrollView>
-
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: colors.primary,
-                  paddingVertical: 12,
-                  borderRadius: 8,
-                  marginTop: 16,
-                  opacity: podeConfirmarNovo ? 1 : 0.5,
-                }}
-                onPress={() =>
-                  escolher(
-                    uidNovo
-                      ? { tipo: 'novoParticipante', uidParticipante: uidNovo }
-                      : { tipo: 'novoParticipante', membroId: membroNovo }
-                  )
-                }
-                disabled={!podeConfirmarNovo}
-              >
-                <Text style={globalStyles.saveButtonText}>Confirmar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={{ marginTop: 12 }} onPress={() => setEscolhendoNovo(false)}>
-                <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>Voltar</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <Opcao
-                icon="account-arrow-left-outline"
-                label="Devolver para minha cota"
-                onPress={() => escolher({ tipo: 'criador' })}
-              />
-              <Opcao
-                icon="account-multiple-outline"
-                label="Redistribuir entre os participantes pendentes atuais"
-                onPress={() => escolher({ tipo: 'redistribuir' })}
-                disabled={outrosParticipantesPendentes.length === 0}
-              />
-              {outrosParticipantesPendentes.map((p) => (
-                <Opcao
-                  key={p.participanteId}
-                  icon="account-arrow-right-outline"
-                  label={`Atribuir a ${p.nomeExibicao || 'participante'}`}
-                  onPress={() => escolher({ tipo: 'participante', participanteId: p.participanteId })}
-                />
-              ))}
-              <Opcao
-                icon="account-plus-outline"
-                label="Destinar a uma pessoa nova"
-                onPress={() => setEscolhendoNovo(true)}
-                disabled={!temNovaPessoaDisponivel}
-              />
-              {permiteDecidirDepois && (
-                <Opcao icon="clock-outline" label="Decidir depois" onPress={() => escolher(null)} />
-              )}
-            </ScrollView>
-          )}
+          <TouchableOpacity onPress={onClose}>
+            <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
+
+        <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>
+          {formatValue((valorCentavos || 0) / 100)}
+          {nomeOrigem ? ` — cota de ${nomeOrigem}` : ''}
+        </Text>
+
+        {escolhendoNovo ? (
+          <>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <SeletorConexoes
+                conexoes={conexoesAceitas}
+                selecionados={uidNovo ? new Set([uidNovo]) : new Set()}
+                onToggle={(uid) => {
+                  setMembroNovo(null);
+                  setUidNovo((atual) => (atual === uid ? null : uid));
+                }}
+                textoVazio="Você ainda não tem nenhuma conexão aceita disponível."
+                membros={membrosSelecionaveis}
+                membrosSelecionados={membroNovo ? new Set([membroNovo]) : new Set()}
+                onToggleMembro={(id) => {
+                  setUidNovo(null);
+                  setMembroNovo((atual) => (atual === id ? null : id));
+                }}
+              />
+            </ScrollView>
+
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                alignItems: 'center',
+                backgroundColor: colors.primary,
+                paddingVertical: 12,
+                borderRadius: 8,
+                marginTop: 16,
+                opacity: podeConfirmarNovo ? 1 : 0.5,
+              }}
+              onPress={() =>
+                escolher(
+                  uidNovo
+                    ? { tipo: 'novoParticipante', uidParticipante: uidNovo }
+                    : { tipo: 'novoParticipante', membroId: membroNovo }
+                )
+              }
+              disabled={!podeConfirmarNovo}
+            >
+              <Text style={globalStyles.saveButtonText}>Confirmar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={{ marginTop: 12 }} onPress={() => setEscolhendoNovo(false)}>
+              <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>Voltar</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Opcao
+              icon="account-arrow-left-outline"
+              label="Devolver para minha cota"
+              onPress={() => escolher({ tipo: 'criador' })}
+            />
+            <Opcao
+              icon="account-multiple-outline"
+              label="Redistribuir entre os participantes pendentes atuais"
+              onPress={() => escolher({ tipo: 'redistribuir' })}
+              disabled={outrosParticipantesPendentes.length === 0}
+            />
+            {outrosParticipantesPendentes.map((p) => (
+              <Opcao
+                key={p.participanteId}
+                icon="account-arrow-right-outline"
+                label={`Atribuir a ${p.nomeExibicao || 'participante'}`}
+                onPress={() => escolher({ tipo: 'participante', participanteId: p.participanteId })}
+              />
+            ))}
+            <Opcao
+              icon="account-plus-outline"
+              label="Destinar a uma pessoa nova"
+              onPress={() => setEscolhendoNovo(true)}
+              disabled={!temNovaPessoaDisponivel}
+            />
+            {permiteDecidirDepois && (
+              <Opcao icon="clock-outline" label="Decidir depois" onPress={() => escolher(null)} />
+            )}
+          </ScrollView>
+        )}
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

@@ -5,7 +5,7 @@
 // os dois casos: `categoria` vem preenchida ao editar, vazia ao criar.
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
-import Modal from 'react-native-modal';
+import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCategorias } from '../../hooks/useCategorias';
@@ -78,12 +78,7 @@ export default function FormularioCategoriaModal({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar}>
       <View style={[globalStyles.modalContainer, { maxHeight: '85%' }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>
@@ -172,6 +167,6 @@ export default function FormularioCategoriaModal({
           </TouchableOpacity>
         </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

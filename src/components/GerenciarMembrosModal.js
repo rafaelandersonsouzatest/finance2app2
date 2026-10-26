@@ -9,7 +9,7 @@ import {
   TextInput,
   FlatList,
 } from "react-native";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import AreaFormulario from "./AreaFormulario";
 import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { useMembros } from "../hooks/useMembros";
@@ -96,14 +96,7 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
   // 🔹 Render principal
   // ======================================================
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      backdropOpacity={0.5}
-      style={globalStyles.bottomSheetModal}
-      useNativeDriver
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar}>
       {/* Teclado tratado pelo AreaFormulario (antes: KeyboardAvoidingView
           desligado no Android). */}
       <View style={[globalStyles.modalContainer, { padding: 20 }]}>
@@ -190,6 +183,6 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
         }
         aoExcluir={() => excluirMembro(membroEditando.id)}
       />
-    </Modal>
+    </JanelaModal>
   );
 };

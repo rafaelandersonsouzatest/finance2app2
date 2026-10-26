@@ -5,11 +5,8 @@
     "main" do link Expo Go).
 
 .DESCRIPTION
-    Use no lugar dos atalhos `npm run publish:*` do package.json, que publicam
-    em branches que nenhum app lê. Eles ficaram como estão de propósito:
-    mexer nos "scripts" do package.json muda a etiqueta (runtimeVersion) do
-    APK e o APK instalado para de receber atualizações (2026-10-20) — serão
-    corrigidos junto com o próximo APK.
+    Substitui os antigos atalhos `npm run publish:*` (removidos no APK 1.11.6),
+    que publicavam em branches que nenhum app lê.
 
     Para o meu-app, antes de publicar confere se a etiqueta Android calculada
     é a do APK instalado ($etiquetaApk). Se não for, para sem publicar: algo
@@ -32,9 +29,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Etiqueta Android do APK do meu-app instalado hoje (build de 2026-10-10,
-# PROJECT_STATUS.md seção 24). Atualizar aqui quando sair um APK novo.
-$etiquetaApk = "aeb2a2760c24c2c2230c6633dc13ac54efd0d861"
+# Etiqueta Android do APK do meu-app instalado hoje (APK 1.11.6, Expo SDK 58,
+# 2026-10-26; o anterior, de 2026-10-10, era aeb2a276...). Atualizar aqui
+# quando sair um APK novo.
+$etiquetaApk = "c07a7aadc30b97c5af49fdaf28591b1da9b0b880"
 
 try {
     $env:APP_ENV = $App

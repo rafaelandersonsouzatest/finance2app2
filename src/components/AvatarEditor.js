@@ -10,7 +10,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SvgXml } from "react-native-svg";
 import { globalStyles } from "../styles/globalStyles";
@@ -152,12 +152,7 @@ export default function AvatarEditor({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      isVisible={visivel}
-      onBackdropPress={onFechar}
-      onBackButtonPress={onFechar}
-      style={globalStyles.bottomSheetModal}
-    >
+    <JanelaModal visivel={visivel} aoFechar={onFechar} fecharAoTocarFora={false}>
       <View style={[globalStyles.modalContainer, { maxHeight: "85%" }, { paddingBottom: 20 + insets.bottom }]}>
         <View style={globalStyles.modalHeader}>
           <Text style={globalStyles.modalTitle}>Editar avatar{nome ? ` de ${nome}` : ""}</Text>
@@ -257,6 +252,6 @@ export default function AvatarEditor({
           </TouchableOpacity>
         </ScrollView>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
-import Modal from "react-native-modal";
+import JanelaModal from './JanelaModal';
 import AreaFormulario from "./AreaFormulario";
 import { useTrocaDeModal } from "../hooks/useTrocaDeModal";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -137,6 +137,13 @@ export const MembroSelect = ({
     onBloquearFechamento?.(false);
   };
 
+  // O lançamento guarda só {id, nome} (ou o nome, nos antigos) — o avatar
+  // vem do cadastro de membros: pelo id ou, sem id, pelo nome.
+  const nomeSelecionado = membroSelecionado?.nome || membroSelecionado;
+  const membroCadastrado = membroSelecionado
+    ? membros.find((m) => (membroSelecionado?.id ? m.id === membroSelecionado.id : m.nome === nomeSelecionado))
+    : null;
+
   // =========================================================
   // 🔹 Render
   // =========================================================
@@ -157,28 +164,20 @@ export const MembroSelect = ({
         <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 1 }}>
           {!!membroSelecionado && (
             <AvatarRenderer
-              avatar={membroSelecionado?.avatar}
-              nome={membroSelecionado?.nome || membroSelecionado}
+              avatar={membroCadastrado?.avatar}
+              nome={nomeSelecionado}
               variante="mini"
             />
           )}
           <Text style={[globalStyles.text, !!membroSelecionado && { marginLeft: 8 }]}>
-            {membroSelecionado
-              ? membroSelecionado?.nome || membroSelecionado
-              : `Selecionar ${label.toLowerCase()}`}
+            {membroSelecionado ? nomeSelecionado : `Selecionar ${label.toLowerCase()}`}
           </Text>
         </View>
         <MaterialIcons name="keyboard-arrow-down" size={24} color={colors.textSecondary} />
       </TouchableOpacity>
 
       {/* Modal principal — só a lista de Membros + "Outra pessoa..." */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalVisivel}
-        onBackdropPress={fecharModal}
-        onBackButtonPress={fecharModal}
-        onDismiss={aoTerminarDeFechar}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalVisivel} aoFechar={fecharModal} onDismiss={aoTerminarDeFechar}>
         <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>{label}</Text>
@@ -248,17 +247,12 @@ export const MembroSelect = ({
             }
           />
         </View>
-      </Modal>
+      </JanelaModal>
 
       {/* Modal pequeno — só pede o nome, para o caso raro de alguém fora
           da família (~10% dos lançamentos, ver decisão registrada em
           SPRINT5_DISCOVERY.md). */}
-      <Modal statusBarTranslucent navigationBarTranslucent
-        isVisible={modalOutraPessoaVisivel}
-        onBackdropPress={fecharOutraPessoa}
-        onBackButtonPress={fecharOutraPessoa}
-        style={globalStyles.bottomSheetModal}
-      >
+      <JanelaModal visivel={modalOutraPessoaVisivel} aoFechar={fecharOutraPessoa}>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Outra pessoa</Text>
@@ -298,7 +292,7 @@ export const MembroSelect = ({
             )}
           </AreaFormulario>
         </View>
-      </Modal>
+      </JanelaModal>
 
       {modalGerenciarVisivel && (
         <GerenciarMembrosModal visivel={modalGerenciarVisivel} onFechar={fecharGerenciar} />

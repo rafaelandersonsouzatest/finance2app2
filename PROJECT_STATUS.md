@@ -31,6 +31,7 @@
 | **1.10.3** — Tela branca (iPhone) / app fechando (Android) ao trocar de aba em Saídas e "+" bloqueando o "pago" (botão reestruturado com `react-native-reanimated`); parcelas e fixos nos dias 29–31 não pulam mais fevereiro; datas de pagamento no horário do celular (antes UTC); antecipação guarda o dia; roleta de data e seletor de mês refeitos; mesma ordem das listas na tela e no Resumo. APK recebe por OTA (etiqueta `aeb2a27…` — 1ª publicação no `meu-app` saiu com `aa1d6f4f…` por causa da mudança nos `scripts` do `package.json`, desfeita; republicado com `publicar.ps1`) | 2026-10-20 | `a6d19e3` (`christian`), `50d0ce1` (`meu-app`, mesmo código do app) | `meu-app`, `christian` | `main` |
 | **1.10.4** — Rede de proteção contra erros (aviso por tela e na raiz, registro anônimo em `registrosErro`, regra publicada nos 4 projetos); investimentos em ordem de criação (mais antigo em cima); Sobre mostra o histórico de todas as atualizações. APK recebe por OTA (etiqueta `aeb2a27…`, conferida pelo `publicar.ps1`) | 2026-10-20 | `3c9962c` | `meu-app`, `christian` | `main` |
 | **1.11.0** — Tela inicial com módulos (Finanças + "Em breve"), cabeçalho padronizado (‹⌂, 👁 📅 🔔 ⚙️), atalhos e resumo do mês; novo desenho do cartão (bandeira escolhida, fatura do mês, limite novo); detalhes do cartão só do mês, cadastrar/editar tocando no cartão e vincular compras do cartão antigo; Agenda (ex-Agenda Financeira) em português; voltar do Android em todas as janelas; iPhone: travamento ao tocar numa compra dentro do cartão e trocas de janela mais rápidas (ModalDetalhes avisa onDismiss); migração de estilos (guardião estilosDiretos). APK recebe por OTA (etiqueta `aeb2a27…`) | 2026-10-22 | `fefde68` | `meu-app`, `christian` | `main` |
+| **1.11.4** — Estilos (lote 2a: listas, abas, status; pago na Agenda em verde), aviso "Modo testador ligado" no Sobre (regras de perfil protegido já publicadas nos 4 projetos). Só `meu-app`: o Expo Go das lojas passou a abrir só SDK 58 | 2026-10-25 | `80c6ed9` | `meu-app` | `main` |
 | **1.11.1** — Tela inicial mostra os próximos módulos (Mercado, Saúde, Hábitos) como "Em breve", com uma frase do que vão fazer ao tocar. APK recebe por OTA (etiqueta `aeb2a27…`) | 2026-10-22 | `cc40e2a` | `meu-app`, `christian` | `main` |
 
 Publicada com o script `publish-all.ps1` (novo, raiz do projeto — ver seção 11). Antes desta release, corrigido um bug de configuração que impedia publicar para `christian`: `app.config.js` tinha um `owner` fixo (`rafael.anderson.souza`) para todos os ambientes, mas o projeto `christian` (hoje o ambiente de distribuição para convidados/testadores externos) pertence a uma organização Expo diferente (`finance-app-convidado`) — `owner` agora varia por `APP_ENV`, mesmo padrão já usado para `name`/`slug`/`projectId` (ver `ARQUITETURA.md` seção 7).
@@ -159,6 +160,26 @@ Conforme `git status` no momento desta análise:
 - **Modo testador**: `testador: true` no perfil (ligado à mão no console) + `recursoLiberado(recurso, profile)`
   (`src/config/recursosEmTeste.js`, lista `EM_TESTE` hoje vazia). O Sobre mostra "🧪 Modo testador ligado". Testadores
   hoje: só o usuário (conta dele no `meu-app`); amiga e primo depois.
+
+## 5.2 Expo SDK 58 e fim da react-native-modal (🚧 2026-10-25, branch `sdk-58`)
+
+- **Por quê:** o Expo Go das lojas passou a abrir só projetos do SDK 58 — o ambiente de convidados (amiga, iPhone)
+  parou de abrir. Atualizado com `expo install --fix` (React Native 0.86→0.88, React 19.3, jest 30,
+  `@react-native/jest-preset`); `--legacy-peer-deps` só por causa do `react-native-windows` (dependência opcional do
+  datetimepicker, não usada). Plugin do datetimepicker no `app.config.js`.
+- **react-native-modal removida:** usava o `InteractionManager`, removido no 0.88 (as janelas dariam erro). As 15
+  janelas que a usavam passaram para a `JanelaModal` (Modal do React Native). Guardião em `padroesProibidos.test.js`.
+- **Padrão único de janela (2026-10-26, pedido do usuário):** fundo escuro aparece na hora, só a janela sobe (as do
+  centro aparecem suavemente) e tocar no fundo fecha. As outras 19 janelas que usavam o `Modal` direto (detalhes do
+  lançamento/cartão/investimento, histórico, filtro, modelos, avisos, seletores de data/mês, divisão de despesa...)
+  também passaram para a `JanelaModal` — hoje só ela usa o `Modal`. Junto: nos detalhes do investimento e na
+  movimentação, as janelas filhas (editar, movimentação, histórico, avisos) passaram para DENTRO da janela-mãe — o
+  lápis de editar o investimento não abria no iPhone.
+- **Preparação do APK 1.11.6 (2026-10-26):** `fingerprint.config.js` tira os `scripts` do `package.json` do cálculo
+  da etiqueta (conferido: mudar os scripts e o `version` não muda mais a etiqueta); atalhos `publish:*` removidos;
+  `version` do `app.json` = 1.11.6; `$etiquetaApk` do `publicar.ps1` = `c07a7aad…` (etiqueta nova). Incluídas só como biblioteca + plugin, sem uso no código, para as funcionalidades chegarem depois por atualização sem reinstalar o APK: `expo-notifications` (vencimentos), `expo-image-picker` (foto no avatar; sem microfone), `expo-local-authentication` (digital/rosto) e `@sentry/react-native` (registro de falhas — conta a criar; `SENTRY_DISABLE_AUTO_UPLOAD` no `eas.json` até lá).
+- **Falta:** build do APK no EAS (perfil `meuapp`), conferir que a etiqueta do build é a `c07a7aad…`, instalar
+  (usuário e primo), publicar a 1.11.6 e juntar `sdk-58` no `master`.
 
 ## 6. Pendências técnicas (arquitetura/dívida)
 
@@ -304,8 +325,8 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
   `location.reload()` (só existe no navegador) quando precisa recarregar o app inteiro — ex.:
   depois de editar `colors.js`. Só em dev; a recarga falha e o app fica com o código antigo até
   apertar `r` no Metro.
-- **"InteractionManager has been deprecated"**: vem de `react-native-gesture-handler`/
-  `react-native-modal` (seção 23). Sem versão corrigida compatível hoje.
+- ~~**"InteractionManager has been deprecated"**~~: resolvido no SDK 58 — `react-native-modal` removida e
+  gesture-handler 3 (seção 5.2).
 
 ## 7. Próximos passos sugeridos (não iniciar sem alinhar antes)
 

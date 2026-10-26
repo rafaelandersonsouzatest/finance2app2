@@ -5,7 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
-import ModalRN from 'react-native-modal';
+import JanelaModal from './JanelaModal';
 import AreaFormulario from './AreaFormulario';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
@@ -413,22 +413,12 @@ const handleSalvar = () => {
   // 🔹 RENDER FINAL
   // ==========================================================
 return (
-  <ModalRN statusBarTranslucent navigationBarTranslucent
-    isVisible={visivel}
-    onBackdropPress={aoFechar}
-    onBackButtonPress={aoFechar}
-    onDismiss={onDismiss}
-    animationIn="slideInUp"
-    animationOut="slideOutDown"
-    hideModalContentWhileAnimating
-    backdropOpacity={0.4}
-    propagateSwipe={true}
-    style={globalStyles.bottomSheetModal} // fixa na base
-  >
+  <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
     {/* Teclado tratado só pelo AreaFormulario — antes, no Android, a
         proteção estava desligada (behavior undefined) e o `avoidKeyboard`
-        da lib não bastava. */}
-    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        da lib não bastava. Sem caixa de tela inteira em volta: ela segurava
+        o toque no fundo escuro (não fechava, 2026-10-25). */}
+    <>
       {/* Mesma caixa do formulário de criação (modalContainer) — igualadas em 2026-10-23 */}
       <View
         style={globalStyles.modalContainer}
@@ -479,7 +469,7 @@ return (
           />
         </AreaFormulario>
       </View>
-    </View>
-  </ModalRN>
+    </>
+  </JanelaModal>
 );
 }

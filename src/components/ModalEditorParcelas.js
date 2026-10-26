@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, memo } from 'react';
-import { View, Text, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
@@ -127,90 +128,88 @@ export default function ModalEditorParcelas({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent visible={!!visivel} transparent animationType="slide" onRequestClose={aoFechar}>
-      <View style={globalStyles.fullScreenModalOverlay}>
-        <View style={[globalStyles.managementModalContainer, { maxHeight: '90%' }]}>
-          <View style={globalStyles.managementModalHeader}>
-            <Text style={globalStyles.managementModalTitle}>Editar valores das parcelas</Text>
-            <TouchableOpacity onPress={aoFechar}>
-              <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          {!!descricao && (
-            <Text
-              style={[globalStyles.modalSubtitle, { marginTop: -10, marginBottom: 10 }]}
-              numberOfLines={1}
-            >
-              {descricao}
-            </Text>
-          )}
-
-          {existeParcelaBloqueada && (
-            <Text
-              style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}
-            >
-              🔒 Parcelas já pagas ou antecipadas não podem ter o valor alterado.
-            </Text>
-          )}
-
-          {/* Lista em área rolável comum (não FlatList): são poucas dezenas
-              de parcelas no máximo, e assim o AreaFormulario consegue rolar
-              até a parcela que está sendo digitada. Modal centralizado de
-              altura fixa: ocupa o espaço restante e não desconta a barra de
-              navegação. */}
-          <AreaFormulario
-            style={{ flex: 1 }}
-            descontarNavegacao={false}
-            rodape={
-              <>
-                {existeParcelaAberta && (
-                  <TouchableOpacity
-                    onPress={restaurarParcelasIguais}
-                    style={{ alignItems: 'center', paddingVertical: 12 }}
-                  >
-                    <Text style={{ color: colors.primary, fontWeight: '600' }}>
-                      Restaurar parcelas iguais
-                    </Text>
-                  </TouchableOpacity>
-                )}
-
-                <View style={[globalStyles.resumoFinanceiroContainer, { marginBottom: 4 }]}>
-                  <View style={globalStyles.rowBetween}>
-                    <Text style={globalStyles.resumoFinanceiroLabel}>Total da compra</Text>
-                    <Text style={globalStyles.resumoFinanceiroValor}>
-                      R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={globalStyles.buttonRow}>
-                  <View style={globalStyles.rightButtons}>
-                    <TouchableOpacity style={globalStyles.cancelButton} onPress={aoFechar}>
-                      <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={globalStyles.saveButton} onPress={confirmar}>
-                      <Text style={globalStyles.saveButtonText}>Salvar</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </>
-            }
-          >
-            {valores.map((valor, index) => (
-              <LinhaParcela
-                key={index}
-                indice={index}
-                numero={index + 1}
-                total={valores.length}
-                valor={valor}
-                onChange={atualizarParcela}
-                bloqueada={estaBloqueada(index)}
-              />
-            ))}
-          </AreaFormulario>
+    <JanelaModal posicao="centro" visivel={!!visivel} aoFechar={aoFechar} estiloFundo={globalStyles.fullScreenModalOverlay}>
+      <View style={[globalStyles.managementModalContainer, { maxHeight: '90%' }]}>
+        <View style={globalStyles.managementModalHeader}>
+          <Text style={globalStyles.managementModalTitle}>Editar valores das parcelas</Text>
+          <TouchableOpacity onPress={aoFechar}>
+            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
+
+        {!!descricao && (
+          <Text
+            style={[globalStyles.modalSubtitle, { marginTop: -10, marginBottom: 10 }]}
+            numberOfLines={1}
+          >
+            {descricao}
+          </Text>
+        )}
+
+        {existeParcelaBloqueada && (
+          <Text
+            style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}
+          >
+            🔒 Parcelas já pagas ou antecipadas não podem ter o valor alterado.
+          </Text>
+        )}
+
+        {/* Lista em área rolável comum (não FlatList): são poucas dezenas
+            de parcelas no máximo, e assim o AreaFormulario consegue rolar
+            até a parcela que está sendo digitada. Modal centralizado de
+            altura fixa: ocupa o espaço restante e não desconta a barra de
+            navegação. */}
+        <AreaFormulario
+          style={{ flex: 1 }}
+          descontarNavegacao={false}
+          rodape={
+            <>
+              {existeParcelaAberta && (
+                <TouchableOpacity
+                  onPress={restaurarParcelasIguais}
+                  style={{ alignItems: 'center', paddingVertical: 12 }}
+                >
+                  <Text style={{ color: colors.primary, fontWeight: '600' }}>
+                    Restaurar parcelas iguais
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <View style={[globalStyles.resumoFinanceiroContainer, { marginBottom: 4 }]}>
+                <View style={globalStyles.rowBetween}>
+                  <Text style={globalStyles.resumoFinanceiroLabel}>Total da compra</Text>
+                  <Text style={globalStyles.resumoFinanceiroValor}>
+                    R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={globalStyles.buttonRow}>
+                <View style={globalStyles.rightButtons}>
+                  <TouchableOpacity style={globalStyles.cancelButton} onPress={aoFechar}>
+                    <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={globalStyles.saveButton} onPress={confirmar}>
+                    <Text style={globalStyles.saveButtonText}>Salvar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          }
+        >
+          {valores.map((valor, index) => (
+            <LinhaParcela
+              key={index}
+              indice={index}
+              numero={index + 1}
+              total={valores.length}
+              valor={valor}
+              onChange={atualizarParcela}
+              bloqueada={estaBloqueada(index)}
+            />
+          ))}
+        </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

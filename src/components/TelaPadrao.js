@@ -112,8 +112,8 @@ export default function TelaPadrao({
   const handleAbrirHistoricoDosDetalhes = () => {
     if (!onHistoryPress || !itemSelecionado) return;
     const item = itemSelecionado;
+    // O item continua carregado enquanto os detalhes fecham (ver onClose).
     setModalDetalhesVisivel(false);
-    setItemSelecionado(null);
     abrirDepoisDeFechar(() => onHistoryPress(item));
   };
 
@@ -534,10 +534,10 @@ const renderHeader = () => (
 
 <ModalDetalhes
   visible={modalDetalhesVisivel}
-  onClose={() => {
-    setModalDetalhesVisivel(false);
-    setItemSelecionado(null);
-  }}
+  // Só esconde: limpar o item junto tirava a janela da tela na hora (sem a
+  // descida, e o iPhone não avisava o fim — ver ModalDetalhes). O próximo
+  // toque num card troca o item.
+  onClose={() => setModalDetalhesVisivel(false)}
   onEditPress={handleAbrirEdicao}
   item={itemSelecionado}
   tipo={tipo}

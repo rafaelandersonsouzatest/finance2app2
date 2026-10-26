@@ -1,12 +1,7 @@
 // components/MonthYearPicker.js
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -124,46 +119,44 @@ export default function MonthYearPicker({
           ano entre setas — sem listas roláveis (antes pulavam de volta para o
           item selecionado a cada toque, e a conta da rolagem usava 45 de
           altura para linhas de 40). */}
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-        <View style={globalStyles.modalOverlayCenter}>
-          <View style={globalStyles.modalBox}>
-            <Text style={globalStyles.modalTitle}>Selecionar mês e ano</Text>
+      <JanelaModal posicao="centro" visivel={modalVisible} aoFechar={() => setModalVisible(false)}>
+        <View style={globalStyles.modalBox}>
+          <Text style={globalStyles.modalTitle}>Selecionar mês e ano</Text>
 
-            <View style={globalStyles.monthYearHeader}>
-              <TouchableOpacity onPress={() => setTempYear((a) => a - 1)} style={styles.iconPad}>
-                <MaterialCommunityIcons name="chevron-left" size={26} color={colors.textSecondary} />
-              </TouchableOpacity>
-              <Text style={globalStyles.datePickerText}>{tempYear}</Text>
-              <TouchableOpacity onPress={() => setTempYear((a) => a + 1)} style={styles.iconPad}>
-                <MaterialCommunityIcons name="chevron-right" size={26} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
+          <View style={globalStyles.monthYearHeader}>
+            <TouchableOpacity onPress={() => setTempYear((a) => a - 1)} style={styles.iconPad}>
+              <MaterialCommunityIcons name="chevron-left" size={26} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <Text style={globalStyles.datePickerText}>{tempYear}</Text>
+            <TouchableOpacity onPress={() => setTempYear((a) => a + 1)} style={styles.iconPad}>
+              <MaterialCommunityIcons name="chevron-right" size={26} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
 
-            <View style={globalStyles.gradeOpcoes}>
-              {months.map((month) => {
-                const selecionado = month.value === selectedMonth && tempYear === selectedYear;
-                return (
-                  <TouchableOpacity
-                    key={month.value}
-                    style={[globalStyles.gradeOpcao, selecionado && globalStyles.gradeOpcaoSelecionada]}
-                    onPress={() => escolherMes(month.value)}
-                  >
-                    <Text style={[globalStyles.modalOptionText, selecionado && globalStyles.modalOptionTextSelected]}>
-                      {month.label.slice(0, 3)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+          <View style={globalStyles.gradeOpcoes}>
+            {months.map((month) => {
+              const selecionado = month.value === selectedMonth && tempYear === selectedYear;
+              return (
+                <TouchableOpacity
+                  key={month.value}
+                  style={[globalStyles.gradeOpcao, selecionado && globalStyles.gradeOpcaoSelecionada]}
+                  onPress={() => escolherMes(month.value)}
+                >
+                  <Text style={[globalStyles.modalOptionText, selecionado && globalStyles.modalOptionTextSelected]}>
+                    {month.label.slice(0, 3)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-            <View style={globalStyles.modalButtonsRow}>
-              <TouchableOpacity onPress={() => setModalVisible(false)} style={globalStyles.modalCancelBtn}>
-                <Text style={globalStyles.modalCancelText}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
+          <View style={globalStyles.modalButtonsRow}>
+            <TouchableOpacity onPress={() => setModalVisible(false)} style={globalStyles.modalCancelBtn}>
+              <Text style={globalStyles.modalCancelText}>Cancelar</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </JanelaModal>
     </View>
   );
 }

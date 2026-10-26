@@ -15,6 +15,16 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.11.6',
+    data: '2026-10-26',
+    texto: 'Todas as janelas abrem do mesmo jeito: o fundo escurece na hora e a janela sobe. Tocar no fundo escuro fecha as janelas de consulta e de escolha; formulários e confirmações só fecham pelos botões, para um toque sem querer não perder o que foi preenchido. No iPhone, o lápis de editar o investimento voltou a funcionar. O campo de membro mostra o avatar.',
+  },
+  {
+    versao: '1.11.5',
+    data: '2026-10-25',
+    texto: 'App atualizado para a versão nova do Expo (volta a abrir no Expo Go). As janelas que sobem de baixo foram refeitas.',
+  },
+  {
     versao: '1.11.4',
     data: '2026-10-25',
     texto: 'Ajustes de aparência nas listas, abas e cards (o valor pago na Agenda agora aparece em verde). Mais proteção nos dados da conta. Testadores veem um aviso aqui no Sobre.',

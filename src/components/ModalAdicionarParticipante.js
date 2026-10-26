@@ -4,7 +4,8 @@
 // sem conta), mas só permite escolher UMA pessoa por vez (o valor sempre sai
 // da própria cota do criador, então cada adição é uma decisão isolada).
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -59,79 +60,77 @@ export default function ModalAdicionarParticipante({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={globalStyles.modalOverlay}>
-        <View style={globalStyles.modalContainer}>
-          <View style={globalStyles.modalHeader}>
-            <Text style={globalStyles.modalTitle}>Adicionar participante</Text>
-            <TouchableOpacity onPress={onClose}>
-              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <AreaFormulario>
-
-            <Text style={{ color: colors.textSecondary, marginBottom: 16 }}>
-              Disponível na sua cota: {formatValue((minhaCotaDisponivelCentavos || 0) / 100)}
-            </Text>
-
-            <SeletorConexoes
-              conexoes={conexoesAceitas}
-              selecionados={uidSelecionado ? new Set([uidSelecionado]) : new Set()}
-              onToggle={(uid) => {
-                setMembroSelecionado(null);
-                setUidSelecionado((atual) => (atual === uid ? null : uid));
-              }}
-              textoVazio="Você ainda não tem nenhuma conexão aceita."
-              membros={membrosSelecionaveis}
-              membrosSelecionados={membroSelecionado ? new Set([membroSelecionado]) : new Set()}
-              onToggleMembro={(id) => {
-                setUidSelecionado(null);
-                setMembroSelecionado((atual) => (atual === id ? null : id));
-              }}
-            />
-
-            {(uidSelecionado || membroSelecionado) && (
-              <CampoMonetario
-                label="Cota desta pessoa"
-                valor={valor}
-                onChange={setValor}
-                style={{ marginTop: 8 }}
-              />
-            )}
-
-            {valorCentavos > minhaCotaDisponivelCentavos && (
-              <Text style={{ color: colors.error, fontSize: 13, marginTop: 8 }}>
-                Você não tem essa cota disponível.
-              </Text>
-            )}
-
-            {!!errorAdicionar && (
-              <Text style={globalStyles.errorText}>{errorAdicionar}</Text>
-            )}
-
-            <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                backgroundColor: colors.primary,
-                paddingVertical: 12,
-                borderRadius: 8,
-                marginTop: 16,
-                opacity: podeConfirmar ? 1 : 0.5,
-              }}
-              onPress={handleConfirmar}
-              disabled={!podeConfirmar}
-            >
-              {adicionando ? (
-                <ActivityIndicator color={colors.textOnColor} />
-              ) : (
-                <Text style={globalStyles.saveButtonText}>Adicionar</Text>
-              )}
-            </TouchableOpacity>
-          </AreaFormulario>
+    <JanelaModal visivel={visible} aoFechar={onClose}>
+      <View style={globalStyles.modalContainer}>
+        <View style={globalStyles.modalHeader}>
+          <Text style={globalStyles.modalTitle}>Adicionar participante</Text>
+          <TouchableOpacity onPress={onClose}>
+            <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
+          </TouchableOpacity>
         </View>
+        <AreaFormulario>
+
+          <Text style={{ color: colors.textSecondary, marginBottom: 16 }}>
+            Disponível na sua cota: {formatValue((minhaCotaDisponivelCentavos || 0) / 100)}
+          </Text>
+
+          <SeletorConexoes
+            conexoes={conexoesAceitas}
+            selecionados={uidSelecionado ? new Set([uidSelecionado]) : new Set()}
+            onToggle={(uid) => {
+              setMembroSelecionado(null);
+              setUidSelecionado((atual) => (atual === uid ? null : uid));
+            }}
+            textoVazio="Você ainda não tem nenhuma conexão aceita."
+            membros={membrosSelecionaveis}
+            membrosSelecionados={membroSelecionado ? new Set([membroSelecionado]) : new Set()}
+            onToggleMembro={(id) => {
+              setUidSelecionado(null);
+              setMembroSelecionado((atual) => (atual === id ? null : id));
+            }}
+          />
+
+          {(uidSelecionado || membroSelecionado) && (
+            <CampoMonetario
+              label="Cota desta pessoa"
+              valor={valor}
+              onChange={setValor}
+              style={{ marginTop: 8 }}
+            />
+          )}
+
+          {valorCentavos > minhaCotaDisponivelCentavos && (
+            <Text style={{ color: colors.error, fontSize: 13, marginTop: 8 }}>
+              Você não tem essa cota disponível.
+            </Text>
+          )}
+
+          {!!errorAdicionar && (
+            <Text style={globalStyles.errorText}>{errorAdicionar}</Text>
+          )}
+
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: colors.primary,
+              paddingVertical: 12,
+              borderRadius: 8,
+              marginTop: 16,
+              opacity: podeConfirmar ? 1 : 0.5,
+            }}
+            onPress={handleConfirmar}
+            disabled={!podeConfirmar}
+          >
+            {adicionando ? (
+              <ActivityIndicator color={colors.textOnColor} />
+            ) : (
+              <Text style={globalStyles.saveButtonText}>Adicionar</Text>
+            )}
+          </TouchableOpacity>
+        </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }

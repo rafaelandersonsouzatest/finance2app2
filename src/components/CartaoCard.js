@@ -9,7 +9,8 @@
 // próximo vencimento) não têm como ser calculados só com os dados do mês
 // atual (ver useCartoes.buscarParcelasDoCartao).
 import { useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -233,78 +234,68 @@ export default function CartaoCard({
         />
       </View>
 
-      <Modal
-        statusBarTranslucent
-        navigationBarTranslucent
-        visible={modalVisivel}
-        animationType="slide"
-        transparent
-        onRequestClose={handleClose}
-        onDismiss={aoTerminarDeFechar}
-      >
-        <View style={globalStyles.modalOverlay}>
-          <View style={[globalStyles.modalContainer, { maxHeight: '88%' }, { paddingBottom: 20 + insets.bottom }]}>
-            <View style={globalStyles.modalHeader}>
-              <Text style={globalStyles.modalTitle}>{cartao.nome || 'Cartão'}</Text>
-              <TouchableOpacity onPress={handleClose}>
-                <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
-              </TouchableOpacity>
+      <JanelaModal visivel={modalVisivel} aoFechar={handleClose} onDismiss={aoTerminarDeFechar}>
+        <View style={[globalStyles.modalContainer, { maxHeight: '88%' }, { paddingBottom: 20 + insets.bottom }]}>
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>{cartao.nome || 'Cartão'}</Text>
+            <TouchableOpacity onPress={handleClose}>
+              <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+            <CartaoVisual cartao={cartao} destaque={destaqueFatura} onPress={() => setFormCartaoVisivel(true)} />
+            <Text style={[globalStyles.helperText, globalStyles.textCenter, { marginTop: 8 }]}>
+              {cadastrado
+                ? 'Toque no cartão para editar'
+                : 'Cartão não cadastrado — toque no cartão para cadastrar'}
+            </Text>
+
+            <View style={globalStyles.divisoriaSecao}>
+              <Text style={globalStyles.label}>Este mês</Text>
+              <View style={[globalStyles.row, { flexWrap: 'wrap' }]}>
+                <Indicador label="Fatura" valor={formatValue(resumo.fatura)} />
+                <Indicador label="Vencimento" valor={vencimentoTexto} />
+                <Indicador label="Pago" valor={formatValue(resumo.paga)} estiloValor={globalStyles.textPositive} />
+                <Indicador label="Falta pagar" valor={formatValue(resumo.falta)} estiloValor={globalStyles.textPending} />
+              </View>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-              <CartaoVisual cartao={cartao} destaque={destaqueFatura} onPress={() => setFormCartaoVisivel(true)} />
-              <Text style={[globalStyles.helperText, globalStyles.textCenter, { marginTop: 8 }]}>
-                {cadastrado
-                  ? 'Toque no cartão para editar'
-                  : 'Cartão não cadastrado — toque no cartão para cadastrar'}
-              </Text>
-
-              <View style={globalStyles.divisoriaSecao}>
-                <Text style={globalStyles.label}>Este mês</Text>
+            <View style={globalStyles.divisoriaSecao}>
+              <Text style={globalStyles.label}>Em aberto no cartão</Text>
+              {carregando ? (
+                <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />
+              ) : (
                 <View style={[globalStyles.row, { flexWrap: 'wrap' }]}>
-                  <Indicador label="Fatura" valor={formatValue(resumo.fatura)} />
-                  <Indicador label="Vencimento" valor={vencimentoTexto} />
-                  <Indicador label="Pago" valor={formatValue(resumo.paga)} estiloValor={globalStyles.textPositive} />
-                  <Indicador label="Falta pagar" valor={formatValue(resumo.falta)} estiloValor={globalStyles.textPending} />
+                  <Indicador
+                    label={`Falta pagar (${resumo.parcelasEmAberto} ${resumo.parcelasEmAberto === 1 ? 'parcela' : 'parcelas'})`}
+                    valor={formatValue(resumo.emAberto)}
+                  />
+                  {resumo.limiteDisponivel !== null && (
+                    <Indicador label="Limite disponível" valor={formatValue(resumo.limiteDisponivel)} />
+                  )}
                 </View>
-              </View>
+              )}
+            </View>
 
-              <View style={globalStyles.divisoriaSecao}>
-                <Text style={globalStyles.label}>Em aberto no cartão</Text>
-                {carregando ? (
-                  <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />
-                ) : (
-                  <View style={[globalStyles.row, { flexWrap: 'wrap' }]}>
-                    <Indicador
-                      label={`Falta pagar (${resumo.parcelasEmAberto} ${resumo.parcelasEmAberto === 1 ? 'parcela' : 'parcelas'})`}
-                      valor={formatValue(resumo.emAberto)}
-                    />
-                    {resumo.limiteDisponivel !== null && (
-                      <Indicador label="Limite disponível" valor={formatValue(resumo.limiteDisponivel)} />
-                    )}
-                  </View>
-                )}
-              </View>
-
-              <View style={globalStyles.divisoriaSecao}>
-                <Text style={globalStyles.label}>Compras deste mês ({gastos.length})</Text>
-                {gastos.length > 0 ? (
-                  gastos.map((item) => (
-                    <ItemParcelaDoMes
-                      key={item.id}
-                      item={item}
-                      // Ao fechar os detalhes (ou a edição) da compra, a SaidasScreen
-                      // reabre esta janela (`aoVoltar`, pedido do usuário).
-                      onPress={() => trocarPara(() => onPressItem?.(item, { aoVoltar: abrirJanela }))}
-                      onAdiantar={onAdiantarParcelas ? (i) => trocarPara(() => onAdiantarParcelas(i)) : undefined}
-                    />
-                  ))
-                ) : (
-                  <Text style={globalStyles.noDataText}>Nenhuma compra neste cartão este mês.</Text>
-                )}
-              </View>
-            </ScrollView>
-          </View>
+            <View style={globalStyles.divisoriaSecao}>
+              <Text style={globalStyles.label}>Compras deste mês ({gastos.length})</Text>
+              {gastos.length > 0 ? (
+                gastos.map((item) => (
+                  <ItemParcelaDoMes
+                    key={item.id}
+                    item={item}
+                    // Ao fechar os detalhes (ou a edição) da compra, a SaidasScreen
+                    // reabre esta janela (`aoVoltar`, pedido do usuário).
+                    onPress={() => trocarPara(() => onPressItem?.(item, { aoVoltar: abrirJanela }))}
+                    onAdiantar={onAdiantarParcelas ? (i) => trocarPara(() => onAdiantarParcelas(i)) : undefined}
+                  />
+                ))
+              ) : (
+                <Text style={globalStyles.noDataText}>Nenhuma compra neste cartão este mês.</Text>
+              )}
+            </View>
+          </ScrollView>
         </View>
 
         <FormularioCartaoModal
@@ -334,7 +325,7 @@ export default function CartaoCard({
             { texto: vinculando ? 'Vinculando…' : 'Vincular', onPress: () => !vinculando && confirmarVinculo() },
           ]}
         />
-      </Modal>
+      </JanelaModal>
     </>
   );
 }

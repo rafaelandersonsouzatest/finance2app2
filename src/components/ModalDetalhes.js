@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -292,7 +287,7 @@ export default function ModalDetalhes({
   }, [visible, item, tipo, user]);
 
   // Só some de vez quando não há item. Enquanto fecha (visible=false com o
-  // item ainda carregado), o <Modal> continua montado: o iPhone termina a
+  // item ainda carregado), o Modal continua montado: o iPhone termina a
   // animação de saída e avisa (onDismiss). Antes era `if (!visible)`, que
   // desmontava na hora — o aviso nunca chegava e toda troca a partir dos
   // detalhes esperava o tempo de segurança inteiro (1 s; medido em 2026-10-22).
@@ -612,74 +607,66 @@ export default function ModalDetalhes({
   // ------------------------------------------------------
   return (
     <>
-      <Modal statusBarTranslucent navigationBarTranslucent
-        visible={visible}
-        animationType="slide"
-        transparent
-        onRequestClose={onClose}
-        onDismiss={onDismiss}
-      >
-        <View style={globalStyles.modalOverlay}>
-          <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
-            <View style={globalStyles.modalHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                {/* `globalStyles.modalTitle` já tem `flex: 1` — sem
-                    sobrescrever aqui, o Text ocupa todo o espaço da linha e
-                    empurra o ícone pro canto direito, longe do nome (bug
-                    reportado em teste manual, 2026-08-17). */}
-                <Text style={[globalStyles.modalTitle, { flex: 0, flexShrink: 1 }]}>
-                  {item.descricao || item.nome || 'Detalhes'}
-                </Text>
-                {/* Mesmo ícone/regra da lista (ListItemGasto.js via
-                    deveMostrarIconeCompartilhado). */}
-                {mostrarIconeCompartilhado && (
-                  <MaterialCommunityIcons
-                    name="account-multiple-outline"
-                    size={16}
-                    color={colors.primary}
-                    style={{ marginLeft: 6 }}
-                  />
-                )}
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <TouchableOpacity
-                  onPress={() => {
-                    vibrarLeve();
-                    onEditPress?.(item);
-                  }}
-                  style={{ marginRight: 15 }}
-                >
-                  <MaterialCommunityIcons
-                    name="pencil-circle-outline"
-                    size={32}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={onClose}>
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={32}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
+      <JanelaModal visivel={visible} aoFechar={onClose} onDismiss={onDismiss}>
+        <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
+          <View style={globalStyles.modalHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              {/* `globalStyles.modalTitle` já tem `flex: 1` — sem
+                  sobrescrever aqui, o Text ocupa todo o espaço da linha e
+                  empurra o ícone pro canto direito, longe do nome (bug
+                  reportado em teste manual, 2026-08-17). */}
+              <Text style={[globalStyles.modalTitle, { flex: 0, flexShrink: 1 }]}>
+                {item.descricao || item.nome || 'Detalhes'}
+              </Text>
+              {/* Mesmo ícone/regra da lista (ListItemGasto.js via
+                  deveMostrarIconeCompartilhado). */}
+              {mostrarIconeCompartilhado && (
+                <MaterialCommunityIcons
+                  name="account-multiple-outline"
+                  size={16}
+                  color={colors.primary}
+                  style={{ marginLeft: 6 }}
+                />
+              )}
             </View>
-
-            {(tipo === 'emprestimo' || tipo === 'cartao') && (
-              <ResumoFinanceiro
-                tipo={tipo}
-                totalPago={totalPago}
-                totalReal={totalReal}
-                parcelasPagas={parcelasPagas}
-                totalParcelas={totalParcelas}
-                totalDescontos={totalDescontos}
-              />
-            )}
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {renderContent()}
-            </ScrollView>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <TouchableOpacity
+                onPress={() => {
+                  vibrarLeve();
+                  onEditPress?.(item);
+                }}
+                style={{ marginRight: 15 }}
+              >
+                <MaterialCommunityIcons
+                  name="pencil-circle-outline"
+                  size={32}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onClose}>
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={32}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
+
+          {(tipo === 'emprestimo' || tipo === 'cartao') && (
+            <ResumoFinanceiro
+              tipo={tipo}
+              totalPago={totalPago}
+              totalReal={totalReal}
+              parcelasPagas={parcelasPagas}
+              totalParcelas={totalParcelas}
+              totalDescontos={totalDescontos}
+            />
+          )}
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {renderContent()}
+          </ScrollView>
         </View>
 
         {/* Aviso DENTRO do modal: no iPhone, um modal ao lado de outro aberto
@@ -689,7 +676,7 @@ export default function ModalDetalhes({
           onClose={() => setAlerta({ visivel: false })}
           {...alerta}
         />
-      </Modal>
+      </JanelaModal>
     </>
   );
 }

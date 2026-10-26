@@ -144,7 +144,7 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
 
 ## Stack
 
-- React Native + Expo (SDK 57), React 19, React Navigation (bottom-tabs + native-stack).
+- React Native + Expo (SDK 58, desde 2026-10-25; React Native 0.88), React 19, React Navigation (bottom-tabs + native-stack).
 - Firebase (Auth + Firestore) — sem backend próprio; toda regra de negócio roda no
   cliente hoje.
 - 4 variantes de build a partir do mesmo código
@@ -166,9 +166,8 @@ Antes de implementar qualquer alteração, avaliar se ela deve ser acompanhada p
   "<mensagem>"` — no `meu-app`, confere antes se a etiqueta bate com a do APK instalado. Os dois
   publicam no branch **`main`**, o único que os apps leem (canal `meuapp` do APK, canal `main` do
   link Expo Go).
-- **NÃO usar `npm run publish:*`**: publicam nos branches `dev`/`rafael`/`marina`/`christian`, que
-  nenhum app lê (não dá erro, só não chega a ninguém — aconteceu na 1.10.2). Ficaram assim de
-  propósito até o próximo APK (ver armadilha dos `scripts` abaixo).
+- Os antigos `npm run publish:*` foram removidos no APK 1.11.6 (publicavam em branches que nenhum app
+  lê e pulavam a conferência da etiqueta) — publicar só pelos dois scripts acima.
 
 ## Armadilhas conhecidas neste código
 
@@ -208,6 +207,10 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   (nem hooks que os chamem por dentro, como `useAdiantamento`) por conta própria — os
   dados devem vir por prop de quem já os busca (ver `ARQUITETURA.md` seção 19, princípio
   "um dono, vários apresentadores").
+- **Janela (modal) nova usa a `JanelaModal`** (`src/components/JanelaModal.js`), nunca a `react-native-modal`
+  (abandonada, quebrou no React Native 0.88 — removida em 2026-10-25; o `npm test` impede a volta).
+  Toque no fundo escuro: janela com `AreaFormulario` já não fecha sozinha; decisão sem campo (confirmar, escolher)
+  precisa de `fecharAoTocarFora={false}` — um toque sem querer não pode perder dados nem decidir pela pessoa.
 - Modal com campo de digitação deve envolver o conteúdo em `AreaFormulario`
   (`src/components/AreaFormulario.js`) e o `<Modal>` precisa de `statusBarTranslucent
   navigationBarTranslucent` — nunca `KeyboardAvoidingView`/`avoidKeyboard` próprios nem
@@ -235,18 +238,16 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
   `PROJECT_STATUS.md` seção 24). Mudança de layout com teclado se valida no APK.
 - **Número de versão:** o que o usuário vê no Sobre é o `versao` da primeira entrada de
   `src/config/changelog.js` (MAIOR.MENOR.CORREÇÃO) — a cada publicação, entrada nova com o número
-  seguinte. **Não mudar `version` no `app.json`** fora de um build novo: ela entra na etiqueta
-  automática do `meu-app` e o APK instalado para de receber atualizações.
+  seguinte. O `version` do `app.json` é igualado a ele a cada build novo (APK/loja); ele não entra na
+  etiqueta do `meu-app` (padrão do Expo desde o SDK 58 — conferido em 2026-10-26).
 - O ambiente `meu-app` (APK) usa `runtimeVersion: {policy: "fingerprint"}` (`app.config.js`); os
   demais usam `sdkVersion` (exigido pelo Expo Go). Entrou biblioteca com parte nativa → a
   etiqueta do `meu-app` muda sozinha → **gerar APK novo antes de publicar**; o APK antigo para de
   receber atualização (não quebra).
-- **Mexer nos `scripts` do `package.json` também muda a etiqueta do APK** (o cálculo inclui essa
-  parte) — em 2026-10-20 a correção dos atalhos `publish:*` fez o APK parar de receber a 1.10.3, e
-  foi desfeita. Não alterar `scripts` fora de um build novo; no próximo APK, corrigir os
-  `publish:*` e configurar o fingerprint para ignorar `scripts`. Antes de publicar no `meu-app`,
-  conferir a etiqueta: `APP_ENV=meu-app npx expo-updates runtimeversion:resolve --platform
-  android` tem que dar a do APK (o `publicar.ps1` já faz isso).
+- **Os `scripts` do `package.json` não entram mais na etiqueta** (`fingerprint.config.js`, a partir do
+  APK 1.11.6) — antes entravam, e em 2026-10-20 corrigir um atalho fez o APK parar de receber a 1.10.3.
+  Antes de publicar no `meu-app`, conferir a etiqueta: `APP_ENV=meu-app npx expo-updates
+  runtimeversion:resolve --platform android` tem que dar a do APK (o `publicar.ps1` já faz isso).
 - As pastas `android/` e `ios/` **não** são versionadas (estão no `.gitignore` desde a remoção
   em `PROJECT_STATUS.md` seção 20) — o projeto é *managed workflow* e o `runtimeVersion` usa
   política automática. Não commitar essas pastas de novo (gerar build nativo local as cria): com

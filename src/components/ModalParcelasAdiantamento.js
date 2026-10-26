@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  TextInput,
-} from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, TextInput } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
@@ -104,117 +98,115 @@ export default function ModalParcelasAdiantamento({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent visible={!!visivel} transparent animationType="fade" onRequestClose={aoFechar} onDismiss={onDismiss}>
-      <View style={globalStyles.fullScreenModalOverlay}>
-        <View style={[globalStyles.managementModalContainer, { maxHeight: '85%' }]}>
-          <View style={globalStyles.managementModalHeader}>
-            <Text style={globalStyles.managementModalTitle}>Antecipar Parcelas</Text>
-            <TouchableOpacity onPress={aoFechar}>
-              <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
+    <JanelaModal posicao="centro" visivel={!!visivel} aoFechar={aoFechar} onDismiss={onDismiss} estiloFundo={globalStyles.fullScreenModalOverlay}>
+      <View style={[globalStyles.managementModalContainer, { maxHeight: '85%' }]}>
+        <View style={globalStyles.managementModalHeader}>
+          <Text style={globalStyles.managementModalTitle}>Antecipar Parcelas</Text>
+          <TouchableOpacity onPress={aoFechar}>
+            <MaterialCommunityIcons name="close-circle" size={28} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Lista com rolagem própria: a área só sobe com o teclado e a lista
+            encolhe, deixando o campo de desconto (embaixo) visível. */}
+        <AreaFormulario style={{ flex: 1 }} descontarNavegacao={false} rolavel={false}>
+          <FlatList
+            data={parcelasFuturas}
+            keyboardShouldPersistTaps="handled"
+            keyExtractor={(item) => item.id}
+            renderItem={renderParcela}
+            showsVerticalScrollIndicator={false}
+            style={{ marginTop: 12 }}
+          />
+
+          {/* Escolher Data */}
+          <View style={{ marginTop: 16 }}>
+            <TouchableOpacity
+              onPress={() => setUsarDataAtual(!usarDataAtual)}
+              style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}
+            >
+              <MaterialCommunityIcons
+                name={usarDataAtual ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={20}
+                color={colors.primary}
+              />
+              <Text style={{ color: colors.textPrimary, marginLeft: 6 }}>
+                Usar data de hoje
+              </Text>
             </TouchableOpacity>
+
+            {!usarDataAtual && (
+              <>
+                <Text style={globalStyles.label}>Data personalizada:</Text>
+                <SeletorData
+                  value={dataEscolhida}
+                  onChangeText={setDataEscolhida}
+                />
+              </>
+            )}
           </View>
 
-          {/* Lista com rolagem própria: a área só sobe com o teclado e a lista
-              encolhe, deixando o campo de desconto (embaixo) visível. */}
-          <AreaFormulario style={{ flex: 1 }} descontarNavegacao={false} rolavel={false}>
-            <FlatList
-              data={parcelasFuturas}
-              keyboardShouldPersistTaps="handled"
-              keyExtractor={(item) => item.id}
-              renderItem={renderParcela}
-              showsVerticalScrollIndicator={false}
-              style={{ marginTop: 12 }}
-            />
+          {/* Valor Integral / com Desconto */}
+          <View style={{ marginTop: 20 }}>
+            <TouchableOpacity
+              onPress={() => setUsarValorIntegral(!usarValorIntegral)}
+              style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}
+            >
+              <MaterialCommunityIcons
+                name={usarValorIntegral ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={20}
+                color={colors.primary}
+              />
+              <Text style={{ color: colors.textPrimary, marginLeft: 6 }}>
+                Usar valor integral
+              </Text>
+            </TouchableOpacity>
 
-            {/* Escolher Data */}
-            <View style={{ marginTop: 16 }}>
-              <TouchableOpacity
-                onPress={() => setUsarDataAtual(!usarDataAtual)}
-                style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}
-              >
-                <MaterialCommunityIcons
-                  name={usarDataAtual ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                  size={20}
-                  color={colors.primary}
-                />
-                <Text style={{ color: colors.textPrimary, marginLeft: 6 }}>
-                  Usar data de hoje
-                </Text>
-              </TouchableOpacity>
-
-              {!usarDataAtual && (
-                <>
-                  <Text style={globalStyles.label}>Data personalizada:</Text>
-                  <SeletorData
-                    value={dataEscolhida}
-                    onChangeText={setDataEscolhida}
+            {!usarValorIntegral && (
+              <View style={{ marginTop: 6 }}>
+                <Text style={globalStyles.label}>Valor com desconto:</Text>
+                <View style={globalStyles.inputWithIcon}>
+                  <MaterialCommunityIcons name="cash-minus" size={20} color={colors.textSecondary} />
+                  <TextInput
+                    style={[globalStyles.input, globalStyles.flex1]}
+                    placeholder="R$ 0,00"
+                    placeholderTextColor={colors.textSecondary}
+                    keyboardType="numeric"
+                    value={valorComDescontoTexto}
+                    onChangeText={handleValorComDescontoChange}
                   />
-                </>
-              )}
-            </View>
-
-            {/* Valor Integral / com Desconto */}
-            <View style={{ marginTop: 20 }}>
-              <TouchableOpacity
-                onPress={() => setUsarValorIntegral(!usarValorIntegral)}
-                style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}
-              >
-                <MaterialCommunityIcons
-                  name={usarValorIntegral ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                  size={20}
-                  color={colors.primary}
-                />
-                <Text style={{ color: colors.textPrimary, marginLeft: 6 }}>
-                  Usar valor integral
-                </Text>
-              </TouchableOpacity>
-
-              {!usarValorIntegral && (
-                <View style={{ marginTop: 6 }}>
-                  <Text style={globalStyles.label}>Valor com desconto:</Text>
-                  <View style={globalStyles.inputWithIcon}>
-                    <MaterialCommunityIcons name="cash-minus" size={20} color={colors.textSecondary} />
-                    <TextInput
-                      style={[globalStyles.input, globalStyles.flex1]}
-                      placeholder="R$ 0,00"
-                      placeholderTextColor={colors.textSecondary}
-                      keyboardType="numeric"
-                      value={valorComDescontoTexto}
-                      onChangeText={handleValorComDescontoChange}
-                    />
-                  </View>
                 </View>
-              )}
-            </View>
+              </View>
+            )}
+          </View>
 
-            {/* Botões */}
-            <View style={[globalStyles.buttonRow, { marginTop: 24 }]}>
-              <TouchableOpacity style={globalStyles.cancelButton} onPress={aoFechar}>
-                <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
-              </TouchableOpacity>
+          {/* Botões */}
+          <View style={[globalStyles.buttonRow, { marginTop: 24 }]}>
+            <TouchableOpacity style={globalStyles.cancelButton} onPress={aoFechar}>
+              <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
+            </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[
-                  globalStyles.saveButton,
-                  { opacity: selecionadas.length > 0 ? 1 : 0.5, flexDirection: 'row' },
-                ]}
-                disabled={selecionadas.length === 0}
-                onPress={confirmar}
-              >
-                <MaterialCommunityIcons
-                  name="rocket-launch-outline"
-                  size={18}
-                  color={colors.textOnColor}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={globalStyles.saveButtonText}>
-                  Antecipar ({selecionadas.length})
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </AreaFormulario>
-        </View>
+            <TouchableOpacity
+              style={[
+                globalStyles.saveButton,
+                { opacity: selecionadas.length > 0 ? 1 : 0.5, flexDirection: 'row' },
+              ]}
+              disabled={selecionadas.length === 0}
+              onPress={confirmar}
+            >
+              <MaterialCommunityIcons
+                name="rocket-launch-outline"
+                size={18}
+                color={colors.textOnColor}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={globalStyles.saveButtonText}>
+                Antecipar ({selecionadas.length})
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </AreaFormulario>
       </View>
-    </Modal>
+    </JanelaModal>
   );
 }
