@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -104,101 +99,100 @@ export default function MovimentacaoInvestModal({
 
   return (
     <>
-      <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+      <JanelaModal visivel={visible} aoFechar={onClose}>
         {/* Teclado tratado pelo AreaFormulario (mesmo padrão dos demais
             modais com campos). */}
-        <View style={globalStyles.modalOverlay}>
-          <View style={globalStyles.modalContainer}>
-            {/* Header */}
-            <View style={globalStyles.modalHeader}>
-              <Text style={globalStyles.modalTitle}>
-                {initialData ? 'Editar Movimentação' : 'Nova Movimentação'}
-              </Text>
-              <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
+        <View style={globalStyles.modalContainer}>
+          {/* Header */}
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>
+              {initialData ? 'Editar Movimentação' : 'Nova Movimentação'}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <AreaFormulario>
+            {/* Seleção de Tipo */}
+            <View style={globalStyles.tipoContainer}>
+              <TouchableOpacity
+                style={[
+                  globalStyles.tipoBotao,
+                  tipo === 'Aporte' && globalStyles.backgroundPositive,
+                ]}
+                onPress={() => setTipo('Aporte')}
+              >
+                <Text
+                  style={[
+                    globalStyles.tipoTexto,
+                    tipo === 'Aporte' && globalStyles.tipoTextoAtivo,
+                  ]}
+                >
+                  Aporte
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  globalStyles.tipoBotao,
+                  tipo === 'Retirada' && globalStyles.tipoBotaoAtivoVermelho,
+                ]}
+                onPress={() => setTipo('Retirada')}
+              >
+                <Text
+                  style={[
+                    globalStyles.tipoTexto,
+                    tipo === 'Retirada' && globalStyles.tipoTextoAtivo,
+                  ]}
+                >
+                  Retirada
+                </Text>
               </TouchableOpacity>
             </View>
 
-            <AreaFormulario>
-              {/* Seleção de Tipo */}
-              <View style={globalStyles.tipoContainer}>
-                <TouchableOpacity
-                  style={[
-                    globalStyles.tipoBotao,
-                    tipo === 'Aporte' && globalStyles.backgroundPositive,
-                  ]}
-                  onPress={() => setTipo('Aporte')}
-                >
-                  <Text
-                    style={[
-                      globalStyles.tipoTexto,
-                      tipo === 'Aporte' && globalStyles.tipoTextoAtivo,
-                    ]}
-                  >
-                    Aporte
-                  </Text>
-                </TouchableOpacity>
+            {/* Campo Valor */}
+            <Text style={globalStyles.label}>Valor</Text>
+            <TextInput
+              style={globalStyles.input}
+              placeholder="R$ 0,00"
+              placeholderTextColor={colors.textSecondary}
+              keyboardType="decimal-pad"
+              value={valorTexto}
+              onChangeText={handleValorChange}
+            />
 
-                <TouchableOpacity
-                  style={[
-                    globalStyles.tipoBotao,
-                    tipo === 'Retirada' && globalStyles.tipoBotaoAtivoVermelho,
-                  ]}
-                  onPress={() => setTipo('Retirada')}
-                >
-                  <Text
-                    style={[
-                      globalStyles.tipoTexto,
-                      tipo === 'Retirada' && globalStyles.tipoTextoAtivo,
-                    ]}
-                  >
-                    Retirada
-                  </Text>
-                </TouchableOpacity>
-              </View>
+            {/* Campo Descrição */}
+            <Text style={globalStyles.label}>Descrição</Text>
+            <TextInput
+              style={globalStyles.input}
+              placeholder="Ex: Aporte do salário"
+              placeholderTextColor={colors.textSecondary}
+              value={descricao}
+              onChangeText={setDescricao}
+            />
 
-              {/* Campo Valor */}
-              <Text style={globalStyles.label}>Valor</Text>
-              <TextInput
-                style={globalStyles.input}
-                placeholder="R$ 0,00"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="decimal-pad"
-                value={valorTexto}
-                onChangeText={handleValorChange}
-              />
-
-              {/* Campo Descrição */}
-              <Text style={globalStyles.label}>Descrição</Text>
-              <TextInput
-                style={globalStyles.input}
-                placeholder="Ex: Aporte do salário"
-                placeholderTextColor={colors.textSecondary}
-                value={descricao}
-                onChangeText={setDescricao}
-              />
-
-              {/* Botão Salvar */}
-              <TouchableOpacity
-                style={[globalStyles.saveButton, { marginTop: 20 }]}
-                onPress={handleSave}
-              >
-                <Text style={globalStyles.saveButtonText}>
-                  {initialData ? 'Salvar Alterações' : 'Salvar Movimentação'}
-                </Text>
-              </TouchableOpacity>
-            </AreaFormulario>
-          </View>
+            {/* Botão Salvar */}
+            <TouchableOpacity
+              style={[globalStyles.saveButton, { marginTop: 20 }]}
+              onPress={handleSave}
+            >
+              <Text style={globalStyles.saveButtonText}>
+                {initialData ? 'Salvar Alterações' : 'Salvar Movimentação'}
+              </Text>
+            </TouchableOpacity>
+          </AreaFormulario>
         </View>
-      </Modal>
 
-      {/* Modal genérico de alerta */}
-      <AlertaModal
-        visible={alerta.visible}
-        titulo={alerta.titulo}
-        mensagem={alerta.mensagem}
-        onClose={() => setAlerta({ ...alerta, visible: false })}
-      />
+        {/* Alerta DENTRO da janela: no iPhone, uma janela aberta ao lado de
+            outra não aparece e trava a tela. */}
+        <AlertaModal
+          visible={alerta.visible}
+          titulo={alerta.titulo}
+          mensagem={alerta.mensagem}
+          onClose={() => setAlerta({ ...alerta, visible: false })}
+        />
+      </JanelaModal>
     </>
   );
 }

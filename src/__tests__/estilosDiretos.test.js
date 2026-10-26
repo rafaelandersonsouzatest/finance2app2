@@ -55,7 +55,7 @@ const PENDENTES = {
   'components/EditarMembroModal.js': 3,
   'components/ExcluirContaModal.js': 11,
   'components/GerenciarMembrosModal.js': 3,
-  'components/GerenciarModelosModal.js': 17,
+  'components/GerenciarModelosModal.js': 16,
   'components/ItemConviteDivisao.js': 1,
   'components/LinhaDoTempoEventos.js': 2,
   'components/MembroSelect.js': 1,

@@ -168,11 +168,15 @@ Conforme `git status` no momento desta análise:
   `@react-native/jest-preset`); `--legacy-peer-deps` só por causa do `react-native-windows` (dependência opcional do
   datetimepicker, não usada). Plugin do datetimepicker no `app.config.js`.
 - **react-native-modal removida:** usava o `InteractionManager`, removido no 0.88 (as janelas dariam erro). As 15
-  janelas que a usavam passaram para a `JanelaModal` (Modal do React Native, fundo sobe junto com a janela, como os
-  demais modais). Guardião em `padroesProibidos.test.js`.
+  janelas que a usavam passaram para a `JanelaModal` (Modal do React Native). Guardião em `padroesProibidos.test.js`.
+- **Padrão único de janela (2026-10-26, pedido do usuário):** fundo escuro aparece na hora, só a janela sobe (as do
+  centro aparecem suavemente) e tocar no fundo fecha. As outras 19 janelas que usavam o `Modal` direto (detalhes do
+  lançamento/cartão/investimento, histórico, filtro, modelos, avisos, seletores de data/mês, divisão de despesa...)
+  também passaram para a `JanelaModal` — hoje só ela usa o `Modal`. Junto: nos detalhes do investimento e na
+  movimentação, as janelas filhas (editar, movimentação, histórico, avisos) passaram para DENTRO da janela-mãe — o
+  lápis de editar o investimento não abria no iPhone.
 - **Falta:** teste no Expo Go 58 (Android e iPhone), APK novo (etiqueta muda — aproveitar para corrigir os
   `publish:*` do `package.json` e atualizar `$etiquetaApk` no `publicar.ps1`), depois juntar no `master`.
-- **Depois:** as ~10 janelas que já usam o `Modal` direto podem migrar para a `JanelaModal` quando forem mexidas.
 
 ## 6. Pendências técnicas (arquitetura/dívida)
 

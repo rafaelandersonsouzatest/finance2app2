@@ -6,7 +6,8 @@
 // for MAIOR, o acréscimo sai da própria cota do criador, sem precisar de
 // destino nenhum.
 import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -67,82 +68,80 @@ export default function ModalProporAlteracao({
 
   return (
     <>
-      <Modal statusBarTranslucent navigationBarTranslucent visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <View style={globalStyles.modalOverlay}>
-          <View style={globalStyles.modalContainer}>
-            <View style={globalStyles.modalHeader}>
-              <Text style={globalStyles.modalTitle}>
-                {modoRemover ? 'Remover participante' : 'Propor alteração'}
+      <JanelaModal visivel={visible} aoFechar={onClose}>
+        <View style={globalStyles.modalContainer}>
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>
+              {modoRemover ? 'Remover participante' : 'Propor alteração'}
+            </Text>
+            <TouchableOpacity onPress={onClose}>
+              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <AreaFormulario>
+
+            <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>
+              {participante.nomeExibicao}
+            </Text>
+            <Text style={{ color: colors.textPrimary, marginBottom: 16 }}>
+              Cota atual: {formatValue((participante.valorCentavos || 0) / 100)}
+            </Text>
+
+            {modoRemover ? (
+              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                Isso envia um pedido pra {participante.nomeExibicao} sair da divisão, liberando a
+                cota de {formatValue((participante.valorCentavos || 0) / 100)} — ele(a) precisa
+                concordar antes de valer (mesmo fluxo de qualquer alteração de cota).
               </Text>
-              <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <AreaFormulario>
+            ) : (
+              <>
+                <CampoMonetario label="Nova cota" valor={novoValor} onChange={setNovoValor} />
 
-              <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>
-                {participante.nomeExibicao}
-              </Text>
-              <Text style={{ color: colors.textPrimary, marginBottom: 16 }}>
-                Cota atual: {formatValue((participante.valorCentavos || 0) / 100)}
-              </Text>
-
-              {modoRemover ? (
-                <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                  Isso envia um pedido pra {participante.nomeExibicao} sair da divisão, liberando a
-                  cota de {formatValue((participante.valorCentavos || 0) / 100)} — ele(a) precisa
-                  concordar antes de valer (mesmo fluxo de qualquer alteração de cota).
-                </Text>
-              ) : (
-                <>
-                  <CampoMonetario label="Nova cota" valor={novoValor} onChange={setNovoValor} />
-
-                  {delta < 0 && (
-                    <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 8 }}>
-                      O acréscimo de {formatValue(-delta / 100)} sai da sua própria cota.
-                    </Text>
-                  )}
-                  {delta === 0 && (
-                    <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 8 }}>
-                      Escolha um valor diferente do atual.
-                    </Text>
-                  )}
-                </>
-              )}
-              {acrescimoExcedeCota && (
-                <Text style={{ color: colors.error, fontSize: 13, marginTop: 4 }}>
-                  Você não tem essa cota disponível.
-                </Text>
-              )}
-
-              {!!errorPropor && <Text style={globalStyles.errorText}>{errorPropor}</Text>}
-
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  backgroundColor: modoRemover ? colors.error : colors.primary,
-                  paddingVertical: 12,
-                  borderRadius: 8,
-                  marginTop: 16,
-                  opacity: podeConfirmar ? 1 : 0.5,
-                }}
-                onPress={handlePropor}
-                disabled={!podeConfirmar}
-              >
-                {propondo ? (
-                  <ActivityIndicator color={colors.textOnColor} />
-                ) : (
-                  <Text style={globalStyles.saveButtonText}>
-                    {modoRemover ? 'Enviar pedido de remoção' : 'Propor'}
+                {delta < 0 && (
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 8 }}>
+                    O acréscimo de {formatValue(-delta / 100)} sai da sua própria cota.
                   </Text>
                 )}
-              </TouchableOpacity>
-            </AreaFormulario>
-          </View>
+                {delta === 0 && (
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 8 }}>
+                    Escolha um valor diferente do atual.
+                  </Text>
+                )}
+              </>
+            )}
+            {acrescimoExcedeCota && (
+              <Text style={{ color: colors.error, fontSize: 13, marginTop: 4 }}>
+                Você não tem essa cota disponível.
+              </Text>
+            )}
+
+            {!!errorPropor && <Text style={globalStyles.errorText}>{errorPropor}</Text>}
+
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                alignItems: 'center',
+                backgroundColor: modoRemover ? colors.error : colors.primary,
+                paddingVertical: 12,
+                borderRadius: 8,
+                marginTop: 16,
+                opacity: podeConfirmar ? 1 : 0.5,
+              }}
+              onPress={handlePropor}
+              disabled={!podeConfirmar}
+            >
+              {propondo ? (
+                <ActivityIndicator color={colors.textOnColor} />
+              ) : (
+                <Text style={globalStyles.saveButtonText}>
+                  {modoRemover ? 'Enviar pedido de remoção' : 'Propor'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </AreaFormulario>
         </View>
-      </Modal>
+      </JanelaModal>
 
       <ModalDecidirDestino
         visible={destinoAberto}

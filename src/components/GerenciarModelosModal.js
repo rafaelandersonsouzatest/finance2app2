@@ -1,14 +1,6 @@
 import { useState, useEffect } from "react";
-import {
-  Modal,
-  View,
-  Text,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
+import { View, Text, FlatList, TextInput, TouchableOpacity, ActivityIndicator, ScrollView } from "react-native";
+import JanelaModal from "./JanelaModal";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { MembroSelect } from "../components/MembroSelect";
 import CampoMonetario from "./CampoMonetario";
@@ -434,80 +426,97 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
           </View>
 
           {/* 🪟 Mini-Modal de Seleção de Entradas */}
-          <Modal statusBarTranslucent navigationBarTranslucent
-            visible={miniModalEntradas}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setMiniModalEntradas(false)}
+          <JanelaModal
+            posicao="centro"
+            visivel={miniModalEntradas}
+            aoFechar={() => setMiniModalEntradas(false)}
+            estiloFundo={[globalStyles.dataModalOverlay, { padding: 16 }]}
           >
             <View
               style={{
-                flex: 1,
-                backgroundColor: colors.overlay,
-                justifyContent: "center",
-                alignItems: "center",
+                width: "100%",
+                maxHeight: "75%",
+                backgroundColor: colors.background,
+                borderRadius: 16,
                 padding: 16,
               }}
             >
               <View
                 style={{
-                  width: "100%",
-                  maxHeight: "75%",
-                  backgroundColor: colors.background,
-                  borderRadius: 16,
-                  padding: 16,
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
                 }}
               >
-                <View
+                <Text
                   style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
+                    color: colors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: "600",
                   }}
                 >
-                  <Text
+                  Selecionar Entradas
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => setMiniModalEntradas(false)}
+                >
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={22}
+                    color={colors.textSecondary}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {loadingModelosEntrada ? (
+                <ActivityIndicator
+                  color={colors.primary}
+                  style={{ marginTop: 20 }}
+                />
+              ) : (
+                <ScrollView
+                  style={{ marginTop: 12 }}
+                  contentContainerStyle={{ paddingBottom: 20 }}
+                  showsVerticalScrollIndicator={false}
+                >
+                  <TouchableOpacity
+                    onPress={toggleTodas}
                     style={{
-                      color: colors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: "600",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      marginBottom: 8,
                     }}
                   >
-                    Selecionar Entradas
-                  </Text>
-
-                  <TouchableOpacity
-                    onPress={() => setMiniModalEntradas(false)}
-                  >
                     <MaterialCommunityIcons
-                      name="close"
-                      size={22}
-                      color={colors.textSecondary}
+                      name={
+                        todasMarcadas
+                          ? "checkbox-marked"
+                          : "checkbox-blank-outline"
+                      }
+                      size={20}
+                      color={colors.primary}
                     />
+                    <Text
+                      style={{ marginLeft: 6, color: colors.textPrimary }}
+                    >
+                      Selecionar todas
+                    </Text>
                   </TouchableOpacity>
-                </View>
 
-                {loadingModelosEntrada ? (
-                  <ActivityIndicator
-                    color={colors.primary}
-                    style={{ marginTop: 20 }}
-                  />
-                ) : (
-                  <ScrollView
-                    style={{ marginTop: 12 }}
-                    contentContainerStyle={{ paddingBottom: 20 }}
-                    showsVerticalScrollIndicator={false}
-                  >
+                  {modelosEntrada.map((modeloEntrada) => (
                     <TouchableOpacity
-                      onPress={toggleTodas}
+                      key={modeloEntrada.id}
+                      onPress={() => toggleModeloEntrada(modeloEntrada.id)}
                       style={{
                         flexDirection: "row",
                         alignItems: "center",
-                        marginBottom: 8,
+                        paddingVertical: 6,
                       }}
                     >
                       <MaterialCommunityIcons
                         name={
-                          todasMarcadas
+                          baseModelosEntrada.includes(modeloEntrada.id)
                             ? "checkbox-marked"
                             : "checkbox-blank-outline"
                         }
@@ -515,94 +524,67 @@ const FormularioModelo = ({ tipo, onSave, initialData, onCancel }) => {
                         color={colors.primary}
                       />
                       <Text
-                        style={{ marginLeft: 6, color: colors.textPrimary }}
+                        style={{ marginLeft: 6, color: colors.textPrimary, flexShrink: 1 }}
                       >
-                        Selecionar todas
+                        {/* Sem valor: o do modelo pode ser diferente do da
+                            entrada do mês (editada depois de gerada), que é
+                            o que entra de fato na conta. */}
+                        {modeloEntrada.descricao}
+                        {modeloEntrada.membroNome || modeloEntrada.membro
+                          ? ` (${modeloEntrada.membroNome || modeloEntrada.membro})`
+                          : ""}
                       </Text>
                     </TouchableOpacity>
+                  ))}
 
-                    {modelosEntrada.map((modeloEntrada) => (
-                      <TouchableOpacity
-                        key={modeloEntrada.id}
-                        onPress={() => toggleModeloEntrada(modeloEntrada.id)}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          paddingVertical: 6,
-                        }}
-                      >
-                        <MaterialCommunityIcons
-                          name={
-                            baseModelosEntrada.includes(modeloEntrada.id)
-                              ? "checkbox-marked"
-                              : "checkbox-blank-outline"
-                          }
-                          size={20}
-                          color={colors.primary}
-                        />
-                        <Text
-                          style={{ marginLeft: 6, color: colors.textPrimary, flexShrink: 1 }}
-                        >
-                          {/* Sem valor: o do modelo pode ser diferente do da
-                              entrada do mês (editada depois de gerada), que é
-                              o que entra de fato na conta. */}
-                          {modeloEntrada.descricao}
-                          {modeloEntrada.membroNome || modeloEntrada.membro
-                            ? ` (${modeloEntrada.membroNome || modeloEntrada.membro})`
-                            : ""}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                  {/* Entradas lançadas à mão, fora dos modelos — soma
+                      todas as do mês, qualquer que seja o mês */}
+                  <TouchableOpacity
+                    onPress={toggleAvulsas}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      paddingVertical: 6,
+                      marginTop: 4,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.borderLight,
+                      paddingTop: 10,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={
+                        baseIncluiAvulsas
+                          ? "checkbox-marked"
+                          : "checkbox-blank-outline"
+                      }
+                      size={20}
+                      color={colors.primary}
+                    />
+                    <View style={{ marginLeft: 6, flexShrink: 1 }}>
+                      <Text style={{ color: colors.textPrimary }}>
+                        Entradas avulsas do mês
+                      </Text>
+                      <Text style={globalStyles.textSecondary}>
+                        Tudo que você lançar à mão, fora dos modelos
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </ScrollView>
+              )}
 
-                    {/* Entradas lançadas à mão, fora dos modelos — soma
-                        todas as do mês, qualquer que seja o mês */}
-                    <TouchableOpacity
-                      onPress={toggleAvulsas}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 6,
-                        marginTop: 4,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.borderLight,
-                        paddingTop: 10,
-                      }}
-                    >
-                      <MaterialCommunityIcons
-                        name={
-                          baseIncluiAvulsas
-                            ? "checkbox-marked"
-                            : "checkbox-blank-outline"
-                        }
-                        size={20}
-                        color={colors.primary}
-                      />
-                      <View style={{ marginLeft: 6, flexShrink: 1 }}>
-                        <Text style={{ color: colors.textPrimary }}>
-                          Entradas avulsas do mês
-                        </Text>
-                        <Text style={globalStyles.textSecondary}>
-                          Tudo que você lançar à mão, fora dos modelos
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </ScrollView>
-                )}
-
-                <TouchableOpacity
-                  onPress={() => setMiniModalEntradas(false)}
-                  style={[
-                    globalStyles.saveButton,
-                    { marginTop: 10, paddingVertical: 10, borderRadius: 10 },
-                  ]}
-                >
-                  <Text style={globalStyles.saveButtonText}>
-                    Confirmar Seleção
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                onPress={() => setMiniModalEntradas(false)}
+                style={[
+                  globalStyles.saveButton,
+                  { marginTop: 10, paddingVertical: 10, borderRadius: 10 },
+                ]}
+              >
+                <Text style={globalStyles.saveButtonText}>
+                  Confirmar Seleção
+                </Text>
+              </TouchableOpacity>
             </View>
-          </Modal>
+          </JanelaModal>
         </>
       )}
 
@@ -779,113 +761,106 @@ export default function GerenciarModelosModal({
   };
 
   return (
-    <Modal statusBarTranslucent navigationBarTranslucent
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={handleClose}
-    >
-      <View style={globalStyles.fullScreenModalOverlay}>
-        <View style={globalStyles.managementModalContainer}>
-          {/* Cabeçalho */}
-          <View style={globalStyles.managementModalHeader}>
-            <Text style={globalStyles.managementModalTitle}>
-              Modelos de {tipo === "gasto" ? "Gastos Fixos" : "Entradas"}
-            </Text>
+    <JanelaModal posicao="centro" visivel={visible} aoFechar={handleClose} estiloFundo={globalStyles.fullScreenModalOverlay}>
+      <View style={globalStyles.managementModalContainer}>
+        {/* Cabeçalho */}
+        <View style={globalStyles.managementModalHeader}>
+          <Text style={globalStyles.managementModalTitle}>
+            Modelos de {tipo === "gasto" ? "Gastos Fixos" : "Entradas"}
+          </Text>
 
-            <TouchableOpacity onPress={handleClose}>
-              <MaterialCommunityIcons
-                name="close"
-                size={24}
-                color={colors.textPrimary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          {/* Abas */}
-          <View style={{ backgroundColor: "transparent", marginBottom: 8 }}>
-            <ModernTabs
-              compact
-              tabs={[
-                { key: "modelos", label: "Modelos", icon: "view-list" },
-                {
-                  key: "novo",
-                  label: editingItem ? "Editar" : "Novo",
-                  icon: "plus-circle-outline",
-                },
-              ]}
-              activeTab={abaAtiva}
-              setActiveTab={(key) => {
-                setEditingItem(null);
-                setAbaAtiva(key);
-              }}
-              transparente
+          <TouchableOpacity onPress={handleClose}>
+            <MaterialCommunityIcons
+              name="close"
+              size={24}
+              color={colors.textPrimary}
             />
-          </View>
-
-          {/* Conteúdo */}
-          {loading ? (
-            <ActivityIndicator color={colors.primary} style={{ flex: 1 }} />
-          ) : abaAtiva === "modelos" ? (
-            <FlatList
-              data={modelos}
-              keyExtractor={(i) => i.id}
-              renderItem={({ item }) => (
-                <View style={globalStyles.modeloItemRow}>
-                  <View>
-                    <Text style={globalStyles.modeloItemDescricao}>
-                      {item.descricao}
-                    </Text>
-                    <Text style={globalStyles.modeloItemDetalhes}>
-                      {item.modoCalculo === "porcentagem"
-                        ? `${Number(item.valor || 0).toFixed(2)}%`
-                        : `R$ ${Number(item.valor || 0).toFixed(2)}`}{" "}
-                      - Dia {item.diaVencimento || item.diaDoMes}
-                    </Text>
-                  </View>
-
-                  <View style={{ flexDirection: "row" }}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        setEditingItem(item);
-                        setAbaAtiva("novo");
-                      }}
-                      style={{ padding: 4 }}
-                    >
-                      <MaterialCommunityIcons
-                        name="pencil-outline"
-                        size={22}
-                        color={colors.primary}
-                      />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handleDeletar(item)}
-                      style={{ padding: 4, marginLeft: 8 }}
-                    >
-                      <MaterialCommunityIcons
-                        name="trash-can-outline"
-                        size={22}
-                        color={colors.error}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-              contentContainerStyle={{ paddingBottom: 20 }}
-            />
-          ) : (
-            <FormularioModelo
-              tipo={tipo}
-              onSave={handleSave}
-              initialData={editingItem}
-              onCancel={() => {
-                setEditingItem(null);
-                setAbaAtiva("modelos");
-              }}
-            />
-          )}
+          </TouchableOpacity>
         </View>
+
+        {/* Abas */}
+        <View style={{ backgroundColor: "transparent", marginBottom: 8 }}>
+          <ModernTabs
+            compact
+            tabs={[
+              { key: "modelos", label: "Modelos", icon: "view-list" },
+              {
+                key: "novo",
+                label: editingItem ? "Editar" : "Novo",
+                icon: "plus-circle-outline",
+              },
+            ]}
+            activeTab={abaAtiva}
+            setActiveTab={(key) => {
+              setEditingItem(null);
+              setAbaAtiva(key);
+            }}
+            transparente
+          />
+        </View>
+
+        {/* Conteúdo */}
+        {loading ? (
+          <ActivityIndicator color={colors.primary} style={{ flex: 1 }} />
+        ) : abaAtiva === "modelos" ? (
+          <FlatList
+            data={modelos}
+            keyExtractor={(i) => i.id}
+            renderItem={({ item }) => (
+              <View style={globalStyles.modeloItemRow}>
+                <View>
+                  <Text style={globalStyles.modeloItemDescricao}>
+                    {item.descricao}
+                  </Text>
+                  <Text style={globalStyles.modeloItemDetalhes}>
+                    {item.modoCalculo === "porcentagem"
+                      ? `${Number(item.valor || 0).toFixed(2)}%`
+                      : `R$ ${Number(item.valor || 0).toFixed(2)}`}{" "}
+                    - Dia {item.diaVencimento || item.diaDoMes}
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: "row" }}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setEditingItem(item);
+                      setAbaAtiva("novo");
+                    }}
+                    style={{ padding: 4 }}
+                  >
+                    <MaterialCommunityIcons
+                      name="pencil-outline"
+                      size={22}
+                      color={colors.primary}
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleDeletar(item)}
+                    style={{ padding: 4, marginLeft: 8 }}
+                  >
+                    <MaterialCommunityIcons
+                      name="trash-can-outline"
+                      size={22}
+                      color={colors.error}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+            contentContainerStyle={{ paddingBottom: 20 }}
+          />
+        ) : (
+          <FormularioModelo
+            tipo={tipo}
+            onSave={handleSave}
+            initialData={editingItem}
+            onCancel={() => {
+              setEditingItem(null);
+              setAbaAtiva("modelos");
+            }}
+          />
+        )}
       </View>
 
       {/* Modal de Alerta */}
@@ -894,6 +869,6 @@ export default function GerenciarModelosModal({
         visible={alerta.visivel}
         onClose={fecharAlerta}
       />
-    </Modal>
+    </JanelaModal>
   );
 }

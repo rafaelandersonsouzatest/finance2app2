@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Modal, FlatList } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -153,55 +154,49 @@ export default function SeletorData({ value, onChangeText }) {
       </TouchableOpacity>
 
       {/* Voltar do Android (botão ou gesto) = Cancelar. */}
-      <Modal
-        visible={mostrarModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMostrarModal(false)}
-      >
-        <View style={globalStyles.dataModalOverlay}>
-          <View style={globalStyles.dataModalBox}>
-            <Text style={[globalStyles.managementModalTitle, { textAlign: 'center', marginBottom: 10 }]}>
-              Selecione a data
-            </Text>
+      <JanelaModal posicao="centro" visivel={mostrarModal} aoFechar={() => setMostrarModal(false)} estiloFundo={globalStyles.dataModalOverlay}>
+        {/* stretch: a JanelaModal centraliza; a caixa ocupa a largura (com a margem do estilo) */}
+        <View style={[globalStyles.dataModalBox, { alignSelf: 'stretch' }]}>
+          <Text style={[globalStyles.managementModalTitle, { textAlign: 'center', marginBottom: 10 }]}>
+            Selecione a data
+          </Text>
 
-            <View style={{ position: 'relative', overflow: 'hidden' }}>
-              <LinearGradient
-                colors={[colors.background, colors.background + 'CC', colors.background + '00']}
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 60, zIndex: 3 }}
-                pointerEvents="none"
+          <View style={{ position: 'relative', overflow: 'hidden' }}>
+            <LinearGradient
+              colors={[colors.background, colors.background + 'CC', colors.background + '00']}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 60, zIndex: 3 }}
+              pointerEvents="none"
+            />
+
+            <View style={globalStyles.scrollCenterLine} />
+
+            <View style={globalStyles.datePickerRow}>
+              <Roda
+                itens={dias}
+                indice={temp.dia - 1}
+                onMudar={(i) => setTemp((t) => ({ ...t, dia: i + 1 }))}
               />
-
-              <View style={globalStyles.scrollCenterLine} />
-
-              <View style={globalStyles.datePickerRow}>
-                <Roda
-                  itens={dias}
-                  indice={temp.dia - 1}
-                  onMudar={(i) => setTemp((t) => ({ ...t, dia: i + 1 }))}
-                />
-                <Roda itens={MESES} indice={temp.mes - 1} onMudar={(i) => mudarMesAno({ mes: i + 1 })} />
-                <Roda itens={ANOS} indice={indiceAno} onMudar={(i) => mudarMesAno({ ano: ANOS[i] })} />
-              </View>
-
-              <LinearGradient
-                colors={[colors.background + '00', colors.background + 'CC', colors.background]}
-                style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 60, zIndex: 3 }}
-                pointerEvents="none"
-              />
+              <Roda itens={MESES} indice={temp.mes - 1} onMudar={(i) => mudarMesAno({ mes: i + 1 })} />
+              <Roda itens={ANOS} indice={indiceAno} onMudar={(i) => mudarMesAno({ ano: ANOS[i] })} />
             </View>
 
-            <View style={globalStyles.modalButtons}>
-              <TouchableOpacity onPress={() => setMostrarModal(false)}>
-                <Text style={[globalStyles.cancelButtonText, { marginRight: 20 }]}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={confirmar}>
-                <Text style={globalStyles.confirmButtonText}>Confirmar</Text>
-              </TouchableOpacity>
-            </View>
+            <LinearGradient
+              colors={[colors.background + '00', colors.background + 'CC', colors.background]}
+              style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 60, zIndex: 3 }}
+              pointerEvents="none"
+            />
+          </View>
+
+          <View style={globalStyles.modalButtons}>
+            <TouchableOpacity onPress={() => setMostrarModal(false)}>
+              <Text style={[globalStyles.cancelButtonText, { marginRight: 20 }]}>Cancelar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={confirmar}>
+              <Text style={globalStyles.confirmButtonText}>Confirmar</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </JanelaModal>
     </View>
   );
 }

@@ -7,7 +7,8 @@
 // quem já busca (SaidasScreen.js, via DivisaoDespesaContext) — nunca um
 // listener próprio (ver ARQUITETURA.md seção 19).
 import { useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import JanelaModal from './JanelaModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
@@ -160,238 +161,236 @@ export default function ModalGerenciarDivisao({
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <View style={globalStyles.modalOverlay}>
-          <View style={globalStyles.modalContainer}>
-            <View style={globalStyles.modalHeader}>
-              <Text style={globalStyles.modalTitle}>Gerenciar divisão</Text>
-              <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>{descricao}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '700', flex: 1 }}>
-                {formatValue((valorTotalCentavos || 0) / 100)}
-              </Text>
-              <Text
-                style={{
-                  color: encerrada ? colors.textSecondary : colors.balance,
-                  fontSize: 12,
-                  fontWeight: '600',
-                }}
-              >
-                {encerrada ? 'Encerrada' : 'Ativa'}
-              </Text>
-            </View>
-
-            {valorSemDestinoCentavos > 0 && (
-              <TouchableOpacity
-                onPress={abrirDestinoParaResolver}
-                disabled={resolvendoValorSemDestino}
-                style={{
-                  backgroundColor: colors.badgePending,
-                  borderRadius: 8,
-                  padding: 12,
-                  marginBottom: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-              >
-                <MaterialCommunityIcons
-                  name="alert-circle-outline"
-                  size={20}
-                  color={colors.pending}
-                  style={{ marginRight: 8 }}
-                />
-                <Text style={{ color: colors.pending, flex: 1 }}>
-                  {formatValue(valorSemDestinoCentavos / 100)} sem destino
-                </Text>
-                {resolvendoValorSemDestino ? (
-                  <ActivityIndicator color={colors.pending} />
-                ) : (
-                  <Text style={{ color: colors.pending, fontWeight: '600' }}>Decidir agora</Text>
-                )}
-              </TouchableOpacity>
-            )}
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {participantes.map((p) => {
-                const legenda = LEGENDA_STATUS_COTA[p.status] || LEGENDA_STATUS_COTA.pendente;
-                const ehMembroSemConta = p.participanteTipo === 'membroSemConta';
-                // Só participante COM conta, já `aceito`, sem proposta em
-                // andamento, pode receber uma nova proposta — inclusive a de
-                // "remover" (novoValorCentavos: 0, decisão 2026-08-17: excluir
-                // quem já aceitou sempre passa por consentimento).
-                const podePropor =
-                  !encerrada &&
-                  p.participanteTipo === 'usuario' &&
-                  p.status === 'aceito' &&
-                  !p.propostaPendenteId;
-                // Membro sem conta: editar e excluir são sempre diretos (sem
-                // consentimento) enquanto a divisão estiver ativa — nenhum
-                // dos dois toca no valor de quem já aceitou.
-                const podeEditarMembro = !encerrada && ehMembroSemConta;
-                const podeExcluirMembro = !encerrada && ehMembroSemConta;
-                const podeAbrirEdicao = podePropor || podeEditarMembro;
-                const removendoEste = removendoMembroId === p.participanteId;
-
-                const abrirEdicao = () => {
-                  if (podePropor) setAcaoProposta({ participante: p, modo: 'editar' });
-                  else if (podeEditarMembro) setParticipanteParaEditarMembro(p);
-                };
-
-                // Avatar de quem tem conta (conexão) vem do snapshot já salvo
-                // em conexoesAceitas — mesmo dado usado em SeletorConexoes.js.
-                // Membro sem conta também tem avatar próprio (seção 7). Sem
-                // isso, a pessoa só aparecia pelo nome aqui, mesmo já tendo
-                // avatar em qualquer outro lugar do app (2026-08-17, feedback
-                // do usuário).
-                const avatar = ehMembroSemConta
-                  ? membrosSelecionaveis.find((m) => m.id === p.participanteId)?.avatar
-                  : conexoesAceitas.find((c) => c.usuarioConectadoId === p.participanteId)?.avatarSnapshot;
-
-                const linha = (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingVertical: 10,
-                      borderBottomWidth: 1,
-                      borderBottomColor: colors.borderLight,
-                    }}
-                  >
-                    <AvatarRenderer avatar={avatar} nome={p.nomeExibicao} variante="mini" />
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '600' }}>
-                        {p.nomeExibicao}
-                      </Text>
-                      <Text style={globalStyles.textSecondary}>
-                        {formatValue((p.valorCentavos || 0) / 100)}
-                      </Text>
-                      {/* Sem isso, um Membro sem conta já aceito é
-                          indistinguível de um participante real que aceitou
-                          (2026-08-17, feedback do usuário). */}
-                      {ehMembroSemConta && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                          <MaterialCommunityIcons
-                            name="account-off-outline"
-                            size={12}
-                            color={colors.textSecondary}
-                            style={{ marginRight: 4 }}
-                          />
-                          <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Sem conta no app</Text>
-                        </View>
-                      )}
-                    </View>
-                    {/* Ícone de lápis ANTES do status (2026-08-17, feedback
-                        de teste manual: a ordem trocada deixa mais claro que
-                        dá pra editar aquela pessoa específica) — mesmo toque
-                        de antes, só com um sinal visual claro. */}
-                    {podeAbrirEdicao && (
-                      <MaterialCommunityIcons
-                        name="pencil-outline"
-                        size={18}
-                        color={colors.primary}
-                        style={{ marginRight: 6 }}
-                      />
-                    )}
-                    {(podePropor || podeExcluirMembro) &&
-                      (removendoEste ? (
-                        <ActivityIndicator color={colors.error} size="small" style={{ marginRight: 6 }} />
-                      ) : (
-                        <TouchableOpacity
-                          onPress={() =>
-                            podePropor
-                              ? setAcaoProposta({ participante: p, modo: 'remover' })
-                              : abrirDestinoParaExcluirMembro(p)
-                          }
-                          style={{ marginRight: 6 }}
-                        >
-                          <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.error} />
-                        </TouchableOpacity>
-                      ))}
-                    {p.propostaPendenteId ? (
-                      <Text style={{ color: colors.pending, fontSize: 12, fontWeight: '600', marginRight: 10 }}>
-                        Proposta enviada
-                      </Text>
-                    ) : (
-                      <Text style={{ color: legenda.cor, fontSize: 12, fontWeight: '600', marginRight: 10 }}>
-                        {legenda.texto}
-                      </Text>
-                    )}
-                    {p.status === 'pendente' &&
-                      !encerrada &&
-                      (cancelandoConviteId === eventoId ? (
-                        <ActivityIndicator color={colors.primary} size="small" />
-                      ) : (
-                        <TouchableOpacity onPress={() => abrirDestinoParaCancelar(p)}>
-                          <MaterialCommunityIcons
-                            name="close-circle-outline"
-                            size={20}
-                            color={colors.error}
-                          />
-                        </TouchableOpacity>
-                      ))}
-                  </View>
-                );
-
-                return podeAbrirEdicao ? (
-                  <TouchableOpacity key={p.participanteId} onPress={abrirEdicao}>
-                    {linha}
-                  </TouchableOpacity>
-                ) : (
-                  <View key={p.participanteId}>{linha}</View>
-                );
-              })}
-            </ScrollView>
-
-            {!!errorRemoverMembro && (
-              <Text style={globalStyles.errorText}>{errorRemoverMembro}</Text>
-            )}
-
-            {!encerrada && (
-              <TouchableOpacity
-                onPress={() => setModalAdicionarVisivel(true)}
-                style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}
-              >
-                <MaterialCommunityIcons name="account-plus-outline" size={18} color={colors.primary} />
-                <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600', marginLeft: 6 }}>
-                  Adicionar participante
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {!!errorCancelarConvite && (
-              <Text style={globalStyles.errorText}>{errorCancelarConvite}</Text>
-            )}
-            {!!errorResolverValorSemDestino && (
-              <Text style={globalStyles.errorText}>{errorResolverValorSemDestino}</Text>
-            )}
-            {!!errorEncerrar && <Text style={globalStyles.errorText}>{errorEncerrar}</Text>}
-
-            {!encerrada && (
-              <TouchableOpacity
-                onPress={onEncerrarCompartilhamento}
-                style={{ marginTop: 16 }}
-                disabled={encerrando}
-              >
-                {encerrando ? (
-                  <ActivityIndicator color={colors.error} />
-                ) : (
-                  <Text
-                    style={{ color: colors.error, fontSize: 13, fontWeight: '600', textAlign: 'center' }}
-                  >
-                    Encerrar compartilhamento
-                  </Text>
-                )}
-              </TouchableOpacity>
-            )}
+      <JanelaModal visivel={visible} aoFechar={onClose}>
+        <View style={globalStyles.modalContainer}>
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>Gerenciar divisão</Text>
+            <TouchableOpacity onPress={onClose}>
+              <MaterialCommunityIcons name="close-circle" size={32} color={colors.textSecondary} />
+            </TouchableOpacity>
           </View>
+
+          <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>{descricao}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+            <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '700', flex: 1 }}>
+              {formatValue((valorTotalCentavos || 0) / 100)}
+            </Text>
+            <Text
+              style={{
+                color: encerrada ? colors.textSecondary : colors.balance,
+                fontSize: 12,
+                fontWeight: '600',
+              }}
+            >
+              {encerrada ? 'Encerrada' : 'Ativa'}
+            </Text>
+          </View>
+
+          {valorSemDestinoCentavos > 0 && (
+            <TouchableOpacity
+              onPress={abrirDestinoParaResolver}
+              disabled={resolvendoValorSemDestino}
+              style={{
+                backgroundColor: colors.badgePending,
+                borderRadius: 8,
+                padding: 12,
+                marginBottom: 16,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <MaterialCommunityIcons
+                name="alert-circle-outline"
+                size={20}
+                color={colors.pending}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={{ color: colors.pending, flex: 1 }}>
+                {formatValue(valorSemDestinoCentavos / 100)} sem destino
+              </Text>
+              {resolvendoValorSemDestino ? (
+                <ActivityIndicator color={colors.pending} />
+              ) : (
+                <Text style={{ color: colors.pending, fontWeight: '600' }}>Decidir agora</Text>
+              )}
+            </TouchableOpacity>
+          )}
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {participantes.map((p) => {
+              const legenda = LEGENDA_STATUS_COTA[p.status] || LEGENDA_STATUS_COTA.pendente;
+              const ehMembroSemConta = p.participanteTipo === 'membroSemConta';
+              // Só participante COM conta, já `aceito`, sem proposta em
+              // andamento, pode receber uma nova proposta — inclusive a de
+              // "remover" (novoValorCentavos: 0, decisão 2026-08-17: excluir
+              // quem já aceitou sempre passa por consentimento).
+              const podePropor =
+                !encerrada &&
+                p.participanteTipo === 'usuario' &&
+                p.status === 'aceito' &&
+                !p.propostaPendenteId;
+              // Membro sem conta: editar e excluir são sempre diretos (sem
+              // consentimento) enquanto a divisão estiver ativa — nenhum
+              // dos dois toca no valor de quem já aceitou.
+              const podeEditarMembro = !encerrada && ehMembroSemConta;
+              const podeExcluirMembro = !encerrada && ehMembroSemConta;
+              const podeAbrirEdicao = podePropor || podeEditarMembro;
+              const removendoEste = removendoMembroId === p.participanteId;
+
+              const abrirEdicao = () => {
+                if (podePropor) setAcaoProposta({ participante: p, modo: 'editar' });
+                else if (podeEditarMembro) setParticipanteParaEditarMembro(p);
+              };
+
+              // Avatar de quem tem conta (conexão) vem do snapshot já salvo
+              // em conexoesAceitas — mesmo dado usado em SeletorConexoes.js.
+              // Membro sem conta também tem avatar próprio (seção 7). Sem
+              // isso, a pessoa só aparecia pelo nome aqui, mesmo já tendo
+              // avatar em qualquer outro lugar do app (2026-08-17, feedback
+              // do usuário).
+              const avatar = ehMembroSemConta
+                ? membrosSelecionaveis.find((m) => m.id === p.participanteId)?.avatar
+                : conexoesAceitas.find((c) => c.usuarioConectadoId === p.participanteId)?.avatarSnapshot;
+
+              const linha = (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.borderLight,
+                  }}
+                >
+                  <AvatarRenderer avatar={avatar} nome={p.nomeExibicao} variante="mini" />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '600' }}>
+                      {p.nomeExibicao}
+                    </Text>
+                    <Text style={globalStyles.textSecondary}>
+                      {formatValue((p.valorCentavos || 0) / 100)}
+                    </Text>
+                    {/* Sem isso, um Membro sem conta já aceito é
+                        indistinguível de um participante real que aceitou
+                        (2026-08-17, feedback do usuário). */}
+                    {ehMembroSemConta && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                        <MaterialCommunityIcons
+                          name="account-off-outline"
+                          size={12}
+                          color={colors.textSecondary}
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Sem conta no app</Text>
+                      </View>
+                    )}
+                  </View>
+                  {/* Ícone de lápis ANTES do status (2026-08-17, feedback
+                      de teste manual: a ordem trocada deixa mais claro que
+                      dá pra editar aquela pessoa específica) — mesmo toque
+                      de antes, só com um sinal visual claro. */}
+                  {podeAbrirEdicao && (
+                    <MaterialCommunityIcons
+                      name="pencil-outline"
+                      size={18}
+                      color={colors.primary}
+                      style={{ marginRight: 6 }}
+                    />
+                  )}
+                  {(podePropor || podeExcluirMembro) &&
+                    (removendoEste ? (
+                      <ActivityIndicator color={colors.error} size="small" style={{ marginRight: 6 }} />
+                    ) : (
+                      <TouchableOpacity
+                        onPress={() =>
+                          podePropor
+                            ? setAcaoProposta({ participante: p, modo: 'remover' })
+                            : abrirDestinoParaExcluirMembro(p)
+                        }
+                        style={{ marginRight: 6 }}
+                      >
+                        <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.error} />
+                      </TouchableOpacity>
+                    ))}
+                  {p.propostaPendenteId ? (
+                    <Text style={{ color: colors.pending, fontSize: 12, fontWeight: '600', marginRight: 10 }}>
+                      Proposta enviada
+                    </Text>
+                  ) : (
+                    <Text style={{ color: legenda.cor, fontSize: 12, fontWeight: '600', marginRight: 10 }}>
+                      {legenda.texto}
+                    </Text>
+                  )}
+                  {p.status === 'pendente' &&
+                    !encerrada &&
+                    (cancelandoConviteId === eventoId ? (
+                      <ActivityIndicator color={colors.primary} size="small" />
+                    ) : (
+                      <TouchableOpacity onPress={() => abrirDestinoParaCancelar(p)}>
+                        <MaterialCommunityIcons
+                          name="close-circle-outline"
+                          size={20}
+                          color={colors.error}
+                        />
+                      </TouchableOpacity>
+                    ))}
+                </View>
+              );
+
+              return podeAbrirEdicao ? (
+                <TouchableOpacity key={p.participanteId} onPress={abrirEdicao}>
+                  {linha}
+                </TouchableOpacity>
+              ) : (
+                <View key={p.participanteId}>{linha}</View>
+              );
+            })}
+          </ScrollView>
+
+          {!!errorRemoverMembro && (
+            <Text style={globalStyles.errorText}>{errorRemoverMembro}</Text>
+          )}
+
+          {!encerrada && (
+            <TouchableOpacity
+              onPress={() => setModalAdicionarVisivel(true)}
+              style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}
+            >
+              <MaterialCommunityIcons name="account-plus-outline" size={18} color={colors.primary} />
+              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600', marginLeft: 6 }}>
+                Adicionar participante
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {!!errorCancelarConvite && (
+            <Text style={globalStyles.errorText}>{errorCancelarConvite}</Text>
+          )}
+          {!!errorResolverValorSemDestino && (
+            <Text style={globalStyles.errorText}>{errorResolverValorSemDestino}</Text>
+          )}
+          {!!errorEncerrar && <Text style={globalStyles.errorText}>{errorEncerrar}</Text>}
+
+          {!encerrada && (
+            <TouchableOpacity
+              onPress={onEncerrarCompartilhamento}
+              style={{ marginTop: 16 }}
+              disabled={encerrando}
+            >
+              {encerrando ? (
+                <ActivityIndicator color={colors.error} />
+              ) : (
+                <Text
+                  style={{ color: colors.error, fontSize: 13, fontWeight: '600', textAlign: 'center' }}
+                >
+                  Encerrar compartilhamento
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
-      </Modal>
+      </JanelaModal>
 
       <ModalDecidirDestino
         visible={!!destinoContexto}
