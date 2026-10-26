@@ -10,6 +10,8 @@ import { useProximosEventos } from '../hooks/useEventosFinanceiros';
 import { resumoDoMes } from '../utils/resumoInicio';
 import CabecalhoUsuario from '../components/CabecalhoUsuario';
 import AlertaModal from '../components/AlertaModal';
+import { useAuth } from '../auth/useAuth';
+import { recursoLiberado } from '../config/recursosEmTeste';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
 // 2026-10-20): Finanças é o primeiro módulo; Mercado, o segundo (2026-10-26). Saúde e Hábitos aparecem
@@ -22,6 +24,15 @@ import AlertaModal from '../components/AlertaModal';
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
+// Mercado: em teste (2026-10-26) — testador vê o módulo funcionando; os demais,
+// o card "em breve" de antes (config/recursosEmTeste.js).
+const MERCADO_EM_BREVE = {
+  chave: 'mercado',
+  nome: 'Mercado',
+  icone: 'cart-outline',
+  descricao:
+    'Monte sua lista de compras e, ao finalizar, o total vira um gasto em Finanças automaticamente.',
+};
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [
   {
@@ -52,6 +63,9 @@ export default function InicioScreen({ navigation }) {
   const { eventosDoMes, loading } = useProximosEventos();
 
   const mes = resumoDoMes(eventosDoMes);
+  const { profile } = useAuth();
+  const mercadoLiberado = recursoLiberado('mercado', profile);
+  const modulosEmBreve = mercadoLiberado ? MODULOS_EM_BREVE : [MERCADO_EM_BREVE, ...MODULOS_EM_BREVE];
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
   const [previa, setPrevia] = useState(null);
 
@@ -108,21 +122,23 @@ export default function InicioScreen({ navigation }) {
             )}
           </TouchableOpacity>
 
-          {/* Mercado: segundo módulo funcional (2026-10-26). */}
-          <TouchableOpacity
-            style={globalStyles.moduleCard}
-            onPress={() => {
-              vibrarLeve();
-              navigation.navigate('Mercado');
-            }}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons name="cart-outline" size={28} color={colors.primary} />
-            <Text style={globalStyles.moduleCardTitle}>Mercado</Text>
-            <Text style={globalStyles.moduleCardResumo}>Listas de compras</Text>
-          </TouchableOpacity>
+          {/* Mercado: segundo módulo funcional (2026-10-26), por enquanto só para testador. */}
+          {mercadoLiberado && (
+            <TouchableOpacity
+              style={globalStyles.moduleCard}
+              onPress={() => {
+                vibrarLeve();
+                navigation.navigate('Mercado');
+              }}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="cart-outline" size={28} color={colors.primary} />
+              <Text style={globalStyles.moduleCardTitle}>Mercado</Text>
+              <Text style={globalStyles.moduleCardResumo}>Listas de compras</Text>
+            </TouchableOpacity>
+          )}
 
-          {MODULOS_EM_BREVE.map((modulo) => (
+          {modulosEmBreve.map((modulo) => (
             <TouchableOpacity
               key={modulo.chave}
               style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve]}
