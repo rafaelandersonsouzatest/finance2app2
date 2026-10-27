@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.13.0',
+    data: '2026-10-27',
+    texto: 'Dois módulos novos, em teste: Limpeza e organização (crie os cômodos da casa, marque o que foi feito e veja há quanto tempo foi a última vez) e Malas (liste o que levar em cada viagem e marque o que já está na mala).',
+  },
+  {
     versao: '1.12.2',
     data: '2026-10-27',
     texto: 'Mercado: na ordem dos corredores, segure o ☰ de uma seção e arraste até o lugar dela, em vez de ir de uma em uma com as setas.',
