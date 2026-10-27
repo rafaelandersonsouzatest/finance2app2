@@ -25,6 +25,14 @@ import SeloTestador from '../components/SeloTestador';
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
+// Módulos funcionando além de Finanças. Em teste (config/recursosEmTeste.js):
+// só o testador vê. Mercado (2026-10-26) aparece para os demais como "em breve";
+// Limpeza e Malas (2026-10-27) ficam invisíveis para eles até serem lançados.
+const MODULOS_ATIVOS = [
+  { chave: 'mercado', nome: 'Mercado', icone: 'cart-outline', resumo: 'Listas de compras', rota: 'Mercado' },
+  { chave: 'limpeza', nome: 'Limpeza', icone: 'broom', resumo: 'Cômodos e tarefas da casa', rota: 'Limpeza' },
+  { chave: 'malas', nome: 'Malas', icone: 'bag-suitcase-outline', resumo: 'O que levar na viagem', rota: 'Malas' },
+];
 // Mercado: em teste (2026-10-26) — testador vê o módulo funcionando; os demais,
 // o card "em breve" de antes (config/recursosEmTeste.js).
 const MERCADO_EM_BREVE = {
@@ -65,6 +73,7 @@ export default function InicioScreen({ navigation }) {
 
   const mes = resumoDoMes(eventosDoMes);
   const { profile } = useAuth();
+  const modulosAtivos = MODULOS_ATIVOS.filter((m) => recursoLiberado(m.chave, profile));
   const mercadoLiberado = recursoLiberado('mercado', profile);
   const modulosEmBreve = mercadoLiberado ? MODULOS_EM_BREVE : [MERCADO_EM_BREVE, ...MODULOS_EM_BREVE];
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
@@ -123,22 +132,23 @@ export default function InicioScreen({ navigation }) {
             )}
           </TouchableOpacity>
 
-          {/* Mercado: segundo módulo funcional (2026-10-26), por enquanto só para testador. */}
-          {mercadoLiberado && (
+          {/* Módulos funcionando além de Finanças (por enquanto só para testador). */}
+          {modulosAtivos.map((modulo) => (
             <TouchableOpacity
+              key={modulo.chave}
               style={globalStyles.moduleCard}
               onPress={() => {
                 vibrarLeve();
-                navigation.navigate('Mercado');
+                navigation.navigate(modulo.rota);
               }}
               activeOpacity={0.8}
             >
-              <MaterialCommunityIcons name="cart-outline" size={28} color={colors.primary} />
-              <Text style={globalStyles.moduleCardTitle}>Mercado</Text>
-              <Text style={globalStyles.moduleCardResumo}>Listas de compras</Text>
-              <SeloTestador recurso="mercado" style={{ position: 'absolute', top: 10, right: 10 }} />
+              <MaterialCommunityIcons name={modulo.icone} size={28} color={colors.primary} />
+              <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
+              <Text style={globalStyles.moduleCardResumo}>{modulo.resumo}</Text>
+              <SeloTestador recurso={modulo.chave} style={{ position: 'absolute', top: 10, right: 10 }} />
             </TouchableOpacity>
-          )}
+          ))}
 
           {modulosEmBreve.map((modulo) => (
             <TouchableOpacity

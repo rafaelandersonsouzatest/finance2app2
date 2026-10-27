@@ -31,6 +31,10 @@ export const SUBCOLECOES_DO_USUARIO = [
   // Mercado
   'listasCompras',
   'comprasMercado',
+  // Limpeza e organização
+  'comodos',
+  // Malas
+  'malas',
 ];
 
 // Limite do Firestore é 500 operações por lote; fica uma folga.

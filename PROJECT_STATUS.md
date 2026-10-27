@@ -197,6 +197,23 @@ Conforme `git status` no momento desta análise:
 - **APK 1.12.0:** inclui `expo-camera` (leitor de código de barras da Fase 2, ainda sem uso; sem microfone).
 - **Próximas fases (propostas ao usuário):** 2 — código de barras (Open Food Facts) e comparação por produto exato;
   3 — QR code da nota fiscal (NFC-e) e lista compartilhada com a família (depende das Conexões/Blaze).
+- **1.12.2 (2026-10-27):** ordem dos corredores por arrastar (`components/mercado/OrdemSecoesModal.js`, com o
+  `PanResponder` do React Native — funciona dentro do Modal sem `GestureHandlerRootView`).
+
+## 5.4 Módulos Limpeza e organização e Malas — básico (🚧 2026-10-27, só testador, a testar)
+
+- **Limpeza e organização:** cômodos em cards (`LimpezaScreen`), cada um com tarefas (`ComodoScreen`). "Feito" grava a
+  data de hoje (não é um check que fica marcado; tocar de novo no mesmo dia desfaz) e cada tarefa guarda as 10 últimas
+  vezes (decisões do usuário). O cômodo inteiro pode ser marcado de uma vez (card ou botão). Cômodo conhecido (Cozinha,
+  Banheiro…) já vem com tarefas sugeridas. Dados: `users/{uid}/comodos` (tarefas dentro). Regras:
+  `utils/limpeza.js`.
+- **Malas:** uma mala por viagem (`MalasScreen`/`MalaScreen`), itens por categoria (Documentos, Roupas, Higiene,
+  Remédios, Eletrônicos, Outros) com sugestões enquanto digita, "na mala" e "Usar de novo". Dados:
+  `users/{uid}/malas`. Regras: `utils/malas.js`. Próximo passo pedido pelo usuário: sugestões pela viagem (dias, roupa
+  de sair/de casa, higiene, frio/calor/chuva, tipo — praia, piscina, neve…).
+- **Base comum:** `hooks/useColecaoDoUsuario.js` (listener + CRUD de coleção simples) e `components/NomeModal.js`
+  (criar/renomear pelo nome, com sugestões). Liberação em `config/recursosEmTeste.js`; quem não é testador não vê os
+  dois módulos (nem como "em breve"). Coleções cobertas pela regra de subcoleções e incluídas na exclusão de conta.
 
 ## 6. Pendências técnicas (arquitetura/dívida)
 

@@ -21,6 +21,10 @@ import AgendaFinanceiraScreen from '../screens/AgendaFinanceiraScreen';
 import CentralAvisosScreen from '../screens/CentralAvisosScreen';
 import MercadoScreen from '../screens/MercadoScreen';
 import ListaComprasScreen from '../screens/ListaComprasScreen';
+import LimpezaScreen from '../screens/LimpezaScreen';
+import ComodoScreen from '../screens/ComodoScreen';
+import MalasScreen from '../screens/MalasScreen';
+import MalaScreen from '../screens/MalaScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -71,6 +75,20 @@ export default function MainStack() {
         options={{ title: 'Mercado', headerRight: () => <SeloTestador recurso="mercado" /> }}
       />
       <Stack.Screen name="ListaCompras" component={ListaComprasScreen} options={{ title: 'Lista' }} />
+      {/* Módulo Limpeza e organização (2026-10-27): cômodos e tarefas. */}
+      <Stack.Screen
+        name="Limpeza"
+        component={LimpezaScreen}
+        options={{ title: 'Limpeza e organização', headerRight: () => <SeloTestador recurso="limpeza" /> }}
+      />
+      <Stack.Screen name="Comodo" component={ComodoScreen} options={{ title: 'Cômodo' }} />
+      {/* Módulo Malas (2026-10-27): o que levar em cada viagem. */}
+      <Stack.Screen
+        name="Malas"
+        component={MalasScreen}
+        options={{ title: 'Malas', headerRight: () => <SeloTestador recurso="malas" /> }}
+      />
+      <Stack.Screen name="Mala" component={MalaScreen} options={{ title: 'Mala' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen
         name="AlterarSenha"

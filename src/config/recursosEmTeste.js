@@ -11,7 +11,8 @@
 //
 // Uso: `recursoLiberado('mercado', profile)`, com o `profile` do useAuth().
 // 'mercado': módulo Mercado (2026-10-26) — tela inicial (InicioScreen).
-const EM_TESTE = ['mercado'];
+// 'limpeza' e 'malas': módulos Limpeza e organização e Malas (2026-10-27).
+const EM_TESTE = ['mercado', 'limpeza', 'malas'];
 
 export function recursoLiberado(recurso, profile, emTeste = EM_TESTE) {
   if (!emTeste.includes(recurso)) return true;
