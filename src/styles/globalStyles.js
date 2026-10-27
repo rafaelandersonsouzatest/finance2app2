@@ -1839,6 +1839,34 @@ export const globalStyles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center'
   },
+  // Total do item / da compra: caixa destacada, rótulo e valor na cor do app
+  mercadoCaixaTotal: {
+    backgroundColor: colors.primary + '15',
+    borderWidth: 1,
+    borderColor: colors.primary + '40',
+    borderRadius: 10
+  },
+  mercadoTotalRotulo: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600'
+  },
+  mercadoTotalValor: {
+    color: colors.primary,
+    fontSize: 22,
+    fontWeight: '700'
+  },
+  // Compras anteriores (histórico de preço): caixa à parte, para não confundir
+  // com os valores atuais
+  mercadoCaixaHistorico: {
+    backgroundColor: colors.surface,
+    borderRadius: 10
+  },
+  // Linha que separa os itens do total (detalhes da compra)
+  mercadoDivisoria: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight
+  },
   // Opções de "Finalizar compra" (à vista / cartão / não registrar)
   mercadoOpcao: {
     backgroundColor: colors.surface,

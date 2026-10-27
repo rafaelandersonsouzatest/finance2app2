@@ -222,16 +222,19 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
             keyboardType="numeric"
           />
 
-          <View style={[globalStyles.rowBetween, { marginTop: 14 }]}>
-            <Text style={globalStyles.listItemSubtitle}>
+          <View style={[globalStyles.mercadoCaixaTotal, globalStyles.rowBetween, { marginTop: 14, padding: 14 }]}>
+            <Text style={globalStyles.mercadoTotalRotulo}>
               {modoPreco === 'total' ? 'Cada um saiu por' : 'Total do item'}
             </Text>
-            <Text style={globalStyles.mercadoRodapeTotal}>{resultado}</Text>
+            <Text style={globalStyles.mercadoTotalValor}>{resultado}</Text>
           </View>
 
           {historicoMesmaUnidade.length > 0 && (
-            <View style={{ marginTop: 16 }}>
-              <Text style={globalStyles.modalSectionTitle}>Compras anteriores</Text>
+            <View style={[globalStyles.mercadoCaixaHistorico, { marginTop: 16, padding: 12 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                <MaterialCommunityIcons name="history" size={16} color={colors.textSecondary} />
+                <Text style={globalStyles.mercadoSecaoTitulo}>Compras anteriores</Text>
+              </View>
               {historicoMesmaUnidade.slice(0, HISTORICO_VISIVEL).map((h, i) => (
                 <View key={`${h.data}-${i}`} style={[globalStyles.rowBetween, { paddingVertical: 4 }]}>
                   <Text style={globalStyles.listItemSubtitle}>

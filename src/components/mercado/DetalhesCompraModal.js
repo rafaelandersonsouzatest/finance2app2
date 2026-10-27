@@ -64,11 +64,13 @@ export default function DetalhesCompraModal({ visivel, compra, aoFechar }) {
           })}
         </ScrollView>
 
-        <View style={[globalStyles.rowBetween, { marginTop: 12 }]}>
-          <Text style={globalStyles.textSecondary}>
-            {itens.length === 1 ? '1 item' : `${itens.length} itens`}
-          </Text>
-          <Text style={globalStyles.mercadoRodapeTotal}>{formatValue(centavosParaReais(compra?.totalCentavos))}</Text>
+        <View style={[globalStyles.mercadoDivisoria, { marginTop: 8, paddingTop: 12 }]}>
+          <View style={[globalStyles.mercadoCaixaTotal, globalStyles.rowBetween, { padding: 14 }]}>
+            <Text style={globalStyles.mercadoTotalRotulo}>
+              Total · {itens.length === 1 ? '1 item' : `${itens.length} itens`}
+            </Text>
+            <Text style={globalStyles.mercadoTotalValor}>{formatValue(centavosParaReais(compra?.totalCentavos))}</Text>
+          </View>
         </View>
       </View>
     </JanelaModal>
