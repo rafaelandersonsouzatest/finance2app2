@@ -17,25 +17,30 @@ import {
   centavosParaReais,
   totalItemCentavos,
   compararPreco,
+  precoDoTotal,
 } from '../../utils/mercado';
 
 // Editar um item da lista de compras (Mercado): nome, tamanho, quantidade,
-// unidade e preço, com o total do item na hora e os preços das compras
-// anteriores. `historico` vem da tela (historicoDePrecos de utils/mercado.js).
+// unidade e preço — da unidade, ou o TOTAL pago ("3 pães deram R$ 10,00": o app
+// calcula quanto saiu cada um) —, com o total do item na hora e os preços das
+// compras anteriores. `historico` vem da tela (historicoDePrecos de utils/mercado.js).
 
 // Passo dos botões − / + por unidade (granel anda de 100 g / 0,1 kg).
 const PASSO = { kg: 0.1, L: 0.5, g: 100 };
 const HISTORICO_VISIVEL = 3;
 
 const dataCurta = (iso) => formatarDataParaExibicao(iso).slice(0, 5).replace('-', '/');
+const reais = (centavos) => formatarBRL(centavosParaReais(centavos));
 
 export default function ItemCompraModal({ visivel, item, historico = [], aoSalvar, aoExcluir, aoFechar }) {
   const [nome, setNome] = useState('');
   const [tamanho, setTamanho] = useState('');
   const [unidade, setUnidade] = useState('un');
   const [quantidade, setQuantidade] = useState('1');
-  const [precoReais, setPrecoReais] = useState(0);
-  const { texto: precoTexto, handleChange: mudarPreco, setTexto: setPrecoTexto } = useCurrencyInput(0, setPrecoReais);
+  // 'unidade': o valor digitado é o preço por un/kg/L…; 'total': é o total pago.
+  const [modoPreco, setModoPreco] = useState('unidade');
+  const [valorReais, setValorReais] = useState(0);
+  const { texto: valorTexto, handleChange: mudarValor, setTexto: setValorTexto } = useCurrencyInput(0, setValorReais);
 
   // Preenche ao abrir com os dados do item tocado.
   useEffect(() => {
@@ -44,16 +49,34 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
     setTamanho(item.tamanho || '');
     setUnidade(item.unidade || 'un');
     setQuantidade(formatarQuantidade(item.quantidade || 1));
-    const reais = Number.isFinite(item.precoCentavos) ? centavosParaReais(item.precoCentavos) : 0;
-    setPrecoReais(reais);
-    setPrecoTexto(formatarBRL(reais));
+    const porTotal = Number.isFinite(item.totalInformadoCentavos);
+    setModoPreco(porTotal ? 'total' : 'unidade');
+    const centavos = porTotal ? item.totalInformadoCentavos : item.precoCentavos;
+    const valor = Number.isFinite(centavos) ? centavosParaReais(centavos) : 0;
+    setValorReais(valor);
+    setValorTexto(formatarBRL(valor));
   }, [visivel, item]);
 
   const u = unidadeMercado(unidade);
-  const precoCentavos = precoReais > 0 ? reaisParaCentavos(precoReais) : null;
-  const totalCentavos = totalItemCentavos({ quantidade, unidade, precoCentavos });
+  const valorCentavos = valorReais > 0 ? reaisParaCentavos(valorReais) : null;
+  const totalInformadoCentavos = modoPreco === 'total' ? valorCentavos : null;
+  let precoCentavos = valorCentavos;
+  if (modoPreco === 'total') {
+    precoCentavos = valorCentavos === null ? null : precoDoTotal(valorCentavos, quantidade, unidade);
+  }
+  const totalCentavos = totalItemCentavos({ quantidade, unidade, precoCentavos, totalInformadoCentavos });
   const comparacao = compararPreco(historico, precoCentavos, unidade);
   const historicoMesmaUnidade = historico.filter((h) => h.precoPor === u.precoPor);
+
+  // Trocar o modo converte o valor já digitado (preço ↔ total), para não perder.
+  const trocarModo = (novo) => {
+    if (novo === modoPreco) return;
+    let centavos = 0;
+    if (valorCentavos !== null) centavos = novo === 'total' ? totalCentavos : precoCentavos || 0;
+    setModoPreco(novo);
+    setValorReais(centavosParaReais(centavos));
+    setValorTexto(formatarBRL(centavosParaReais(centavos)));
+  };
 
   const mudarQuantidade = (sinal) => {
     const passo = PASSO[unidade] || 1;
@@ -70,8 +93,21 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
       unidade,
       quantidade: paraNumero(quantidade) || 1,
       precoCentavos,
+      // null (não undefined): o Firestore recusa campo undefined.
+      totalInformadoCentavos: Number.isFinite(totalInformadoCentavos) ? totalInformadoCentavos : null,
     });
   };
+
+  let resultado = '—';
+  if (valorCentavos !== null) {
+    if (modoPreco === 'unidade') resultado = reais(totalCentavos);
+    else if (precoCentavos !== null) resultado = `${reais(precoCentavos)}/${u.precoPor}`;
+  }
+
+  const modos = [
+    { id: 'unidade', rotulo: `Preço por ${u.precoPor}` },
+    { id: 'total', rotulo: 'Total pago' },
+  ];
 
   return (
     <JanelaModal visivel={visivel} aoFechar={aoFechar}>
@@ -160,21 +196,37 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
             ))}
           </View>
 
-          <Text style={[globalStyles.label, { marginTop: 12 }]}>Preço por {u.precoPor}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 8 }}>
+            {modos.map((opcao) => (
+              <TouchableOpacity
+                key={opcao.id}
+                style={[
+                  globalStyles.mercadoChip,
+                  { paddingVertical: 6, paddingHorizontal: 14 },
+                  modoPreco === opcao.id && globalStyles.mercadoChipAtivo,
+                ]}
+                onPress={() => trocarModo(opcao.id)}
+              >
+                <Text style={[globalStyles.modalOptionText, modoPreco === opcao.id && globalStyles.modalOptionTextSelected]}>
+                  {opcao.rotulo}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           <TextInput
             style={globalStyles.input}
-            value={precoTexto}
-            onChangeText={mudarPreco}
+            value={valorTexto}
+            onChangeText={mudarValor}
             placeholder="R$ 0,00"
             placeholderTextColor={colors.textSecondary}
             keyboardType="numeric"
           />
 
           <View style={[globalStyles.rowBetween, { marginTop: 14 }]}>
-            <Text style={globalStyles.listItemSubtitle}>Total do item</Text>
-            <Text style={globalStyles.valorDestaque}>
-              {precoCentavos ? formatarBRL(centavosParaReais(totalCentavos)) : '—'}
+            <Text style={globalStyles.listItemSubtitle}>
+              {modoPreco === 'total' ? 'Cada um saiu por' : 'Total do item'}
             </Text>
+            <Text style={globalStyles.mercadoRodapeTotal}>{resultado}</Text>
           </View>
 
           {historicoMesmaUnidade.length > 0 && (
@@ -186,13 +238,13 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
                     {dataCurta(h.data)}{h.mercado ? ` · ${h.mercado}` : ''}
                   </Text>
                   <Text style={globalStyles.listItemTitle}>
-                    {formatarBRL(centavosParaReais(h.precoCentavos))}/{h.precoPor}
+                    {reais(h.precoCentavos)}/{h.precoPor}
                   </Text>
                 </View>
               ))}
               {comparacao && historicoMesmaUnidade.length > 1 && (
                 <Text style={[globalStyles.listItemSubtitle, globalStyles.textPositive, { marginTop: 4 }]}>
-                  Menor preço: {formatarBRL(centavosParaReais(comparacao.menor.precoCentavos))}
+                  Menor preço: {reais(comparacao.menor.precoCentavos)}
                   {comparacao.menor.mercado ? ` no ${comparacao.menor.mercado}` : ''} ({dataCurta(comparacao.menor.data)})
                 </Text>
               )}

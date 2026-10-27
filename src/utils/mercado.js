@@ -35,19 +35,37 @@ export const formatarQuantidade = (quantidade) =>
 export const reaisParaCentavos = (reais) => Math.round(paraNumero(reais) * 100);
 export const centavosParaReais = (centavos) => (Number(centavos) || 0) / 100;
 
-// Total de um item; sem preço informado ainda → 0.
+// Total de um item; sem preço informado ainda → 0. Se a pessoa informou o
+// TOTAL pago ("3 pães deram R$ 10,00"), vale ele — o preço da unidade é só
+// derivado (precoDoTotal), para a comparação.
 export const totalItemCentavos = (item) => {
+  if (Number.isFinite(item?.totalInformadoCentavos)) return item.totalInformadoCentavos;
   if (item?.precoCentavos === null || item?.precoCentavos === undefined) return 0;
   const { fator } = unidadeMercado(item.unidade);
   return Math.round(paraNumero(item.quantidade) * fator * Number(item.precoCentavos));
 };
 
-// Carrinho = o que já foi pego; previsto = a lista inteira (só itens com preço).
+// Preço da unidade a partir do total pago (R$ 10,00 por 3 un → 333 centavos;
+// em g, por kg). Sem quantidade → null.
+export const precoDoTotal = (totalCentavos, quantidade, unidade) => {
+  const base = paraNumero(quantidade) * unidadeMercado(unidade).fator;
+  return base > 0 ? Math.round(totalCentavos / base) : null;
+};
+
+// Estados do item: na lista → no carrinho → comprado (depois de finalizar; fica
+// na lista para reaproveitar — "Comprar de novo" o devolve). Carrinho = o que
+// foi pego agora; previsto = a lista inteira, comprados inclusive (estimativa da
+// próxima compra); totalItens = o que falta + o carrinho.
 export const resumoLista = (itens = []) =>
   itens.reduce(
     (r, item) => {
       const total = totalItemCentavos(item);
       r.totalPrevistoCentavos += total;
+      if (item.comprado) {
+        r.itensComprados += 1;
+        return r;
+      }
+      r.totalItens += 1;
       if (item.noCarrinho) {
         r.totalCarrinhoCentavos += total;
         r.itensNoCarrinho += 1;
@@ -55,14 +73,17 @@ export const resumoLista = (itens = []) =>
       if (item.precoCentavos === null || item.precoCentavos === undefined) r.itensSemPreco += 1;
       return r;
     },
-    { totalCarrinhoCentavos: 0, totalPrevistoCentavos: 0, itensNoCarrinho: 0, itensSemPreco: 0, totalItens: itens.length }
+    { totalCarrinhoCentavos: 0, totalPrevistoCentavos: 0, itensNoCarrinho: 0, itensSemPreco: 0, totalItens: 0, itensComprados: 0 }
   );
 
 // Minúsculas, sem acento e sem espaço repetido — para buscar e comparar.
+const ACENTOS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, 'g');
+
 export const normalizarTexto = (texto) =>
   String(texto ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    // tira os acentos (separados da letra pelo NFD: U+0300 a U+036F)
+    .replace(ACENTOS, '')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
@@ -166,16 +187,20 @@ export const secaoDoNome = (nome) => {
 };
 
 // Lista agrupada para exibir: seções na ordem dos corredores com o que falta
-// pegar; o que já está no carrinho vai para o fim, numa seção própria.
+// pegar; depois o carrinho e, no fim, o que já foi comprado.
 export const agruparPorSecao = (itens = []) => {
-  const pendentes = itens.filter((i) => !i.noCarrinho);
+  const pendentes = itens.filter((i) => !i.noCarrinho && !i.comprado);
   const grupos = SECOES_MERCADO.map((secao) => ({
     secao,
     itens: pendentes.filter((i) => (i.secao || 'outros') === secao.id),
   })).filter((g) => g.itens.length > 0);
-  const noCarrinho = itens.filter((i) => i.noCarrinho);
+  const noCarrinho = itens.filter((i) => i.noCarrinho && !i.comprado);
   if (noCarrinho.length > 0) {
     grupos.push({ secao: { id: 'carrinho', nome: 'No carrinho', icone: 'cart-check' }, itens: noCarrinho });
+  }
+  const comprados = itens.filter((i) => i.comprado);
+  if (comprados.length > 0) {
+    grupos.push({ secao: { id: 'comprados', nome: 'Já comprados', icone: 'check-all' }, itens: comprados });
   }
   return grupos;
 };

@@ -17,3 +17,9 @@ export function recursoLiberado(recurso, profile, emTeste = EM_TESTE) {
   if (!emTeste.includes(recurso)) return true;
   return profile?.testador === true;
 }
+
+// Está em teste (e o testador o vê)? Usado pelo selo "Teste"
+// (components/SeloTestador.js) — some sozinho quando o recurso sai da lista.
+export function mostrarSeloTestador(recurso, profile, emTeste = EM_TESTE) {
+  return emTeste.includes(recurso) && profile?.testador === true;
+}

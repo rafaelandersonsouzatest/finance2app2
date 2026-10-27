@@ -12,6 +12,7 @@ import { formatarDataParaExibicao } from '../utils/formatarData';
 import JanelaModal from '../components/JanelaModal';
 import AreaFormulario from '../components/AreaFormulario';
 import AlertaModal from '../components/AlertaModal';
+import DetalhesCompraModal from '../components/mercado/DetalhesCompraModal';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 
 // Módulo Mercado (2026-10-26): as listas de compras da pessoa ("Mercado do
@@ -29,6 +30,9 @@ export default function MercadoScreen({ navigation }) {
   const [nome, setNome] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
+  // Compra tocada em "Últimas compras" (fica guardada enquanto a janela fecha).
+  const [compraVisivel, setCompraVisivel] = useState(false);
+  const [compraAberta, setCompraAberta] = useState(null);
   // O aviso de erro só abre depois que a janela da lista nova terminou de
   // fechar (iPhone: hooks/useTrocaDeModal.js).
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
@@ -36,6 +40,12 @@ export default function MercadoScreen({ navigation }) {
   const abrirLista = (listaId) => {
     vibrarLeve();
     navigation.navigate('ListaCompras', { listaId });
+  };
+
+  const abrirCompra = (compra) => {
+    vibrarLeve();
+    setCompraAberta(compra);
+    setCompraVisivel(true);
   };
 
   const fecharNova = () => {
@@ -90,7 +100,9 @@ export default function MercadoScreen({ navigation }) {
                   <View style={globalStyles.listItemInfo}>
                     <Text style={globalStyles.listItemTitle}>{lista.nome}</Text>
                     <Text style={globalStyles.listItemSubtitle}>
-                      {faltam === 0 ? 'Lista vazia' : faltam === 1 ? '1 item' : `${faltam} itens`}
+                      {faltam === 0
+                        ? r.itensComprados > 0 ? 'Tudo comprado' : 'Lista vazia'
+                        : faltam === 1 ? '1 item' : `${faltam} itens`}
                       {lista.mercado ? ` · ${lista.mercado}` : ''}
                     </Text>
                   </View>
@@ -114,7 +126,7 @@ export default function MercadoScreen({ navigation }) {
           <>
             <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 28 }]}>Últimas compras</Text>
             {compras.slice(0, COMPRAS_RECENTES).map((compra) => (
-              <View key={compra.id} style={globalStyles.listItem}>
+              <TouchableOpacity key={compra.id} style={globalStyles.listItem} onPress={() => abrirCompra(compra)}>
                 <View style={globalStyles.listItemContent}>
                   <MaterialCommunityIcons
                     name="cart-check"
@@ -133,7 +145,7 @@ export default function MercadoScreen({ navigation }) {
                 <Text style={globalStyles.listItemAmount}>
                   {formatValue(centavosParaReais(compra.totalCentavos))}
                 </Text>
-              </View>
+              </TouchableOpacity>
             ))}
           </>
         )}
@@ -179,6 +191,8 @@ export default function MercadoScreen({ navigation }) {
           </AreaFormulario>
         </View>
       </JanelaModal>
+
+      <DetalhesCompraModal visivel={compraVisivel} compra={compraAberta} aoFechar={() => setCompraVisivel(false)} />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
     </SafeAreaView>

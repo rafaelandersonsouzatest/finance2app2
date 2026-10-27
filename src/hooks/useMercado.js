@@ -24,8 +24,9 @@ import { chaveProduto, totalItemCentavos } from '../utils/mercado';
 //   - comprasMercado: cada compra finalizada — o que foi comprado, onde, quando
 //     e por quanto. É daqui que saem o histórico e a comparação de preço e o
 //     autocompletar do que a pessoa já comprou (utils/mercado.js).
-// Ao finalizar, o que estava no carrinho sai da lista e vira uma compra; o que
-// não foi comprado continua na lista para a próxima vez (regra do usuário).
+// Ao finalizar, o que estava no carrinho vira uma compra e fica na lista como
+// "comprado" (para reaproveitar a lista no mês seguinte — "Comprar de novo"
+// desmarca); o que não foi pego continua como estava (regras do usuário).
 // Registrar a compra em Finanças é feito pela tela, com os hooks de Finanças.
 
 // Quantas compras antigas carregar para comparar preços (as mais recentes).
@@ -93,13 +94,17 @@ export const useMercado = () => {
   const excluirLista = (listaId) => deleteDoc(doc(db, caminho('listasCompras'), listaId));
 
   // Finaliza a compra: grava o que estava no carrinho em comprasMercado e
-  // deixa na lista só o que não foi comprado — as duas coisas juntas (lote),
-  // para nunca sobrar item duplicado nem sumir item sem registro.
+  // marca esses itens como comprados na lista — as duas coisas juntas (lote),
+  // para nunca um item ser registrado duas vezes nem ficar sem registro.
   // `lancamento`: onde a compra foi registrada em Finanças ('gasto' |
   // 'cartao' | null = não registrou).
   const finalizarCompra = async (lista, { mercado, lancamento }) => {
-    const comprados = lista.itens.filter((i) => i.noCarrinho);
-    const restantes = lista.itens.filter((i) => !i.noCarrinho);
+    const comprados = lista.itens.filter((i) => i.noCarrinho && !i.comprado);
+    // Os comprados continuam na lista, marcados como "comprado", para
+    // reaproveitar a lista na próxima compra ("Comprar de novo").
+    const itensDepois = lista.itens.map((i) =>
+      i.noCarrinho && !i.comprado ? { ...i, noCarrinho: false, comprado: true } : i
+    );
     const lote = writeBatch(db);
     const compraRef = doc(collection(db, caminho('comprasMercado')));
     lote.set(compraRef, {
@@ -122,7 +127,7 @@ export const useMercado = () => {
       criadoEm: serverTimestamp(),
     });
     lote.update(doc(db, caminho('listasCompras'), lista.id), {
-      itens: restantes,
+      itens: itensDepois,
       mercado: (mercado || '').trim(),
       atualizadoEm: serverTimestamp(),
     });

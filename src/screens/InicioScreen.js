@@ -12,6 +12,7 @@ import CabecalhoUsuario from '../components/CabecalhoUsuario';
 import AlertaModal from '../components/AlertaModal';
 import { useAuth } from '../auth/useAuth';
 import { recursoLiberado } from '../config/recursosEmTeste';
+import SeloTestador from '../components/SeloTestador';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
 // 2026-10-20): Finanças é o primeiro módulo; Mercado, o segundo (2026-10-26). Saúde e Hábitos aparecem
@@ -135,6 +136,7 @@ export default function InicioScreen({ navigation }) {
               <MaterialCommunityIcons name="cart-outline" size={28} color={colors.primary} />
               <Text style={globalStyles.moduleCardTitle}>Mercado</Text>
               <Text style={globalStyles.moduleCardResumo}>Listas de compras</Text>
+              <SeloTestador recurso="mercado" style={{ position: 'absolute', top: 10, right: 10 }} />
             </TouchableOpacity>
           )}
 

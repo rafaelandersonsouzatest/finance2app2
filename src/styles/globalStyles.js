@@ -1768,6 +1768,17 @@ export const globalStyles = StyleSheet.create({
     fontWeight: '600'
   },
 
+  // Selo "Teste" (SeloTestador): só testador vê, em recurso ainda em teste
+  seloTestador: {
+    backgroundColor: colors.primary + '25',
+    borderRadius: 10
+  },
+  seloTestadorTexto: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '700'
+  },
+
   // ── 16. Mercado (lista de compras) ──────────────────────────────────
   // Título de seção da lista (Hortifrúti, Limpeza…, No carrinho)
   mercadoSecaoTitulo: {

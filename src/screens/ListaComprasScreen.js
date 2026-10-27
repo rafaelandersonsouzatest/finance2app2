@@ -35,6 +35,7 @@ import ModalCriacao from '../components/ModalCriacao';
 import JanelaModal from '../components/JanelaModal';
 import AreaFormulario from '../components/AreaFormulario';
 import AlertaModal from '../components/AlertaModal';
+import SeloTestador from '../components/SeloTestador';
 
 // Uma lista de compras do Mercado (2026-10-26): adicionar itens com
 // autocompletar, marcar o que já está no carrinho, total na hora, comparação
@@ -43,6 +44,10 @@ import AlertaModal from '../components/AlertaModal';
 // preenchido). Regras e cálculos: utils/mercado.js; dados: hooks/useMercado.js.
 
 const reais = (centavos) => formatarBRL(centavosParaReais(centavos)) || 'R$ 0,00';
+
+// Item comprado volta para a lista. O total pago da última vez sai (a
+// quantidade pode mudar); fica o preço da unidade, como estimativa.
+const paraComprarDeNovo = (item) => ({ ...item, comprado: false, noCarrinho: false, totalInformadoCentavos: null });
 
 // Linha de comparação de preço de um item (com a compra anterior mais recente).
 function textoComparacao(item, historico) {
@@ -106,7 +111,8 @@ export default function ListaComprasScreen({ route, navigation }) {
       title: lista?.nome || 'Lista',
       headerRight: () =>
         lista ? (
-          <View style={{ flexDirection: 'row', gap: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <SeloTestador recurso="mercado" />
             <TouchableOpacity
               onPress={() => {
                 setNovoNome(lista.nome);
@@ -134,11 +140,14 @@ export default function ListaComprasScreen({ route, navigation }) {
 
   // Adiciona um item (sugestão tocada ou nome digitado). Se o mesmo produto já
   // está na lista e ainda não foi pego, soma 1 na quantidade em vez de repetir.
+  // Se já foi comprado nesta lista, volta para a lista (não duplica).
   const adicionar = (base) => {
     vibrarLeve();
     const chave = chaveProduto(base.nome, base.tamanho);
-    const existente = itens.find((i) => !i.noCarrinho && chaveProduto(i.nome, i.tamanho) === chave);
-    if (existente) {
+    const existente = itens.find((i) => chaveProduto(i.nome, i.tamanho) === chave);
+    if (existente?.comprado) {
+      salvarItens(itens.map((i) => (i.id === existente.id ? paraComprarDeNovo(i) : i)));
+    } else if (existente) {
       if (!unidadeMercado(existente.unidade).decimal) {
         salvarItens(itens.map((i) => (i.id === existente.id ? { ...i, quantidade: (Number(i.quantidade) || 0) + 1 } : i)));
       }
@@ -156,9 +165,21 @@ export default function ListaComprasScreen({ route, navigation }) {
     adicionar(igual || { nome });
   };
 
+  // Círculo: na lista → carrinho → na lista; um item já comprado volta para a lista.
   const alternarCarrinho = (item) => {
     vibrarLeve();
-    salvarItens(itens.map((i) => (i.id === item.id ? { ...i, noCarrinho: !i.noCarrinho } : i)));
+    salvarItens(
+      itens.map((i) => {
+        if (i.id !== item.id) return i;
+        return i.comprado ? paraComprarDeNovo(i) : { ...i, noCarrinho: !i.noCarrinho };
+      })
+    );
+  };
+
+  // "Comprar de novo": todos os comprados voltam para a lista.
+  const comprarTudoDeNovo = () => {
+    vibrarLeve();
+    salvarItens(itens.map((i) => (i.comprado ? paraComprarDeNovo(i) : i)));
   };
 
   const salvarItem = (editado) => {
@@ -331,16 +352,27 @@ export default function ListaComprasScreen({ route, navigation }) {
             <View key={secao.id} style={{ marginTop: 18 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                 <MaterialCommunityIcons name={secao.icone} size={16} color={colors.textSecondary} />
-                <Text style={globalStyles.mercadoSecaoTitulo}>{secao.nome}</Text>
+                <Text style={[globalStyles.mercadoSecaoTitulo, { flex: 1 }]}>{secao.nome}</Text>
+                {secao.id === 'comprados' && (
+                  <TouchableOpacity onPress={comprarTudoDeNovo} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <Text style={[globalStyles.textoAcaoPequena, globalStyles.textAccent]}>Comprar de novo</Text>
+                  </TouchableOpacity>
+                )}
               </View>
               {doGrupo.map((item) => {
-                const comparacao = textoComparacao(item, historicoDoItem(item));
+                // Comprado: sem comparação (acabou de ser o "da última vez").
+                const comparacao = item.comprado ? null : textoComparacao(item, historicoDoItem(item));
                 const temPreco = Number.isFinite(item.precoCentavos);
+                const porTotal = Number.isFinite(item.totalInformadoCentavos);
+                const marcado = item.noCarrinho || item.comprado;
                 const u = unidadeMercado(item.unidade);
+                let detalhePreco = ' · toque para pôr o preço';
+                if (porTotal) detalhePreco = ` · total pago (${reais(item.precoCentavos)}/${u.precoPor})`;
+                else if (temPreco) detalhePreco = ` × ${reais(item.precoCentavos)}${u.precoPor !== item.unidade ? `/${u.precoPor}` : ''}`;
                 return (
                   <TouchableOpacity
                     key={item.id}
-                    style={[globalStyles.listItem, item.noCarrinho && globalStyles.mercadoItemNoCarrinho]}
+                    style={[globalStyles.listItem, marcado && globalStyles.mercadoItemNoCarrinho]}
                     onPress={() => setItemEmEdicao(item)}
                   >
                     <View style={globalStyles.listItemContent}>
@@ -348,22 +380,24 @@ export default function ListaComprasScreen({ route, navigation }) {
                         onPress={() => alternarCarrinho(item)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                         style={{ marginRight: 12 }}
-                        accessibilityLabel={item.noCarrinho ? 'Tirar do carrinho' : 'Pôr no carrinho'}
+                        accessibilityLabel={
+                          item.comprado ? 'Comprar de novo' : item.noCarrinho ? 'Tirar do carrinho' : 'Pôr no carrinho'
+                        }
                       >
                         <MaterialCommunityIcons
-                          name={item.noCarrinho ? 'check-circle' : 'checkbox-blank-circle-outline'}
+                          name={marcado ? 'check-circle' : 'checkbox-blank-circle-outline'}
                           size={26}
-                          color={item.noCarrinho ? colors.balance : colors.textSecondary}
+                          color={marcado ? colors.balance : colors.textSecondary}
                         />
                       </TouchableOpacity>
                       <View style={globalStyles.listItemInfo}>
-                        <Text style={[globalStyles.listItemTitle, item.noCarrinho && globalStyles.mercadoTextoRiscado]}>
+                        <Text style={[globalStyles.listItemTitle, marcado && globalStyles.mercadoTextoRiscado]}>
                           {item.nome}
                           {item.tamanho ? <Text style={globalStyles.listItemSubtitle}> {item.tamanho}</Text> : null}
                         </Text>
                         <Text style={globalStyles.listItemSubtitle}>
                           {formatarQuantidade(item.quantidade)} {item.unidade}
-                          {temPreco ? ` × ${reais(item.precoCentavos)}${u.precoPor !== item.unidade ? `/${u.precoPor}` : ''}` : ' · toque para pôr o preço'}
+                          {detalhePreco}
                         </Text>
                         {comparacao && (
                           <Text style={[globalStyles.listItemSubtitle, comparacao.estilo]}>{comparacao.texto}</Text>

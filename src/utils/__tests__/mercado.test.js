@@ -11,6 +11,7 @@ import {
   agruparPorSecao,
   mercadosConhecidos,
   secaoDoNome,
+  precoDoTotal,
 } from '../mercado';
 
 describe('cálculo do item', () => {
@@ -143,5 +144,39 @@ describe('agrupamento', () => {
       { id: '3', secao: 'hortifruti', noCarrinho: true },
     ]);
     expect(grupos.map((g) => g.secao.id)).toEqual(['hortifruti', 'limpeza', 'carrinho']);
+  });
+});
+
+describe('total pago informado (3 pães deram R$ 10,00)', () => {
+  it('o total vale como informado, sem arredondar', () => {
+    expect(totalItemCentavos({ quantidade: 3, unidade: 'un', precoCentavos: 333, totalInformadoCentavos: 1000 })).toBe(1000);
+  });
+
+  it('preço da unidade derivado do total', () => {
+    expect(precoDoTotal(1000, 3, 'un')).toBe(333);
+    // 300 g por R$ 15,00 → R$ 50,00/kg
+    expect(precoDoTotal(1500, 300, 'g')).toBe(5000);
+    expect(precoDoTotal(1000, 0, 'un')).toBeNull();
+  });
+});
+
+describe('itens já comprados (ficam na lista)', () => {
+  const itens = [
+    { id: '1', secao: 'padaria', quantidade: 1, unidade: 'un', precoCentavos: 500, noCarrinho: false, comprado: true },
+    { id: '2', secao: 'padaria', quantidade: 2, unidade: 'un', precoCentavos: 300, noCarrinho: true },
+    { id: '3', secao: 'limpeza', quantidade: 1, unidade: 'un', precoCentavos: 100 },
+  ];
+
+  it('não contam no carrinho nem no "x de y", mas entram no previsto', () => {
+    const r = resumoLista(itens);
+    expect(r.totalCarrinhoCentavos).toBe(600);
+    expect(r.itensNoCarrinho).toBe(1);
+    expect(r.totalItens).toBe(2);
+    expect(r.itensComprados).toBe(1);
+    expect(r.totalPrevistoCentavos).toBe(1200);
+  });
+
+  it('vão para a seção "Já comprados", no fim', () => {
+    expect(agruparPorSecao(itens).map((g) => g.secao.id)).toEqual(['limpeza', 'carrinho', 'comprados']);
   });
 });
