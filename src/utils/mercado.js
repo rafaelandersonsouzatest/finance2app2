@@ -140,6 +140,7 @@ export const produtosConhecidos = (compras = []) => {
         unidade: item.unidade || 'un',
         secao: item.secao || 'outros',
         precoCentavos: Number.isFinite(item.precoCentavos) ? item.precoCentavos : null,
+        codigoBarras: item.codigoBarras || null,
         mercado: compra.mercado || '',
         conhecido: true,
       });
@@ -181,16 +182,59 @@ export const sugerirItens = (texto, conhecidos = [], limite = 8) => {
 };
 
 // Seção de um item digitado livremente: a do catálogo, se o nome bater.
+// Também reconhece nome de marca ("Arroz Tio João 5kg" → Mercearia): o item do
+// catálogo mais longo com que o nome começa.
 export const secaoDoNome = (nome) => {
   const n = normalizarTexto(nome);
-  return CATALOGO_MERCADO.find((p) => normalizarTexto(p.nome) === n)?.secao || 'outros';
+  const exato = CATALOGO_MERCADO.find((p) => normalizarTexto(p.nome) === n);
+  if (exato) return exato.secao;
+  const prefixo = CATALOGO_MERCADO.filter((p) => n.startsWith(`${normalizarTexto(p.nome)} `)).sort(
+    (a, b) => b.nome.length - a.nome.length
+  )[0];
+  return prefixo?.secao || 'outros';
+};
+
+// Seções na ordem escolhida para a lista (corredores do mercado dela); as que
+// não estão na ordem salva vão no fim, na ordem padrão.
+export const secoesOrdenadas = (ordem = []) => {
+  const posicao = (id) => {
+    const i = ordem.indexOf(id);
+    return i === -1 ? ordem.length + SECOES_MERCADO.findIndex((s) => s.id === id) : i;
+  };
+  return [...SECOES_MERCADO].sort((a, b) => posicao(a.id) - posicao(b.id));
+};
+
+// Produto encontrado pelo código de barras no que a pessoa já comprou (na
+// lista atual ou nas compras finalizadas, a mais recente primeiro).
+export const produtoPorCodigo = (codigo, itensDaLista = [], compras = []) => {
+  if (!codigo) return null;
+  const daLista = itensDaLista.find((i) => i.codigoBarras === codigo);
+  if (daLista) return daLista;
+  const ordenadas = [...compras].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+  for (const compra of ordenadas) {
+    const item = (compra.itens || []).find((i) => i.codigoBarras === codigo);
+    if (item) return item;
+  }
+  return null;
+};
+
+// Resposta da Open Food Facts (api/v2/product/{código}) → { nome, tamanho },
+// ou null se o produto não existe lá / não tem nome.
+export const produtoDoOpenFoodFacts = (resposta) => {
+  const p = resposta?.status === 1 ? resposta.product : null;
+  const nomeBase = (p?.product_name_pt || p?.product_name || '').trim();
+  if (!nomeBase) return null;
+  const marca = (p.brands || '').split(',')[0].trim();
+  const nome =
+    marca && !normalizarTexto(nomeBase).includes(normalizarTexto(marca)) ? `${nomeBase} ${marca}` : nomeBase;
+  return { nome, tamanho: (p.quantity || '').trim() };
 };
 
 // Lista agrupada para exibir: seções na ordem dos corredores com o que falta
 // pegar; depois o carrinho e, no fim, o que já foi comprado.
-export const agruparPorSecao = (itens = []) => {
+export const agruparPorSecao = (itens = [], ordem = []) => {
   const pendentes = itens.filter((i) => !i.noCarrinho && !i.comprado);
-  const grupos = SECOES_MERCADO.map((secao) => ({
+  const grupos = secoesOrdenadas(ordem).map((secao) => ({
     secao,
     itens: pendentes.filter((i) => (i.secao || 'outros') === secao.id),
   })).filter((g) => g.itens.length > 0);
@@ -220,7 +264,7 @@ export const mercadosConhecidos = (compras = []) => {
 };
 
 // Item novo da lista, a partir de uma sugestão ou de um nome digitado.
-export const novoItem = ({ nome, tamanho = '', unidade, secao, precoCentavos = null }) => ({
+export const novoItem = ({ nome, tamanho = '', unidade, secao, precoCentavos = null, codigoBarras = null }) => ({
   id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
   nome: nome.trim(),
   tamanho,
@@ -228,5 +272,6 @@ export const novoItem = ({ nome, tamanho = '', unidade, secao, precoCentavos = n
   unidade: unidade || 'un',
   secao: secao || secaoDoNome(nome),
   precoCentavos,
+  codigoBarras,
   noCarrinho: false,
 });

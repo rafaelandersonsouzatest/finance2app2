@@ -1867,6 +1867,20 @@ export const globalStyles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.borderLight
   },
+  // Imagem da câmera do leitor de código de barras
+  mercadoCameraCaixa: {
+    backgroundColor: colors.shadowColor,
+    borderRadius: 12
+  },
+  // Botão de excluir que aparece ao arrastar o item para a esquerda
+  mercadoArrastarExcluir: {
+    backgroundColor: colors.error,
+    borderRadius: 10
+  },
+  // Orçamento da lista: barra cheia passou do orçamento (atenção, não perda)
+  mercadoOrcamentoEstourado: {
+    backgroundColor: colors.pending
+  },
   // Opções de "Finalizar compra" (à vista / cartão / não registrar)
   mercadoOpcao: {
     backgroundColor: colors.surface,

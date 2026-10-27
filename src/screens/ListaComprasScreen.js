@@ -28,8 +28,16 @@ import {
   mercadosConhecidos,
   normalizarTexto,
   novoItem,
+  produtoPorCodigo,
+  secaoDoNome,
+  secoesOrdenadas,
+  reaisParaCentavos,
 } from '../utils/mercado';
+import { buscarProdutoOpenFoodFacts } from '../utils/openFoodFacts';
+import { useCurrencyInput } from '../hooks/useCurrencyInput';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ItemCompraModal from '../components/mercado/ItemCompraModal';
+import LeitorCodigoModal from '../components/mercado/LeitorCodigoModal';
 import FinalizarCompraModal from '../components/mercado/FinalizarCompraModal';
 import ModalCriacao from '../components/ModalCriacao';
 import JanelaModal from '../components/JanelaModal';
@@ -83,14 +91,28 @@ export default function ListaComprasScreen({ route, navigation }) {
   const lista = listas.find((l) => l.id === listaId);
   const itens = lista?.itens || [];
   const resumo = resumoLista(itens);
-  const grupos = useMemo(() => agruparPorSecao(itens), [itens]);
+  const grupos = useMemo(() => agruparPorSecao(itens, lista?.ordemSecoes), [itens, lista?.ordemSecoes]);
   const conhecidos = useMemo(() => produtosConhecidos(compras), [compras]);
   const mercados = useMemo(() => mercadosConhecidos(compras), [compras]);
 
   const [texto, setTexto] = useState('');
   const sugestoes = useMemo(() => sugerirItens(texto, conhecidos), [texto, conhecidos]);
 
+  // Item aberto na janela (fica guardado enquanto ela fecha). `avisoItem`: dica
+  // no topo da janela (ex.: código lido, produto não encontrado).
+  const [itemVisivel, setItemVisivel] = useState(false);
   const [itemEmEdicao, setItemEmEdicao] = useState(null);
+  const [avisoItem, setAvisoItem] = useState(null);
+  const [leitorVisivel, setLeitorVisivel] = useState(false);
+  const [buscandoCodigo, setBuscandoCodigo] = useState(false);
+  const [orcamentoVisivel, setOrcamentoVisivel] = useState(false);
+  const [orcamentoReais, setOrcamentoReais] = useState(0);
+  const {
+    texto: orcamentoTexto,
+    handleChange: mudarOrcamento,
+    setTexto: setOrcamentoTexto,
+  } = useCurrencyInput(0, setOrcamentoReais);
+  const [corredoresVisivel, setCorredoresVisivel] = useState(false);
   const [finalizarVisivel, setFinalizarVisivel] = useState(false);
   // Formulário de Finanças já preenchido (gasto ou cartão). `criacao` fica
   // guardado enquanto a janela fecha, para o formulário não mudar no meio.
@@ -182,14 +204,87 @@ export default function ListaComprasScreen({ route, navigation }) {
     salvarItens(itens.map((i) => (i.comprado ? paraComprarDeNovo(i) : i)));
   };
 
+  const abrirItem = (item, avisoDoItem = null) => {
+    setItemEmEdicao(item);
+    setAvisoItem(avisoDoItem);
+    setItemVisivel(true);
+  };
+
+  // Salvar: atualiza o item, ou acrescenta (item novo, vindo do leitor).
   const salvarItem = (editado) => {
-    setItemEmEdicao(null);
-    salvarItens(itens.map((i) => (i.id === editado.id ? editado : i)));
+    setItemVisivel(false);
+    if (itens.some((i) => i.id === editado.id)) {
+      salvarItens(itens.map((i) => (i.id === editado.id ? editado : i)));
+    } else {
+      const secao = editado.secao && editado.secao !== 'outros' ? editado.secao : secaoDoNome(editado.nome);
+      salvarItens([...itens, { ...editado, secao }]);
+    }
   };
 
   const excluirItem = (id) => {
-    setItemEmEdicao(null);
-    salvarItens(itens.filter((i) => i.id !== id));
+    setItemVisivel(false);
+    if (itens.some((i) => i.id === id)) salvarItens(itens.filter((i) => i.id !== id));
+  };
+
+  // ---------- Código de barras ----------
+  // Procura no que a pessoa já comprou e, se não achar, na Open Food Facts;
+  // abre o item já preenchido para conferir quantidade e preço. A busca corre
+  // enquanto a câmera fecha.
+  const lerCodigo = (codigo) => {
+    vibrarLeve();
+    setLeitorVisivel(false);
+    setBuscandoCodigo(true);
+    const busca = (async () => {
+      const conhecido = produtoPorCodigo(codigo, itens, compras);
+      if (conhecido && itens.some((i) => i.id === conhecido.id)) {
+        const item = conhecido.comprado ? paraComprarDeNovo(conhecido) : conhecido;
+        return { item, aviso: 'Este produto já está na lista.' };
+      }
+      if (conhecido) {
+        return { item: novoItem({ ...conhecido, codigoBarras: codigo }), aviso: null };
+      }
+      const daInternet = await buscarProdutoOpenFoodFacts(codigo);
+      if (daInternet) {
+        return { item: novoItem({ ...daInternet, codigoBarras: codigo }), aviso: 'Confira o nome, a quantidade e o preço.' };
+      }
+      return {
+        item: { ...novoItem({ nome: '', codigoBarras: codigo }), nome: '' },
+        aviso: 'Produto não encontrado. Digite o nome: da próxima vez o app reconhece este código.',
+      };
+    })();
+    abrirDepoisDeFechar(() =>
+      busca.then(({ item, aviso: avisoDoItem }) => {
+        setBuscandoCodigo(false);
+        abrirItem(item, avisoDoItem);
+      })
+    );
+  };
+
+  // ---------- Orçamento e corredores ----------
+  const abrirOrcamento = () => {
+    const atual = centavosParaReais(lista.orcamentoCentavos);
+    setOrcamentoReais(atual);
+    setOrcamentoTexto(formatarBRL(atual));
+    setOrcamentoVisivel(true);
+  };
+
+  const salvarOrcamento = (remover = false) => {
+    setOrcamentoVisivel(false);
+    const orcamentoCentavos = remover || !orcamentoReais ? null : reaisParaCentavos(orcamentoReais);
+    atualizarLista(listaId, { orcamentoCentavos }).catch(() =>
+      abrirDepoisDeFechar(() => mostrarErro('Não foi possível salvar o orçamento.'))
+    );
+  };
+
+  // Sobe (-1) ou desce (+1) uma seção na ordem dos corredores desta lista.
+  const moverSecao = (id, direcao) => {
+    const ids = secoesOrdenadas(lista.ordemSecoes).map((s) => s.id);
+    const de = ids.indexOf(id);
+    const para = de + direcao;
+    if (para < 0 || para >= ids.length) return;
+    [ids[de], ids[para]] = [ids[para], ids[de]];
+    vibrarLeve();
+    atualizarLista(listaId, { ordemSecoes: ids }).catch(() => mostrarErro('Não foi possível mudar a ordem.'));
   };
 
   // ---------- Finalizar ----------
@@ -284,6 +379,12 @@ export default function ListaComprasScreen({ route, navigation }) {
     }
   };
 
+  // Orçamento da lista (opcional): barra pelo carrinho; aviso se o carrinho ou
+  // a lista toda passam dele.
+  const orcamento = lista?.orcamentoCentavos || 0;
+  const passouCarrinho = orcamento > 0 && resumo.totalCarrinhoCentavos > orcamento;
+  const passouLista = orcamento > 0 && resumo.totalPrevistoCentavos > orcamento;
+
   if (!lista) {
     return (
       <View style={globalStyles.loadingContainer}>
@@ -315,7 +416,38 @@ export default function ListaComprasScreen({ route, navigation }) {
           >
             <MaterialCommunityIcons name="plus" size={22} color={colors.textOnColor} />
           </TouchableOpacity>
+          <TouchableOpacity
+            style={[globalStyles.mercadoQuantidadeBotao, { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }]}
+            onPress={() => setLeitorVisivel(true)}
+            accessibilityLabel="Ler código de barras"
+          >
+            <MaterialCommunityIcons name="barcode-scan" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
+
+        {/* Ações da lista: orçamento e ordem dos corredores */}
+        <View style={{ flexDirection: 'row', gap: 20, marginTop: 10 }}>
+          <TouchableOpacity onPress={abrirOrcamento} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <MaterialCommunityIcons name="wallet-outline" size={16} color={colors.primary} />
+            <Text style={[globalStyles.textoAcaoPequena, globalStyles.textAccent]}>
+              {lista.orcamentoCentavos ? `Orçamento: ${reais(lista.orcamentoCentavos)}` : 'Definir orçamento'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setCorredoresVisivel(true)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          >
+            <MaterialCommunityIcons name="swap-vertical" size={16} color={colors.primary} />
+            <Text style={[globalStyles.textoAcaoPequena, globalStyles.textAccent]}>Ordem dos corredores</Text>
+          </TouchableOpacity>
+        </View>
+
+        {buscandoCodigo && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={globalStyles.textSecondary}>Procurando o produto…</Text>
+          </View>
+        )}
 
         {sugestoes.length > 0 && (
           <View style={[globalStyles.mercadoSugestoes, { marginTop: 4 }]}>
@@ -370,10 +502,28 @@ export default function ListaComprasScreen({ route, navigation }) {
                 if (porTotal) detalhePreco = ` · total pago (${reais(item.precoCentavos)}/${u.precoPor})`;
                 else if (temPreco) detalhePreco = ` × ${reais(item.precoCentavos)}${u.precoPor !== item.unidade ? `/${u.precoPor}` : ''}`;
                 return (
-                  <TouchableOpacity
+                  // Arrastar para a esquerda mostra o botão de excluir.
+                  <ReanimatedSwipeable
                     key={item.id}
+                    friction={2}
+                    rightThreshold={40}
+                    overshootRight={false}
+                    renderRightActions={() => (
+                      <TouchableOpacity
+                        style={[
+                          globalStyles.mercadoArrastarExcluir,
+                          { width: 76, marginLeft: 8, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
+                        ]}
+                        onPress={() => excluirItem(item.id)}
+                        accessibilityLabel={`Excluir ${item.nome}`}
+                      >
+                        <MaterialCommunityIcons name="trash-can-outline" size={24} color={colors.textOnColor} />
+                      </TouchableOpacity>
+                    )}
+                  >
+                  <TouchableOpacity
                     style={[globalStyles.listItem, marcado && globalStyles.mercadoItemNoCarrinho]}
-                    onPress={() => setItemEmEdicao(item)}
+                    onPress={() => abrirItem(item)}
                   >
                     <View style={globalStyles.listItemContent}>
                       <TouchableOpacity
@@ -408,6 +558,7 @@ export default function ListaComprasScreen({ route, navigation }) {
                       <Text style={globalStyles.listItemAmount}>{formatValue(centavosParaReais(totalItemCentavos(item)))}</Text>
                     )}
                   </TouchableOpacity>
+                  </ReanimatedSwipeable>
                 );
               })}
             </View>
@@ -418,6 +569,17 @@ export default function ListaComprasScreen({ route, navigation }) {
       {/* Barra de baixo: total do carrinho e Finalizar */}
       {itens.length > 0 && (
         <View style={[globalStyles.mercadoRodape, { padding: 16, paddingBottom: 16 + insets.bottom }]}>
+          {!!orcamento && (
+            <View style={[globalStyles.progressBackground, { marginBottom: 10 }]}>
+              <View
+                style={[
+                  globalStyles.progressFill,
+                  passouCarrinho && globalStyles.mercadoOrcamentoEstourado,
+                  { width: `${Math.min(100, (resumo.totalCarrinhoCentavos / orcamento) * 100)}%` },
+                ]}
+              />
+            </View>
+          )}
           <View style={[globalStyles.rowBetween, { alignItems: 'flex-end' }]}>
             <View>
               <Text style={globalStyles.textSecondary}>
@@ -428,6 +590,15 @@ export default function ListaComprasScreen({ route, navigation }) {
                 Lista toda: {formatValue(centavosParaReais(resumo.totalPrevistoCentavos))}
                 {resumo.itensSemPreco > 0 ? ` (${resumo.itensSemPreco} sem preço)` : ''}
               </Text>
+              {!!orcamento && (
+                <Text style={[globalStyles.textSecondary, passouCarrinho || passouLista ? globalStyles.textPending : null]}>
+                  {passouCarrinho
+                    ? `Passou ${formatValue(centavosParaReais(resumo.totalCarrinhoCentavos - orcamento))} do orçamento`
+                    : passouLista
+                      ? `A lista toda passa ${formatValue(centavosParaReais(resumo.totalPrevistoCentavos - orcamento))} do orçamento`
+                      : `Restam ${formatValue(centavosParaReais(orcamento - resumo.totalCarrinhoCentavos))} do orçamento`}
+                </Text>
+              )}
             </View>
             <TouchableOpacity
               style={[globalStyles.saveButton, resumo.itensNoCarrinho === 0 && globalStyles.botaoDesabilitado]}
@@ -441,13 +612,94 @@ export default function ListaComprasScreen({ route, navigation }) {
       )}
 
       <ItemCompraModal
-        visivel={!!itemEmEdicao}
+        visivel={itemVisivel}
         item={itemEmEdicao}
+        aviso={avisoItem}
         historico={itemEmEdicao ? historicoDoItem(itemEmEdicao) : []}
         aoSalvar={salvarItem}
         aoExcluir={excluirItem}
-        aoFechar={() => setItemEmEdicao(null)}
+        aoFechar={() => setItemVisivel(false)}
       />
+
+      <LeitorCodigoModal
+        visivel={leitorVisivel}
+        aoLer={lerCodigo}
+        aoFechar={() => setLeitorVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <JanelaModal visivel={orcamentoVisivel} aoFechar={() => setOrcamentoVisivel(false)} onDismiss={aoTerminarDeFechar}>
+        <View style={globalStyles.modalContainer}>
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>Orçamento da lista</Text>
+            <TouchableOpacity onPress={() => setOrcamentoVisivel(false)}>
+              <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <AreaFormulario>
+            <Text style={globalStyles.label}>Quanto quer gastar nesta compra?</Text>
+            <TextInput
+              style={globalStyles.input}
+              value={orcamentoTexto}
+              onChangeText={mudarOrcamento}
+              placeholder="R$ 0,00"
+              placeholderTextColor={colors.textSecondary}
+              keyboardType="numeric"
+              autoFocus
+            />
+            <TouchableOpacity style={globalStyles.botaoPrimarioLargo} onPress={() => salvarOrcamento()}>
+              <Text style={globalStyles.saveButtonText}>Salvar</Text>
+            </TouchableOpacity>
+            {!!lista.orcamentoCentavos && (
+              <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 14 }} onPress={() => salvarOrcamento(true)}>
+                <Text style={globalStyles.textoAcaoPequenaPerigo}>Tirar o orçamento</Text>
+              </TouchableOpacity>
+            )}
+          </AreaFormulario>
+        </View>
+      </JanelaModal>
+
+      <JanelaModal visivel={corredoresVisivel} aoFechar={() => setCorredoresVisivel(false)}>
+        <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
+          <View style={globalStyles.modalHeader}>
+            <Text style={globalStyles.modalTitle}>Ordem dos corredores</Text>
+            <TouchableOpacity onPress={() => setCorredoresVisivel(false)}>
+              <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <Text style={[globalStyles.textSecondary, { marginBottom: 12 }]}>
+            Deixe as seções na ordem em que você anda no mercado desta lista.
+          </Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {secoesOrdenadas(lista.ordemSecoes).map((secao, i, todas) => (
+              <View key={secao.id} style={[globalStyles.listItem, { paddingVertical: 8 }]}>
+                <View style={[globalStyles.listItemContent, { gap: 10 }]}>
+                  <MaterialCommunityIcons name={secao.icone} size={20} color={colors.textSecondary} />
+                  <Text style={globalStyles.listItemTitle}>{secao.nome}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 4 }}>
+                  <TouchableOpacity
+                    onPress={() => moverSecao(secao.id, -1)}
+                    disabled={i === 0}
+                    style={[{ padding: 6 }, i === 0 && globalStyles.botaoDesabilitado]}
+                    accessibilityLabel={`Subir ${secao.nome}`}
+                  >
+                    <MaterialCommunityIcons name="chevron-up" size={26} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => moverSecao(secao.id, 1)}
+                    disabled={i === todas.length - 1}
+                    style={[{ padding: 6 }, i === todas.length - 1 && globalStyles.botaoDesabilitado]}
+                    accessibilityLabel={`Descer ${secao.nome}`}
+                  >
+                    <MaterialCommunityIcons name="chevron-down" size={26} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </JanelaModal>
 
       <FinalizarCompraModal
         visivel={finalizarVisivel}

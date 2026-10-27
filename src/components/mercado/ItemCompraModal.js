@@ -32,7 +32,8 @@ const HISTORICO_VISIVEL = 3;
 const dataCurta = (iso) => formatarDataParaExibicao(iso).slice(0, 5).replace('-', '/');
 const reais = (centavos) => formatarBRL(centavosParaReais(centavos));
 
-export default function ItemCompraModal({ visivel, item, historico = [], aoSalvar, aoExcluir, aoFechar }) {
+// `aviso`: dica no topo (ex.: produto lido pelo código e não encontrado).
+export default function ItemCompraModal({ visivel, item, aviso, historico = [], aoSalvar, aoExcluir, aoFechar }) {
   const [nome, setNome] = useState('');
   const [tamanho, setTamanho] = useState('');
   const [unidade, setUnidade] = useState('un');
@@ -136,6 +137,7 @@ export default function ItemCompraModal({ visivel, item, historico = [], aoSalva
             </View>
           }
         >
+          {!!aviso && <Text style={[globalStyles.helperText, { marginBottom: 10 }]}>{aviso}</Text>}
           <Text style={globalStyles.label}>Produto</Text>
           <TextInput
             style={globalStyles.input}

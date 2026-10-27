@@ -12,6 +12,9 @@ import {
   mercadosConhecidos,
   secaoDoNome,
   precoDoTotal,
+  secoesOrdenadas,
+  produtoPorCodigo,
+  produtoDoOpenFoodFacts,
 } from '../mercado';
 
 describe('cálculo do item', () => {
@@ -178,5 +181,47 @@ describe('itens já comprados (ficam na lista)', () => {
 
   it('vão para a seção "Já comprados", no fim', () => {
     expect(agruparPorSecao(itens).map((g) => g.secao.id)).toEqual(['limpeza', 'carrinho', 'comprados']);
+  });
+});
+
+describe('corredores e código de barras', () => {
+  it('seção pelo nome com marca ("Arroz Tio João" é Mercearia)', () => {
+    expect(secaoDoNome('Arroz Tio João')).toBe('mercearia');
+    // o mais longo vence: "Leite condensado Moça" não é só "Leite"
+    expect(secaoDoNome('Leite condensado Moça')).toBe('frios');
+    expect(secaoDoNome('Detergente Ypê 500ml')).toBe('limpeza');
+  });
+
+  it('ordem dos corredores escolhida, o resto no fim', () => {
+    const ids = secoesOrdenadas(['limpeza', 'padaria']).map((s) => s.id);
+    expect(ids.slice(0, 3)).toEqual(['limpeza', 'padaria', 'hortifruti']);
+    expect(ids).toHaveLength(12);
+    expect(agruparPorSecao(
+      [{ id: '1', secao: 'hortifruti' }, { id: '2', secao: 'limpeza' }],
+      ['limpeza']
+    ).map((g) => g.secao.id)).toEqual(['limpeza', 'hortifruti']);
+  });
+
+  it('acha o produto pelo código: lista primeiro, depois a compra mais recente', () => {
+    const compras = [
+      { data: '2026-10-01', itens: [{ nome: 'Arroz velho', codigoBarras: '789' }] },
+      { data: '2026-10-20', itens: [{ nome: 'Arroz novo', codigoBarras: '789' }] },
+    ];
+    expect(produtoPorCodigo('789', [], compras).nome).toBe('Arroz novo');
+    expect(produtoPorCodigo('789', [{ id: 'x', nome: 'Na lista', codigoBarras: '789' }], compras).nome).toBe('Na lista');
+    expect(produtoPorCodigo('000', [], compras)).toBeNull();
+  });
+
+  it('lê a resposta da Open Food Facts', () => {
+    expect(
+      produtoDoOpenFoodFacts({ status: 1, product: { product_name: 'Arroz Agulhinha', brands: 'Tio João, Josapar', quantity: '5 kg' } })
+    ).toEqual({ nome: 'Arroz Agulhinha Tio João', tamanho: '5 kg' });
+    // marca já no nome não repete
+    expect(produtoDoOpenFoodFacts({ status: 1, product: { product_name: 'Nescau', brands: 'Nescau' } })).toEqual({
+      nome: 'Nescau',
+      tamanho: '',
+    });
+    expect(produtoDoOpenFoodFacts({ status: 0 })).toBeNull();
+    expect(produtoDoOpenFoodFacts({ status: 1, product: { product_name: '' } })).toBeNull();
   });
 });

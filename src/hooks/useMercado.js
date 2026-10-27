@@ -121,6 +121,7 @@ export const useMercado = () => {
         quantidade: i.quantidade,
         unidade: i.unidade,
         secao: i.secao || 'outros',
+        codigoBarras: i.codigoBarras || null,
         precoCentavos: Number.isFinite(i.precoCentavos) ? i.precoCentavos : null,
         totalCentavos: totalItemCentavos(i),
       })),
