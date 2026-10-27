@@ -1877,6 +1877,14 @@ export const globalStyles = StyleSheet.create({
     backgroundColor: colors.error,
     borderRadius: 10
   },
+  // Ordem dos corredores: seção sendo arrastada, "levantada" acima das outras
+  mercadoSecaoLevantada: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    elevation: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 8
+  },
   // Orçamento da lista: barra cheia passou do orçamento (atenção, não perda)
   mercadoOrcamentoEstourado: {
     backgroundColor: colors.pending

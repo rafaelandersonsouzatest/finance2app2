@@ -30,7 +30,6 @@ import {
   novoItem,
   produtoPorCodigo,
   secaoDoNome,
-  secoesOrdenadas,
   reaisParaCentavos,
 } from '../utils/mercado';
 import { buscarProdutoOpenFoodFacts } from '../utils/openFoodFacts';
@@ -38,6 +37,7 @@ import { useCurrencyInput } from '../hooks/useCurrencyInput';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ItemCompraModal from '../components/mercado/ItemCompraModal';
 import LeitorCodigoModal from '../components/mercado/LeitorCodigoModal';
+import OrdemSecoesModal from '../components/mercado/OrdemSecoesModal';
 import FinalizarCompraModal from '../components/mercado/FinalizarCompraModal';
 import ModalCriacao from '../components/ModalCriacao';
 import JanelaModal from '../components/JanelaModal';
@@ -276,15 +276,13 @@ export default function ListaComprasScreen({ route, navigation }) {
     );
   };
 
-  // Sobe (-1) ou desce (+1) uma seção na ordem dos corredores desta lista.
-  const moverSecao = (id, direcao) => {
-    const ids = secoesOrdenadas(lista.ordemSecoes).map((s) => s.id);
-    const de = ids.indexOf(id);
-    const para = de + direcao;
-    if (para < 0 || para >= ids.length) return;
-    [ids[de], ids[para]] = [ids[para], ids[de]];
-    vibrarLeve();
-    atualizarLista(listaId, { ordemSecoes: ids }).catch(() => mostrarErro('Não foi possível mudar a ordem.'));
+  // Nova ordem dos corredores (arrastada na OrdemSecoesModal). O erro só aparece
+  // depois que a janela fechar (iPhone: dois modais travam a tela).
+  const salvarOrdemSecoes = (ids) => {
+    atualizarLista(listaId, { ordemSecoes: ids }).catch(() => {
+      setCorredoresVisivel(false);
+      abrirDepoisDeFechar(() => mostrarErro('Não foi possível mudar a ordem.'));
+    });
   };
 
   // ---------- Finalizar ----------
@@ -659,47 +657,13 @@ export default function ListaComprasScreen({ route, navigation }) {
         </View>
       </JanelaModal>
 
-      <JanelaModal visivel={corredoresVisivel} aoFechar={() => setCorredoresVisivel(false)}>
-        <View style={[globalStyles.modalContainer, { paddingBottom: 20 + insets.bottom }]}>
-          <View style={globalStyles.modalHeader}>
-            <Text style={globalStyles.modalTitle}>Ordem dos corredores</Text>
-            <TouchableOpacity onPress={() => setCorredoresVisivel(false)}>
-              <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <Text style={[globalStyles.textSecondary, { marginBottom: 12 }]}>
-            Deixe as seções na ordem em que você anda no mercado desta lista.
-          </Text>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {secoesOrdenadas(lista.ordemSecoes).map((secao, i, todas) => (
-              <View key={secao.id} style={[globalStyles.listItem, { paddingVertical: 8 }]}>
-                <View style={[globalStyles.listItemContent, { gap: 10 }]}>
-                  <MaterialCommunityIcons name={secao.icone} size={20} color={colors.textSecondary} />
-                  <Text style={globalStyles.listItemTitle}>{secao.nome}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 4 }}>
-                  <TouchableOpacity
-                    onPress={() => moverSecao(secao.id, -1)}
-                    disabled={i === 0}
-                    style={[{ padding: 6 }, i === 0 && globalStyles.botaoDesabilitado]}
-                    accessibilityLabel={`Subir ${secao.nome}`}
-                  >
-                    <MaterialCommunityIcons name="chevron-up" size={26} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => moverSecao(secao.id, 1)}
-                    disabled={i === todas.length - 1}
-                    style={[{ padding: 6 }, i === todas.length - 1 && globalStyles.botaoDesabilitado]}
-                    accessibilityLabel={`Descer ${secao.nome}`}
-                  >
-                    <MaterialCommunityIcons name="chevron-down" size={26} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
-      </JanelaModal>
+      <OrdemSecoesModal
+        visivel={corredoresVisivel}
+        ordem={lista.ordemSecoes}
+        aoMudar={salvarOrdemSecoes}
+        aoFechar={() => setCorredoresVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
 
       <FinalizarCompraModal
         visivel={finalizarVisivel}

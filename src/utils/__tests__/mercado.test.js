@@ -13,6 +13,7 @@ import {
   secaoDoNome,
   precoDoTotal,
   secoesOrdenadas,
+  moverParaPosicao,
   produtoPorCodigo,
   produtoDoOpenFoodFacts,
 } from '../mercado';
@@ -200,6 +201,16 @@ describe('corredores e código de barras', () => {
       [{ id: '1', secao: 'hortifruti' }, { id: '2', secao: 'limpeza' }],
       ['limpeza']
     ).map((g) => g.secao.id)).toEqual(['limpeza', 'hortifruti']);
+  });
+
+  it('arrastar uma seção para outra posição', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    expect(moverParaPosicao(ids, 0, 3)).toEqual(['b', 'c', 'd', 'a']);
+    expect(moverParaPosicao(ids, 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(moverParaPosicao(ids, 1, 2)).toEqual(['a', 'c', 'b', 'd']);
+    expect(moverParaPosicao(ids, 2, 2)).toEqual(ids);
+    expect(moverParaPosicao(ids, 1, 99)).toEqual(['a', 'c', 'd', 'b']);
+    expect(ids).toEqual(['a', 'b', 'c', 'd']); // não altera a original
   });
 
   it('acha o produto pelo código: lista primeiro, depois a compra mais recente', () => {

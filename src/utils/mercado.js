@@ -204,6 +204,16 @@ export const secoesOrdenadas = (ordem = []) => {
   return [...SECOES_MERCADO].sort((a, b) => posicao(a.id) - posicao(b.id));
 };
 
+// Leva o elemento da posição `de` para a posição `para` (arrastar na ordem dos
+// corredores); os do meio andam uma casa. Devolve uma cópia.
+export const moverParaPosicao = (lista, de, para) => {
+  const copia = [...lista];
+  if (de === para || de < 0 || de >= copia.length) return copia;
+  const [movido] = copia.splice(de, 1);
+  copia.splice(Math.max(0, Math.min(para, copia.length)), 0, movido);
+  return copia;
+};
+
 // Produto encontrado pelo código de barras no que a pessoa já comprou (na
 // lista atual ou nas compras finalizadas, a mais recente primeiro).
 export const produtoPorCodigo = (codigo, itensDaLista = [], compras = []) => {

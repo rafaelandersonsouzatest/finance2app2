@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.12.2',
+    data: '2026-10-27',
+    texto: 'Mercado: na ordem dos corredores, segure o ☰ de uma seção e arraste até o lugar dela, em vez de ir de uma em uma com as setas.',
+  },
+  {
     versao: '1.12.1',
     data: '2026-10-26',
     texto: 'Mercado: dá para informar o total pago de um item (3 pães por R$ 10,00) e o app calcula quanto saiu cada um. Depois de finalizar, a lista continua com os itens comprados; "Comprar de novo" prepara a lista para a próxima compra. Toque numa compra anterior para ver o que foi comprado e os valores. Novidades: leia o código de barras do produto com a câmera, defina um orçamento para a lista, arraste um item para a esquerda para excluir e coloque as seções na ordem dos corredores do seu mercado. Testadores veem o selo "Teste" no que ainda está em teste.',
