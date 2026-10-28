@@ -244,6 +244,58 @@ export const agendaDaCasa = (comodos, hoje, diasAFrente = 7) =>
     .filter((x) => x.dias !== null && x.dias <= diasAFrente)
     .sort((a, b) => a.dias - b.dias || a.tarefa.nome.localeCompare(b.tarefa.nome));
 
+// Próxima vez pela repetição depois de um dia (para projetar o calendário).
+const seguintePorFrequencia = (frequencia, dia) => {
+  if (frequencia?.tipo === 'dias' && frequencia.aCada > 0) return somarDias(dia, frequencia.aCada);
+  if (frequencia?.tipo === 'semana' && frequencia.dias?.length) {
+    for (let i = 1; i <= 7; i++) {
+      const proximo = somarDias(dia, i);
+      if (frequencia.dias.includes(diaDaSemana(proximo))) return proximo;
+    }
+  }
+  return null;
+};
+
+// Calendário da Limpeza (ícone 📅): para cada dia do mês (`mes` 1–12), o que
+// foi feito (histórico) e o que está previsto (agendamento e repetições). Uma
+// previsão atrasada fica no dia em que venceu (`atrasada`); as repetições
+// seguintes contam como se ela fosse feita hoje.
+export const agendaDoMes = (comodos, ano, mes, hoje) => {
+  const prefixo = `${ano}-${String(mes).padStart(2, '0')}`;
+  const fimDoMes = somarDias(`${mes === 12 ? ano + 1 : ano}-${String((mes % 12) + 1).padStart(2, '0')}-01`, -1);
+  const dias = {};
+  const doDia = (data) => {
+    if (!dias[data]) dias[data] = { feitas: [], previstas: [] };
+    return dias[data];
+  };
+
+  for (const comodo of comodos) {
+    for (const tarefa of comodo.tarefas || []) {
+      (tarefa.historico || [])
+        .filter((d) => d.startsWith(prefixo))
+        .forEach((d) => doDia(d).feitas.push({ comodo, tarefa }));
+
+      const previstas = new Set();
+      if (agendamentoPendente(tarefa)) previstas.add(tarefa.agendadaPara);
+      let dia = proximaPorFrequencia(tarefa, hoje);
+      if (dia) {
+        previstas.add(dia);
+        // Atrasada: as próximas contam a partir de hoje.
+        let base = dia < hoje ? hoje : dia;
+        for (let i = 0; i < 62 && base <= fimDoMes; i++) {
+          base = seguintePorFrequencia(tarefa.frequencia, base);
+          if (!base) break;
+          previstas.add(base);
+        }
+      }
+      [...previstas]
+        .filter((d) => d.startsWith(prefixo))
+        .forEach((d) => doDia(d).previstas.push({ comodo, tarefa, atrasada: d < hoje }));
+    }
+  }
+  return dias;
+};
+
 export const atrasadasDoComodo = (comodo, hoje) =>
   (comodo.tarefas || []).filter((t) => (diasParaProxima(t, hoje) ?? 0) < 0).length;
 

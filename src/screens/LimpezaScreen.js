@@ -39,7 +39,7 @@ import AlertaModal from '../components/AlertaModal';
 // Regras: utils/limpeza.js; dados: hooks/useLimpeza.js.
 
 export default function LimpezaScreen({ navigation }) {
-  const { comodos, casaToda, loading, criarComodo, atualizarComodo, salvarCasaToda } = useLimpeza();
+  const { comodos, casaToda, loading, criarComodo, atualizarComodo, salvarCasaToda, salvarTarefasDe } = useLimpeza();
   const [aba, setAba] = useState('comodos');
   const [novoVisivel, setNovoVisivel] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -94,8 +94,7 @@ export default function LimpezaScreen({ navigation }) {
   // Tarefa mudou na aba Hoje: grava no cômodo dela (ou na Casa toda).
   const trocarTarefa = (comodo, editada) => {
     const tarefas = (comodo.tarefas || []).map((t) => (t.id === editada.id ? editada : t));
-    if (comodo.id === CASA_TODA.id) salvarTarefasCasaToda(tarefas);
-    else atualizarComodo(comodo.id, { tarefas }).catch(erroAoSalvar);
+    salvarTarefasDe(comodo, tarefas).catch(erroAoSalvar);
   };
 
   const alternarTarefa = (comodo, tarefa) => {

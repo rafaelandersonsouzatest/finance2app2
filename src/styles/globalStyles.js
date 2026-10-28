@@ -1889,6 +1889,26 @@ export const globalStyles = StyleSheet.create({
   mercadoOrcamentoEstourado: {
     backgroundColor: colors.pending
   },
+  // Legenda do calendário da Limpeza (AgendaLimpezaScreen): mesmas marcas do
+  // calendário — fundo do dia previsto, ponto vermelho atrasada, ponto verde feita
+  limpezaLegendaPrevista: {
+    width: 14,
+    height: 14,
+    borderRadius: 4,
+    backgroundColor: colors.primary + '18'
+  },
+  limpezaLegendaAtrasada: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.error
+  },
+  limpezaLegendaFeita: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.balance
+  },
   // Opções de "Finalizar compra" (à vista / cartão / não registrar)
   mercadoOpcao: {
     backgroundColor: colors.surface,

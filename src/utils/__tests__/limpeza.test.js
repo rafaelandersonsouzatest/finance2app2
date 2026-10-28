@@ -18,6 +18,7 @@ import {
   agendamentoPendente,
   agendaDaCasa,
   atrasadasDoComodo,
+  agendaDoMes,
 } from '../limpeza';
 
 const tarefa = (nome, historico = []) => ({ id: nome, nome, historico, ultimaVez: historico[0] || null });
@@ -173,5 +174,37 @@ describe('agenda: repetir e agendar', () => {
     ];
     expect(agendaDaCasa(comodos, HOJE).map((x) => [x.tarefa.id, x.dias])).toEqual([['1', -5], ['4', 0]]);
     expect(atrasadasDoComodo(comodos[0], HOJE)).toBe(1);
+  });
+});
+
+describe('calendário do mês', () => {
+  const HOJE = '2026-10-27'; // terça
+
+  it('feitas no dia, previsão atrasada no dia em que venceu e repetições a partir de hoje', () => {
+    const comodos = [
+      { id: 'c', nome: 'Cozinha', tarefas: [
+        // a cada 7 dias, feita em 15/10 → venceu 22/10 (atrasada); próximas: 03/11…
+        { id: '1', nome: 'Fogão', frequencia: { tipo: 'dias', aCada: 7 }, ultimaVez: '2026-10-15', historico: ['2026-10-15', '2026-09-30'] },
+        { id: '2', nome: 'Geladeira', agendadaPara: '2026-10-30', agendadaEm: HOJE, historico: [] },
+      ] },
+    ];
+    const outubro = agendaDoMes(comodos, 2026, 10, HOJE);
+    expect(outubro['2026-10-15'].feitas.map((x) => x.tarefa.id)).toEqual(['1']);
+    expect(outubro['2026-09-30']).toBeUndefined();
+    expect(outubro['2026-10-22'].previstas).toEqual([expect.objectContaining({ atrasada: true })]);
+    expect(outubro['2026-10-30'].previstas.map((x) => x.tarefa.id)).toEqual(['2']);
+    const novembro = agendaDoMes(comodos, 2026, 11, HOJE);
+    expect(Object.keys(novembro).sort()).toEqual(['2026-11-03', '2026-11-10', '2026-11-17', '2026-11-24']);
+  });
+
+  it('dias da semana: todas as segundas e quintas do mês', () => {
+    const comodos = [{ id: 'c', nome: 'Sala', tarefas: [
+      { id: '1', nome: 'Aspirar', frequencia: { tipo: 'semana', dias: [1, 4] }, ultimaVez: '2026-10-26', historico: ['2026-10-26'] },
+    ] }];
+    const novembro = agendaDoMes(comodos, 2026, 11, HOJE);
+    const dias = Object.keys(novembro).sort();
+    expect(dias).toHaveLength(9); // novembro/2026: 5 segundas + 4 quintas
+    expect(dias[0]).toBe('2026-11-02');
+    expect(dias.every((d) => [1, 4].includes(diaDaSemana(d)))).toBe(true);
   });
 });

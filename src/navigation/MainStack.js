@@ -3,6 +3,8 @@
 // Usuário/Configurações (ver ARQUITETURA.md seção 11). Um Stack (não telas
 // dentro do bottom sheet) porque Conta/Membros vão crescer em conteúdo e
 // ganham botão de voltar e gesto nativo de graça.
+import { View, TouchableOpacity } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabs from './BottomTabs';
 import InicioScreen from '../screens/InicioScreen';
@@ -23,6 +25,7 @@ import MercadoScreen from '../screens/MercadoScreen';
 import ListaComprasScreen from '../screens/ListaComprasScreen';
 import LimpezaScreen from '../screens/LimpezaScreen';
 import ComodoScreen from '../screens/ComodoScreen';
+import AgendaLimpezaScreen from '../screens/AgendaLimpezaScreen';
 import MalasScreen from '../screens/MalasScreen';
 import MalaScreen from '../screens/MalaScreen';
 import SeloTestador from '../components/SeloTestador';
@@ -79,9 +82,21 @@ export default function MainStack() {
       <Stack.Screen
         name="Limpeza"
         component={LimpezaScreen}
-        options={{ title: 'Limpeza e organização', headerRight: () => <SeloTestador recurso="limpeza" /> }}
+        options={({ navigation }) => ({
+          title: 'Limpeza e organização',
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <SeloTestador recurso="limpeza" />
+              {/* Calendário da limpeza, no mesmo lugar do 📅 da Agenda de Finanças */}
+              <TouchableOpacity onPress={() => navigation.navigate('AgendaLimpeza')} accessibilityLabel="Calendário da limpeza">
+                <MaterialCommunityIcons name="calendar-month-outline" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          ),
+        })}
       />
       <Stack.Screen name="Comodo" component={ComodoScreen} options={{ title: 'Cômodo' }} />
+      <Stack.Screen name="AgendaLimpeza" component={AgendaLimpezaScreen} options={{ title: 'Calendário da limpeza' }} />
       {/* Módulo Malas (2026-10-27): o que levar em cada viagem. */}
       <Stack.Screen
         name="Malas"

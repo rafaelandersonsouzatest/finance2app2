@@ -217,6 +217,9 @@ Conforme `git status` no momento desta análise:
   dia** (`agendadaPara` + `agendadaEm`; vale até ser feita no dia ou depois de agendada — calculado, então desfazer o
   feito traz o agendamento de volta). Aba **Hoje** (Atrasadas / Para hoje / Próximos 7 dias, de todos os cômodos);
   cards com "N atrasadas". Linha da tarefa compartilhada: `components/limpeza/LinhaTarefa.js`.
+  **Calendário** (ícone 📅 no topo da Limpeza → `AgendaLimpezaScreen`, com `react-native-calendars`, já usado pela Agenda
+  de Finanças): dias com tarefa prevista (fundo), atrasada (ponto vermelho) ou feita (ponto verde); o dia tocado mostra
+  "Previsto" (marcar feito) e "Feito neste dia". Repetições projetadas no mês por `agendaDoMes` (`utils/limpeza.js`).
 - **Malas:** uma mala por viagem (`MalasScreen`/`MalaScreen`), itens por categoria (Documentos, Roupas, Higiene,
   Remédios, Eletrônicos, Outros) com sugestões enquanto digita, "na mala" e "Usar de novo". Dados:
   `users/{uid}/malas`. Regras: `utils/malas.js`. Próximo passo pedido pelo usuário: sugestões pela viagem (dias, roupa

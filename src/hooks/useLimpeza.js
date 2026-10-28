@@ -21,10 +21,15 @@ export const useLimpeza = () => {
   const salvarCasaToda = (dados) =>
     definir(CASA_TODA.id, { nome: CASA_TODA.nome, icone: CASA_TODA.icone, casaToda: true, ...dados });
 
+  // Tarefas de qualquer cômodo, inclusive da Casa toda (aba Hoje, calendário).
+  const salvarTarefasDe = (comodo, tarefas) =>
+    comodo.id === CASA_TODA.id ? salvarCasaToda({ tarefas }) : atualizar(comodo.id, { tarefas });
+
   return {
     comodos: documentos.filter((d) => d.id !== CASA_TODA.id),
     casaToda,
     loading,
+    salvarTarefasDe,
     criarComodo: criar,
     atualizarComodo: atualizar,
     excluirComodo: excluir,
