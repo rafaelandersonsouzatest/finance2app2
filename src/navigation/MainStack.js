@@ -5,6 +5,8 @@
 // ganham botão de voltar e gesto nativo de graça.
 import { View, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../styles/globalStyles';
+import { vibrarLeve } from '../utils/haptics';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabs from './BottomTabs';
 import InicioScreen from '../screens/InicioScreen';
@@ -85,11 +87,19 @@ export default function MainStack() {
         options={({ navigation }) => ({
           title: 'Limpeza e organização',
           headerRight: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <SeloTestador recurso="limpeza" />
-              {/* Calendário da limpeza, no mesmo lugar do 📅 da Agenda de Finanças */}
-              <TouchableOpacity onPress={() => navigation.navigate('AgendaLimpeza')} accessibilityLabel="Calendário da limpeza">
-                <MaterialCommunityIcons name="calendar-month-outline" size={24} color={colors.textPrimary} />
+              {/* Calendário da limpeza: mesmo botão do 📅 da Agenda de Finanças
+                  (CabecalhoUsuario — quadrado com bordinha, ícone 16). */}
+              <TouchableOpacity
+                onPress={() => {
+                  vibrarLeve();
+                  navigation.navigate('AgendaLimpeza');
+                }}
+                style={globalStyles.cabecalhoBotao}
+                accessibilityLabel="Calendário da limpeza"
+              >
+                <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
           ),
