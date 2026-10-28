@@ -151,6 +151,102 @@ export const tudoFeitoHoje = (comodo, hoje) => {
   return tarefas.every((t) => t.ultimaVez === hoje);
 };
 
+// ---------- Agenda: repetir e agendar (2026-10-27) ----------
+// Na tarefa: `frequencia` = null | { tipo: 'dias', aCada: 7 } | { tipo: 'semana', dias: [1, 4] }
+// (0 = domingo) e `agendadaPara` (um dia, uma vez só) + `agendadaEm` (quando foi agendada).
+
+const paraUTC = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+};
+const deUTC = (data) =>
+  `${data.getUTCFullYear()}-${String(data.getUTCMonth() + 1).padStart(2, '0')}-${String(data.getUTCDate()).padStart(2, '0')}`;
+
+export const somarDias = (iso, dias) => {
+  const data = paraUTC(iso);
+  data.setUTCDate(data.getUTCDate() + dias);
+  return deUTC(data);
+};
+
+export const diaDaSemana = (iso) => paraUTC(iso).getUTCDay();
+
+export const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+// Próxima vez pela repetição: "a cada X dias" conta da última vez; "dias da
+// semana" é o primeiro desses dias depois da última vez. Nunca feita: hoje
+// (ou o próximo dia da semana marcado, a partir de hoje).
+export const proximaPorFrequencia = (tarefa, hoje) => {
+  const f = tarefa.frequencia;
+  if (f?.tipo === 'dias' && f.aCada > 0) {
+    return tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, f.aCada) : hoje;
+  }
+  if (f?.tipo === 'semana' && f.dias?.length) {
+    const inicio = tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, 1) : hoje;
+    for (let i = 0; i < 7; i++) {
+      const dia = somarDias(inicio, i);
+      if (f.dias.includes(diaDaSemana(dia))) return dia;
+    }
+  }
+  return null;
+};
+
+// O agendamento vale até a tarefa ser feita: no dia agendado (ou depois) ou
+// em qualquer dia depois de ter sido agendada (fez antes do dia). Calculado,
+// não apagado: desfazer o "feito" traz o agendamento de volta.
+export const agendamentoPendente = (tarefa) => {
+  if (!tarefa.agendadaPara) return false;
+  return !(tarefa.historico || []).some(
+    (d) => d >= tarefa.agendadaPara || (tarefa.agendadaEm && d > tarefa.agendadaEm)
+  );
+};
+
+// Próxima vez (a mais cedo entre a repetição e o agendamento), ou null.
+export const proximaData = (tarefa, hoje) =>
+  [proximaPorFrequencia(tarefa, hoje), agendamentoPendente(tarefa) ? tarefa.agendadaPara : null]
+    .filter(Boolean)
+    .sort()[0] || null;
+
+// Dias até a próxima vez (negativo = atrasada), ou null se não tem agenda.
+export const diasParaProxima = (tarefa, hoje) => {
+  const proxima = proximaData(tarefa, hoje);
+  return proxima ? diasEntre(hoje, proxima) : null;
+};
+
+export const textoProxima = (tarefa, hoje) => {
+  const dias = diasParaProxima(tarefa, hoje);
+  if (dias === null) return null;
+  if (dias < 0) return dias === -1 ? 'Atrasada desde ontem' : `Atrasada há ${-dias} dias`;
+  if (dias === 0) return 'Para hoje';
+  if (dias === 1) return 'Amanhã';
+  if (dias < 7) return `${DIAS_DA_SEMANA[diaDaSemana(proximaData(tarefa, hoje))]} (em ${dias} dias)`;
+  return `Em ${dias} dias`;
+};
+
+export const textoFrequencia = (frequencia) => {
+  if (frequencia?.tipo === 'dias' && frequencia.aCada > 0) {
+    return frequencia.aCada === 1 ? 'Todo dia' : `A cada ${frequencia.aCada} dias`;
+  }
+  if (frequencia?.tipo === 'semana' && frequencia.dias?.length) {
+    if (frequencia.dias.length === 7) return 'Todo dia';
+    const nomes = [...frequencia.dias].sort().map((d) => DIAS_DA_SEMANA[d]);
+    return nomes.length === 1 ? `Toda ${nomes[0].toLowerCase()}` : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+  }
+  return null;
+};
+
+// Agenda da casa (aba Hoje): tarefas atrasadas, de hoje e dos próximos dias,
+// de todos os cômodos e da Casa toda, da mais atrasada para a mais distante.
+export const agendaDaCasa = (comodos, hoje, diasAFrente = 7) =>
+  comodos
+    .flatMap((comodo) =>
+      (comodo.tarefas || []).map((tarefa) => ({ comodo, tarefa, dias: diasParaProxima(tarefa, hoje) }))
+    )
+    .filter((x) => x.dias !== null && x.dias <= diasAFrente)
+    .sort((a, b) => a.dias - b.dias || a.tarefa.nome.localeCompare(b.tarefa.nome));
+
+export const atrasadasDoComodo = (comodo, hoje) =>
+  (comodo.tarefas || []).filter((t) => (diasParaProxima(t, hoje) ?? 0) < 0).length;
+
 // Última vez que algo foi feito no cômodo (o cômodo inteiro ou qualquer tarefa).
 export const ultimaVezDoComodo = (comodo) =>
   [comodo.ultimaVez, ...(comodo.tarefas || []).map((t) => t.ultimaVez)]

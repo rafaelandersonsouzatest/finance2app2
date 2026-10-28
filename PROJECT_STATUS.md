@@ -212,6 +212,11 @@ Conforme `git status` no momento desta análise:
   ✓/botão do cômodo inteiro abre `components/limpeza/DataFeitoModal.js` (Hoje/Ontem/Anteontem/roleta de data); o
   histórico fica em ordem de data e cada data pode ser apagada. Lista de tarefas compartilhada:
   `components/limpeza/ListaTarefas.js`.
+- **Limpeza, agenda (2026-10-27, só dentro da Limpeza — decisão do usuário):** na tarefa, **Repetir** (a cada X dias,
+  contando da última vez; ou dias da semana, o primeiro depois da última vez; nunca feita = hoje) e **Agendar para um
+  dia** (`agendadaPara` + `agendadaEm`; vale até ser feita no dia ou depois de agendada — calculado, então desfazer o
+  feito traz o agendamento de volta). Aba **Hoje** (Atrasadas / Para hoje / Próximos 7 dias, de todos os cômodos);
+  cards com "N atrasadas". Linha da tarefa compartilhada: `components/limpeza/LinhaTarefa.js`.
 - **Malas:** uma mala por viagem (`MalasScreen`/`MalaScreen`), itens por categoria (Documentos, Roupas, Higiene,
   Remédios, Eletrônicos, Outros) com sugestões enquanto digita, "na mala" e "Usar de novo". Dados:
   `users/{uid}/malas`. Regras: `utils/malas.js`. Próximo passo pedido pelo usuário: sugestões pela viagem (dias, roupa

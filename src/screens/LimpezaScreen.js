@@ -14,16 +14,24 @@ import {
   tudoFeitoHoje,
   ultimaVezDoComodo,
   textoUltimaVez,
+  alternarFeita,
+  registrarFeita,
+  agendaDaCasa,
+  atrasadasDoComodo,
+  CASA_TODA,
 } from '../utils/limpeza';
 import { useLimpeza } from '../hooks/useLimpeza';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import ModernTabs from '../components/ModernTabs';
 import ListaTarefas from '../components/limpeza/ListaTarefas';
+import LinhaTarefa from '../components/limpeza/LinhaTarefa';
 import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import NomeModal from '../components/NomeModal';
 import AlertaModal from '../components/AlertaModal';
 
-// Módulo Limpeza e organização (2026-10-27), em duas abas:
+// Módulo Limpeza e organização (2026-10-27), em três abas:
+//   - Hoje: a agenda — tarefas com repetição/agendamento atrasadas, de hoje e
+//     dos próximos 7 dias, de todos os cômodos;
 //   - Cômodos: cards; tocar abre o cômodo (ComodoScreen); o ✓ do canto marca o
 //     cômodo inteiro (toque = hoje; segurar = escolher o dia);
 //   - Casa toda: tarefas que não são de um cômodo (limpar ralos, trocar
@@ -35,9 +43,10 @@ export default function LimpezaScreen({ navigation }) {
   const [aba, setAba] = useState('comodos');
   const [novoVisivel, setNovoVisivel] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  // Cômodo segurado no card: escolher o dia em que foi feito inteiro.
+  // Segurou o ✓ de um cômodo (card) ou o círculo de uma tarefa (aba Hoje):
+  // escolher o dia em que foi feito. `alvoDaData`: { comodo, tarefa? }.
   const [dataVisivel, setDataVisivel] = useState(false);
-  const [comodoDaData, setComodoDaData] = useState(null);
+  const [alvoDaData, setAlvoDaData] = useState(null);
   const [erro, setErro] = useState(null);
   // O aviso de erro só abre depois que a janela terminou de fechar (iPhone).
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
@@ -59,15 +68,21 @@ export default function LimpezaScreen({ navigation }) {
     atualizarComodo(comodo.id, comodoInteiroFeito(comodo, data)).catch(erroAoSalvar);
   };
 
-  const escolherDia = (comodo) => {
+  const escolherDia = (comodo, tarefa = null) => {
     vibrarLeve();
-    setComodoDaData(comodo);
+    setAlvoDaData({ comodo, tarefa });
     setDataVisivel(true);
   };
 
   const registrarDia = (data) => {
     setDataVisivel(false);
-    marcarInteiro(comodoDaData, data);
+    const { comodo, tarefa } = alvoDaData;
+    if (!tarefa) {
+      marcarInteiro(comodo, data);
+      return;
+    }
+    vibrarSucesso();
+    trocarTarefa(comodo, registrarFeita(tarefa, data));
   };
 
   const salvarTarefasCasaToda = (tarefas) =>
@@ -75,6 +90,35 @@ export default function LimpezaScreen({ navigation }) {
       console.error('Erro ao salvar Casa toda:', e);
       erroAoSalvar();
     });
+
+  // Tarefa mudou na aba Hoje: grava no cômodo dela (ou na Casa toda).
+  const trocarTarefa = (comodo, editada) => {
+    const tarefas = (comodo.tarefas || []).map((t) => (t.id === editada.id ? editada : t));
+    if (comodo.id === CASA_TODA.id) salvarTarefasCasaToda(tarefas);
+    else atualizarComodo(comodo.id, { tarefas }).catch(erroAoSalvar);
+  };
+
+  const alternarTarefa = (comodo, tarefa) => {
+    const feita = alternarFeita(tarefa, hoje);
+    if (feita.ultimaVez === hoje) vibrarSucesso();
+    else vibrarLeve();
+    trocarTarefa(comodo, feita);
+  };
+
+  // Tarefa tocada na aba Hoje: abre onde ela está (o cômodo ou a aba Casa toda).
+  const abrirOndeEsta = (comodo) => {
+    if (comodo.id === CASA_TODA.id) setAba('casa');
+    else abrirComodo(comodo.id);
+  };
+
+  // Agenda (aba Hoje): atrasadas, de hoje e dos próximos 7 dias.
+  const agenda = agendaDaCasa([...comodos, casaToda], hoje);
+  const urgentes = agenda.filter((x) => x.dias <= 0).length;
+  const gruposAgenda = [
+    { id: 'atrasadas', titulo: 'Atrasadas', itens: agenda.filter((x) => x.dias < 0) },
+    { id: 'hoje', titulo: 'Para hoje', itens: agenda.filter((x) => x.dias === 0) },
+    { id: 'proximos', titulo: 'Próximos 7 dias', itens: agenda.filter((x) => x.dias > 0) },
+  ].filter((g) => g.itens.length > 0);
 
   const criar = async (nome) => {
     setSalvando(true);
@@ -95,12 +139,45 @@ export default function LimpezaScreen({ navigation }) {
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
       <ModernTabs
         tabs={[
+          { key: 'hoje', label: urgentes ? `Hoje (${urgentes})` : 'Hoje', icon: 'calendar-check-outline' },
           { key: 'comodos', label: 'Cômodos', icon: 'door' },
           { key: 'casa', label: 'Casa toda', icon: 'home-variant-outline' },
         ]}
         activeTab={aba}
         setActiveTab={setAba}
       >
+        <ScrollView tabKey="hoje" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+          {loading ? (
+            <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
+          ) : gruposAgenda.length === 0 ? (
+            <View style={globalStyles.emptyContainer}>
+              <MaterialCommunityIcons name="calendar-check-outline" size={48} color={colors.textSecondary} />
+              <Text style={globalStyles.noDataText}>Nada agendado</Text>
+              <Text style={globalStyles.emptySubtext}>
+                Toque numa tarefa e escolha "Repetir" (a cada X dias ou em dias da semana) ou "Agendar para um dia". Ela
+                aparece aqui quando chegar a hora.
+              </Text>
+            </View>
+          ) : (
+            gruposAgenda.map((grupo) => (
+              <View key={grupo.id} style={{ marginBottom: 12 }}>
+                <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>{grupo.titulo}</Text>
+                {grupo.itens.map(({ comodo, tarefa }) => (
+                  <LinhaTarefa
+                    key={`${comodo.id}-${tarefa.id}`}
+                    tarefa={tarefa}
+                    hoje={hoje}
+                    onde={comodo.nome}
+                    aoAlternar={() => alternarTarefa(comodo, tarefa)}
+                    aoSegurar={() => escolherDia(comodo, tarefa)}
+                    aoTocar={() => abrirOndeEsta(comodo)}
+                  />
+                ))}
+              </View>
+            ))
+          )}
+        </ScrollView>
+
         <ScrollView tabKey="comodos" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
           {loading ? (
             <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
@@ -118,6 +195,7 @@ export default function LimpezaScreen({ navigation }) {
               {comodos.map((comodo) => {
                 const feito = tudoFeitoHoje(comodo, hoje);
                 const tarefas = comodo.tarefas?.length || 0;
+                const atrasadas = atrasadasDoComodo(comodo, hoje);
                 return (
                   <TouchableOpacity
                     key={comodo.id}
@@ -133,6 +211,11 @@ export default function LimpezaScreen({ navigation }) {
                     <Text style={[globalStyles.moduleCardResumo, feito && globalStyles.textPositive]}>
                       {textoUltimaVez(ultimaVezDoComodo(comodo), hoje)}
                     </Text>
+                    {atrasadas > 0 && (
+                      <Text style={[globalStyles.moduleCardResumo, globalStyles.textExpense]}>
+                        {atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`}
+                      </Text>
+                    )}
                     <TouchableOpacity
                       onPress={() => !feito && marcarInteiro(comodo, hoje)}
                       onLongPress={() => escolherDia(comodo)}
@@ -182,7 +265,7 @@ export default function LimpezaScreen({ navigation }) {
 
       <DataFeitoModal
         visivel={dataVisivel}
-        nome={comodoDaData ? `${comodoDaData.nome} inteiro` : ''}
+        nome={alvoDaData ? alvoDaData.tarefa?.nome || `${alvoDaData.comodo.nome} inteiro` : ''}
         aoEscolher={registrarDia}
         aoFechar={() => setDataVisivel(false)}
       />

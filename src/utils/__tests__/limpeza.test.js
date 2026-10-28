@@ -10,6 +10,14 @@ import {
   tudoFeitoHoje,
   ultimaVezDoComodo,
   HISTORICO_MAXIMO,
+  somarDias,
+  diaDaSemana,
+  proximaData,
+  textoProxima,
+  textoFrequencia,
+  agendamentoPendente,
+  agendaDaCasa,
+  atrasadasDoComodo,
 } from '../limpeza';
 
 const tarefa = (nome, historico = []) => ({ id: nome, nome, historico, ultimaVez: historico[0] || null });
@@ -107,5 +115,63 @@ describe('marcar como feito', () => {
   it('última vez do cômodo é a mais recente entre ele e as tarefas', () => {
     expect(ultimaVezDoComodo({ ultimaVez: '2026-10-01', tarefas: [tarefa('a', ['2026-10-15']), tarefa('b')] })).toBe('2026-10-15');
     expect(ultimaVezDoComodo({ tarefas: [] })).toBeNull();
+  });
+});
+
+describe('agenda: repetir e agendar', () => {
+  // 2026-10-27 é uma terça (2).
+  const HOJE = '2026-10-27';
+
+  it('datas: somar dias e dia da semana', () => {
+    expect(somarDias('2026-10-30', 3)).toBe('2026-11-02');
+    expect(somarDias('2026-03-01', -1)).toBe('2026-02-28');
+    expect(diaDaSemana(HOJE)).toBe(2);
+  });
+
+  it('a cada X dias conta da última vez; nunca feita fica para hoje', () => {
+    const t = { frequencia: { tipo: 'dias', aCada: 7 }, ultimaVez: '2026-10-25', historico: ['2026-10-25'] };
+    expect(proximaData(t, HOJE)).toBe('2026-11-01');
+    expect(textoProxima(t, HOJE)).toBe('Dom (em 5 dias)');
+    expect(proximaData({ ...t, ultimaVez: null, historico: [] }, HOJE)).toBe(HOJE);
+    expect(textoProxima({ ...t, ultimaVez: '2026-10-15' }, HOJE)).toBe('Atrasada há 5 dias');
+  });
+
+  it('dias da semana: o primeiro marcado depois da última vez', () => {
+    const segQui = { tipo: 'semana', dias: [1, 4] };
+    // feita na segunda 26 → quinta 29
+    expect(proximaData({ frequencia: segQui, ultimaVez: '2026-10-26' }, HOJE)).toBe('2026-10-29');
+    // feita na quinta 22 → segunda 26 (atrasada desde ontem)
+    expect(textoProxima({ frequencia: segQui, ultimaVez: '2026-10-22' }, HOJE)).toBe('Atrasada desde ontem');
+    // nunca feita → a partir de hoje: quinta 29
+    expect(proximaData({ frequencia: segQui, ultimaVez: null }, HOJE)).toBe('2026-10-29');
+    expect(textoFrequencia(segQui)).toBe('Seg e Qui');
+    expect(textoFrequencia({ tipo: 'dias', aCada: 1 })).toBe('Todo dia');
+    expect(textoFrequencia(null)).toBeNull();
+  });
+
+  it('agendamento some quando a tarefa é feita (no dia, depois ou antes do dia) e volta ao desfazer', () => {
+    const t = { agendadaPara: '2026-10-31', agendadaEm: HOJE, historico: [] };
+    expect(proximaData(t, HOJE)).toBe('2026-10-31');
+    // feita hoje mesmo (dia em que agendou, antes do dia): continua agendada
+    expect(agendamentoPendente({ ...t, historico: [HOJE] })).toBe(true);
+    // feita na sexta 30 (antes do sábado): cumprida
+    expect(agendamentoPendente({ ...t, historico: ['2026-10-30'] })).toBe(false);
+    // agendada para hoje e feita hoje: cumprida
+    expect(agendamentoPendente({ agendadaPara: HOJE, agendadaEm: HOJE, historico: [HOJE] })).toBe(false);
+    // repetição + agendamento: vale a mais cedo
+    expect(proximaData({ ...t, frequencia: { tipo: 'dias', aCada: 30 }, ultimaVez: '2026-10-20' }, HOJE)).toBe('2026-10-31');
+  });
+
+  it('agenda da casa: só o que tem data até 7 dias, da mais atrasada para a mais distante', () => {
+    const comodos = [
+      { id: 'c', nome: 'Cozinha', tarefas: [
+        { id: '1', nome: 'Fogão', frequencia: { tipo: 'dias', aCada: 2 }, ultimaVez: '2026-10-20' },
+        { id: '2', nome: 'Sem agenda', ultimaVez: '2026-10-01' },
+        { id: '3', nome: 'Longe', agendadaPara: '2026-12-01', agendadaEm: HOJE },
+      ] },
+      { id: 'casaToda', nome: 'Casa toda', tarefas: [{ id: '4', nome: 'Ralos', agendadaPara: HOJE, agendadaEm: HOJE }] },
+    ];
+    expect(agendaDaCasa(comodos, HOJE).map((x) => [x.tarefa.id, x.dias])).toEqual([['1', -5], ['4', 0]]);
+    expect(atrasadasDoComodo(comodos[0], HOJE)).toBe(1);
   });
 });
