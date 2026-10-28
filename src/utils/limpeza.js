@@ -173,15 +173,16 @@ export const diaDaSemana = (iso) => paraUTC(iso).getUTCDay();
 export const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 // Próxima vez pela repetição: "a cada X dias" conta da última vez; "dias da
-// semana" é o primeiro desses dias depois da última vez. Nunca feita: hoje
-// (ou o próximo dia da semana marcado, a partir de hoje).
+// semana" é o primeiro desses dias depois da última vez. Nunca feita: a partir
+// de `frequencia.inicio` (dia escolhido ao criar pelo calendário) ou de hoje.
 export const proximaPorFrequencia = (tarefa, hoje) => {
   const f = tarefa.frequencia;
+  const comeco = f?.inicio || hoje;
   if (f?.tipo === 'dias' && f.aCada > 0) {
-    return tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, f.aCada) : hoje;
+    return tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, f.aCada) : comeco;
   }
   if (f?.tipo === 'semana' && f.dias?.length) {
-    const inicio = tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, 1) : hoje;
+    const inicio = tarefa.ultimaVez ? somarDias(tarefa.ultimaVez, 1) : comeco;
     for (let i = 0; i < 7; i++) {
       const dia = somarDias(inicio, i);
       if (f.dias.includes(diaDaSemana(dia))) return dia;
@@ -243,6 +244,17 @@ export const agendaDaCasa = (comodos, hoje, diasAFrente = 7) =>
     )
     .filter((x) => x.dias !== null && x.dias <= diasAFrente)
     .sort((a, b) => a.dias - b.dias || a.tarefa.nome.localeCompare(b.tarefa.nome));
+
+// Agenda escolhida para uma tarefa (pelo calendário): sem repetição, fica
+// agendada para o dia; com repetição, a primeira vez é no dia.
+export const aplicarAgenda = (tarefa, { data, frequencia }, hoje) =>
+  frequencia
+    ? { ...tarefa, frequencia: { ...frequencia, inicio: data } }
+    : { ...tarefa, agendadaPara: data, agendadaEm: hoje };
+
+// Tarefa com o mesmo nome (sem ligar para acento/maiúscula), se já existe.
+export const tarefaComNome = (tarefas = [], nome) =>
+  tarefas.find((t) => normalizarTexto(t.nome) === normalizarTexto(nome)) || null;
 
 // Próxima vez pela repetição depois de um dia (para projetar o calendário).
 const seguintePorFrequencia = (frequencia, dia) => {

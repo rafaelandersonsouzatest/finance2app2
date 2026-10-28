@@ -220,6 +220,9 @@ Conforme `git status` no momento desta análise:
   **Calendário** (ícone 📅 no topo da Limpeza → `AgendaLimpezaScreen`, com `react-native-calendars`, já usado pela Agenda
   de Finanças): dias com tarefa prevista (fundo), atrasada (ponto vermelho) ou feita (ponto verde); o dia tocado mostra
   "Previsto" (marcar feito) e "Feito neste dia". Repetições projetadas no mês por `agendaDoMes` (`utils/limpeza.js`).
+  **"Adicionar neste dia"** (`components/limpeza/NovaTarefaAgendaModal.js`): o que, onde (Casa toda/cômodo), quando e
+  repetir; sem repetição = agendada para o dia; com repetição = `frequencia.inicio` (primeira vez no dia escolhido).
+  Nome igual a uma tarefa do lugar só agenda a existente. Campo "Repetir" compartilhado: `CampoRepetir.js`.
 - **Malas:** uma mala por viagem (`MalasScreen`/`MalaScreen`), itens por categoria (Documentos, Roupas, Higiene,
   Remédios, Eletrônicos, Outros) com sugestões enquanto digita, "na mala" e "Usar de novo". Dados:
   `users/{uid}/malas`. Regras: `utils/malas.js`. Próximo passo pedido pelo usuário: sugestões pela viagem (dias, roupa

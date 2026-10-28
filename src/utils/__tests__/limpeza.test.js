@@ -19,6 +19,8 @@ import {
   agendaDaCasa,
   atrasadasDoComodo,
   agendaDoMes,
+  aplicarAgenda,
+  tarefaComNome,
 } from '../limpeza';
 
 const tarefa = (nome, historico = []) => ({ id: nome, nome, historico, ultimaVez: historico[0] || null });
@@ -206,5 +208,29 @@ describe('calendário do mês', () => {
     expect(dias).toHaveLength(9); // novembro/2026: 5 segundas + 4 quintas
     expect(dias[0]).toBe('2026-11-02');
     expect(dias.every((d) => [1, 4].includes(diaDaSemana(d)))).toBe(true);
+  });
+});
+
+describe('adicionar pelo calendário', () => {
+  const HOJE = '2026-10-27'; // terça
+
+  it('sem repetição: agenda para o dia; com repetição: começa no dia', () => {
+    const t = { id: '1', nome: 'Limpar o sofá', historico: [], ultimaVez: null };
+    const agendada = aplicarAgenda(t, { data: '2026-10-31', frequencia: null }, HOJE);
+    expect(agendada).toMatchObject({ agendadaPara: '2026-10-31', agendadaEm: HOJE });
+    expect(proximaData(agendada, HOJE)).toBe('2026-10-31');
+
+    const aCada = aplicarAgenda(t, { data: '2026-11-05', frequencia: { tipo: 'dias', aCada: 15 } }, HOJE);
+    expect(proximaData(aCada, HOJE)).toBe('2026-11-05');
+    expect(Object.keys(agendaDoMes([{ id: 'c', tarefas: [aCada] }], 2026, 11, HOJE)).sort()).toEqual(['2026-11-05', '2026-11-20']);
+
+    // dias da semana: o primeiro dia marcado a partir do dia escolhido
+    const sabados = aplicarAgenda(t, { data: '2026-11-02', frequencia: { tipo: 'semana', dias: [6] } }, HOJE);
+    expect(proximaData(sabados, HOJE)).toBe('2026-11-07');
+  });
+
+  it('acha tarefa com o mesmo nome', () => {
+    expect(tarefaComNome([{ id: 'a', nome: 'Limpar os ralos' }], 'limpar os RALOS')?.id).toBe('a');
+    expect(tarefaComNome([], 'x')).toBeNull();
   });
 });

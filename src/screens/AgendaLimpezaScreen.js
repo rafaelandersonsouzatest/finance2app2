@@ -8,9 +8,19 @@ import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
 import { normalizarParaISO } from '../utils/formatarData';
-import { agendaDoMes, alternarFeita, registrarFeita, CASA_TODA } from '../utils/limpeza';
+import {
+  agendaDoMes,
+  alternarFeita,
+  registrarFeita,
+  novaTarefa,
+  aplicarAgenda,
+  tarefaComNome,
+  CASA_TODA,
+} from '../utils/limpeza';
 import { useLimpeza } from '../hooks/useLimpeza';
+import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import LinhaTarefa from '../components/limpeza/LinhaTarefa';
+import NovaTarefaAgendaModal from '../components/limpeza/NovaTarefaAgendaModal';
 import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import AlertaModal from '../components/AlertaModal';
 
@@ -18,6 +28,7 @@ import AlertaModal from '../components/AlertaModal';
 // da Agenda de Finanças, mas só com as tarefas da casa): o mês com os dias que
 // têm tarefa prevista (fundo), atrasada (ponto vermelho) ou feita (ponto verde);
 // tocar no dia mostra o previsto (dá para marcar como feito) e o que foi feito.
+// "Adicionar neste dia" cria (ou agenda) uma tarefa num cômodo ou na Casa toda.
 // Cálculo: agendaDoMes (utils/limpeza.js).
 
 const LEGENDA = [
@@ -34,7 +45,10 @@ export default function AgendaLimpezaScreen({ navigation }) {
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
   const [dataVisivel, setDataVisivel] = useState(false);
   const [alvoDaData, setAlvoDaData] = useState(null);
+  const [novaVisivel, setNovaVisivel] = useState(false);
   const [erro, setErro] = useState(null);
+  // O aviso de erro só abre depois que a janela terminou de fechar (iPhone).
+  const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
 
   const todos = useMemo(() => [...comodos, casaToda], [comodos, casaToda]);
   const dias = useMemo(() => agendaDoMes(todos, ano, mes, hoje), [todos, ano, mes, hoje]);
@@ -95,6 +109,22 @@ export default function AgendaLimpezaScreen({ navigation }) {
     trocarTarefa(alvoDaData.comodo, registrarFeita(alvoDaData.tarefa, data));
   };
 
+  // "Adicionar neste dia": tarefa nova no lugar escolhido ou, se o lugar já
+  // tem uma com esse nome, só agenda a existente (não duplica).
+  const adicionar = ({ comodo, nome, data, frequencia }) => {
+    setNovaVisivel(false);
+    vibrarSucesso();
+    const existente = tarefaComNome(comodo.tarefas, nome);
+    const agendada = aplicarAgenda(existente || novaTarefa(nome), { data, frequencia }, hoje);
+    const tarefas = existente
+      ? comodo.tarefas.map((t) => (t.id === existente.id ? agendada : t))
+      : [...(comodo.tarefas || []), agendada];
+    setDiaSelecionado(data);
+    salvarTarefasDe(comodo, tarefas).catch(() =>
+      abrirDepoisDeFechar(() => setErro('Não foi possível salvar. Confira a internet e tente de novo.'))
+    );
+  };
+
   const abrirOndeEsta = (comodo) => {
     vibrarLeve();
     if (comodo.id === CASA_TODA.id) navigation.goBack();
@@ -147,7 +177,17 @@ export default function AgendaLimpezaScreen({ navigation }) {
           <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
         ) : (
           <>
-            <Text style={[globalStyles.listItemTitle, { marginBottom: 10 }]}>{tituloDia}</Text>
+            <View style={[globalStyles.rowBetween, { marginBottom: 10 }]}>
+              <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>{tituloDia}</Text>
+              <TouchableOpacity
+                onPress={() => setNovaVisivel(true)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <MaterialCommunityIcons name="plus-circle-outline" size={18} color={colors.primary} />
+                <Text style={[globalStyles.textoAcaoPequena, globalStyles.textAccent]}>Adicionar neste dia</Text>
+              </TouchableOpacity>
+            </View>
 
             {previstas.length === 0 && doDia.feitas.length === 0 && (
               <View style={globalStyles.emptyContainer}>
@@ -201,6 +241,15 @@ export default function AgendaLimpezaScreen({ navigation }) {
         nome={alvoDaData?.tarefa?.nome}
         aoEscolher={registrarDia}
         aoFechar={() => setDataVisivel(false)}
+      />
+
+      <NovaTarefaAgendaModal
+        visivel={novaVisivel}
+        dia={diaSelecionado}
+        comodos={[casaToda, ...comodos]}
+        aoSalvar={adicionar}
+        aoFechar={() => setNovaVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
       />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />

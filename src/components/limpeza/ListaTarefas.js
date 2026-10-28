@@ -13,13 +13,13 @@ import {
   removerData,
   textoDesde,
   agendamentoPendente,
-  DIAS_DA_SEMANA,
 } from '../../utils/limpeza';
 import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
 import DataFeitoModal from './DataFeitoModal';
 import LinhaTarefa from './LinhaTarefa';
+import CampoRepetir, { valorRepetir, montarFrequencia } from './CampoRepetir';
 
 // Tarefas de um cômodo (ComodoScreen) ou da "Casa toda" (aba da LimpezaScreen):
 // adicionar (com sugestões), o círculo de feito (toque = hoje, de novo no mesmo
@@ -28,12 +28,6 @@ import LinhaTarefa from './LinhaTarefa';
 // usa grava: `salvarTarefas(novas)`.
 
 const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
-
-const OPCOES_REPETIR = [
-  { id: 'nao', rotulo: 'Não repete' },
-  { id: 'dias', rotulo: 'A cada X dias' },
-  { id: 'semana', rotulo: 'Dias da semana' },
-];
 
 export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }) {
   const tarefas = comodo?.tarefas || [];
@@ -46,10 +40,8 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
   // Tarefa segurada: escolher o dia em que foi feita.
   const [dataVisivel, setDataVisivel] = useState(false);
   const [tarefaDaData, setTarefaDaData] = useState(null);
-  // Agenda da tarefa aberta: repetir ('nao' | 'dias' | 'semana') e agendar um dia (dd-mm-aaaa).
-  const [repetir, setRepetir] = useState('nao');
-  const [aCada, setACada] = useState('7');
-  const [diasSemana, setDiasSemana] = useState([]);
+  // Agenda da tarefa aberta: repetir (CampoRepetir) e agendar um dia (dd-mm-aaaa).
+  const [repeticao, setRepeticao] = useState(valorRepetir(null));
   const [agendada, setAgendada] = useState('');
 
   const trocar = (editada) => salvarTarefas(tarefas.map((t) => (t.id === editada.id ? editada : t)));
@@ -83,24 +75,17 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
   const abrirTarefa = (tarefa) => {
     setTarefaAberta(tarefa);
     setNomeTarefa(tarefa.nome);
-    const f = tarefa.frequencia;
-    setRepetir(f?.tipo || 'nao');
-    setACada(String(f?.tipo === 'dias' ? f.aCada : 7));
-    setDiasSemana(f?.tipo === 'semana' ? f.dias : []);
+    setRepeticao(valorRepetir(tarefa.frequencia));
     setAgendada(agendamentoPendente(tarefa) ? formatarDataParaExibicao(tarefa.agendadaPara) : '');
     setTarefaVisivel(true);
   };
 
-  const alternarDiaSemana = (dia) =>
-    setDiasSemana((atuais) => (atuais.includes(dia) ? atuais.filter((d) => d !== dia) : [...atuais, dia].sort()));
-
   const salvarTarefa = () => {
     if (!nomeTarefa.trim()) return;
     setTarefaVisivel(false);
-    const aCadaNumero = parseInt(aCada, 10);
-    let frequencia = null;
-    if (repetir === 'dias' && aCadaNumero > 0) frequencia = { tipo: 'dias', aCada: aCadaNumero };
-    if (repetir === 'semana' && diasSemana.length) frequencia = { tipo: 'semana', dias: diasSemana };
+    const frequencia = montarFrequencia(repeticao);
+    // Mantém o dia de começo escolhido no calendário (vale até a primeira vez).
+    if (frequencia && tarefaAberta.frequencia?.inicio) frequencia.inicio = tarefaAberta.frequencia.inicio;
     const agendadaPara = agendada ? normalizarParaISO(agendada) : null;
     // Agendamento novo (ou outro dia): conta a partir de hoje.
     const mudouAgenda = agendadaPara !== (agendamentoPendente(tarefaAberta) ? tarefaAberta.agendadaPara : null);
@@ -231,58 +216,7 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
             />
 
             <Text style={[globalStyles.label, { marginTop: 16 }]}>Repetir</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {OPCOES_REPETIR.map((opcao) => (
-                <TouchableOpacity
-                  key={opcao.id}
-                  style={[
-                    globalStyles.mercadoChip,
-                    { paddingVertical: 6, paddingHorizontal: 14 },
-                    repetir === opcao.id && globalStyles.mercadoChipAtivo,
-                  ]}
-                  onPress={() => setRepetir(opcao.id)}
-                >
-                  <Text style={[globalStyles.modalOptionText, repetir === opcao.id && globalStyles.modalOptionTextSelected]}>
-                    {opcao.rotulo}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {repetir === 'dias' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-                <Text style={globalStyles.textSecondary}>A cada</Text>
-                <TextInput
-                  style={[globalStyles.input, globalStyles.textCenter, { width: 70 }]}
-                  value={aCada}
-                  onChangeText={(t) => setACada(t.replace(/\D/g, '').slice(0, 3))}
-                  keyboardType="number-pad"
-                />
-                <Text style={globalStyles.textSecondary}>dias</Text>
-              </View>
-            )}
-            {repetir === 'semana' && (
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-                {DIAS_DA_SEMANA.map((nome, dia) => {
-                  const marcado = diasSemana.includes(dia);
-                  return (
-                    <TouchableOpacity
-                      key={nome}
-                      style={[
-                        globalStyles.mercadoChip,
-                        { width: 42, height: 42, justifyContent: 'center', alignItems: 'center' },
-                        marcado && globalStyles.mercadoChipAtivo,
-                      ]}
-                      onPress={() => alternarDiaSemana(dia)}
-                      accessibilityLabel={nome}
-                    >
-                      <Text style={[globalStyles.modalOptionText, marcado && globalStyles.modalOptionTextSelected]}>
-                        {nome.charAt(0)}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
+            <CampoRepetir valor={repeticao} aoMudar={setRepeticao} />
 
             <Text style={[globalStyles.label, { marginTop: 16 }]}>Agendar para um dia (opcional)</Text>
             <SeletorData value={agendada} onChangeText={setAgendada} />
