@@ -207,6 +207,11 @@ Conforme `git status` no momento desta análise:
   vezes (decisões do usuário). O cômodo inteiro pode ser marcado de uma vez (card ou botão). Cômodo conhecido (Cozinha,
   Banheiro…) já vem com tarefas sugeridas. Dados: `users/{uid}/comodos` (tarefas dentro). Regras:
   `utils/limpeza.js`.
+- **Limpeza, ajustes (2026-10-27):** abas **Cômodos | Casa toda** (tarefas que não são de um cômodo — documento de id
+  fixo `casaToda` em `comodos`, criado na primeira tarefa). **Feito em outro dia:** segurar o círculo da tarefa ou o
+  ✓/botão do cômodo inteiro abre `components/limpeza/DataFeitoModal.js` (Hoje/Ontem/Anteontem/roleta de data); o
+  histórico fica em ordem de data e cada data pode ser apagada. Lista de tarefas compartilhada:
+  `components/limpeza/ListaTarefas.js`.
 - **Malas:** uma mala por viagem (`MalasScreen`/`MalaScreen`), itens por categoria (Documentos, Roupas, Higiene,
   Remédios, Eletrônicos, Outros) com sugestões enquanto digita, "na mala" e "Usar de novo". Dados:
   `users/{uid}/malas`. Regras: `utils/malas.js`. Próximo passo pedido pelo usuário: sugestões pela viagem (dias, roupa

@@ -4,6 +4,8 @@ import {
   diasEntre,
   textoUltimaVez,
   alternarFeita,
+  registrarFeita,
+  removerData,
   comodoInteiroFeito,
   tudoFeitoHoje,
   ultimaVezDoComodo,
@@ -58,6 +60,27 @@ describe('marcar como feito', () => {
     expect(desfeita.historico).toEqual(['2026-10-20']);
     expect(alternarFeita(tarefa('Nova'), '2026-10-27').ultimaVez).toBe('2026-10-27');
     expect(alternarFeita(alternarFeita(tarefa('Nova'), '2026-10-27'), '2026-10-27').ultimaVez).toBeNull();
+  });
+
+  it('feito em outro dia: entra em ordem e não muda a última vez se for mais antigo', () => {
+    const t = registrarFeita(tarefa('Varrer', ['2026-10-27']), '2026-10-24');
+    expect(t.historico).toEqual(['2026-10-27', '2026-10-24']);
+    expect(t.ultimaVez).toBe('2026-10-27');
+    expect(registrarFeita(t, '2026-10-24').historico).toEqual(['2026-10-27', '2026-10-24']); // não repete
+    const semHoje = removerData(t, '2026-10-27');
+    expect(semHoje).toMatchObject({ historico: ['2026-10-24'], ultimaVez: '2026-10-24' });
+    expect(removerData(semHoje, '2026-10-24')).toMatchObject({ historico: [], ultimaVez: null });
+  });
+
+  it('cômodo inteiro em outro dia não "volta" a última vez do cômodo', () => {
+    const comodo = { nome: 'Sala', ultimaVez: '2026-10-27', tarefas: [tarefa('Varrer')] };
+    const depois = comodoInteiroFeito(comodo, '2026-10-25');
+    expect(depois.ultimaVez).toBe('2026-10-27');
+    expect(depois.tarefas[0].ultimaVez).toBe('2026-10-25');
+  });
+
+  it('Casa toda tem as próprias sugestões', () => {
+    expect(tarefasSugeridas({ casaToda: true, nome: 'Casa toda', tarefas: [] })).toContain('Limpar os ralos');
   });
 
   it(`guarda só as ${HISTORICO_MAXIMO} últimas vezes`, () => {

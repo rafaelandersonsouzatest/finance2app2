@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../auth/useAuth';
 
@@ -49,5 +49,9 @@ export const useColecaoDoUsuario = (caminhoDa, rotulo) => {
 
   const excluir = (id) => deleteDoc(doc(db, caminhoDa(user), id));
 
-  return { documentos, loading, criar, atualizar, excluir };
+  // Documento de id fixo: cria na primeira gravação, depois só atualiza.
+  const definir = (id, dados) =>
+    setDoc(doc(db, caminhoDa(user), id), { ...dados, atualizadoEm: serverTimestamp() }, { merge: true });
+
+  return { documentos, loading, criar, atualizar, excluir, definir };
 };

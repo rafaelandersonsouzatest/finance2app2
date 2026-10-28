@@ -1,12 +1,33 @@
 import { getBasePath } from '../utils/firestorePaths';
+import { CASA_TODA } from '../utils/limpeza';
 import { useColecaoDoUsuario } from './useColecaoDoUsuario';
 
 // Módulo Limpeza e organização (2026-10-27): users/{uid}/comodos — cada
-// cômodo com as tarefas dentro ({id, nome, ultimaVez, historico}). Regras:
-// utils/limpeza.js.
+// cômodo com as tarefas dentro ({id, nome, ultimaVez, historico}). A aba
+// "Casa toda" (tarefas que não são de um cômodo) é o documento de id fixo
+// CASA_TODA.id, criado na primeira tarefa. Regras: utils/limpeza.js.
 const caminho = (user) => `${getBasePath(user)}/comodos`;
 
 export const useLimpeza = () => {
-  const { documentos, loading, criar, atualizar, excluir } = useColecaoDoUsuario(caminho, 'cômodos');
-  return { comodos: documentos, loading, criarComodo: criar, atualizarComodo: atualizar, excluirComodo: excluir };
+  const { documentos, loading, criar, atualizar, excluir, definir } = useColecaoDoUsuario(caminho, 'cômodos');
+  const casaToda = documentos.find((d) => d.id === CASA_TODA.id) || {
+    id: CASA_TODA.id,
+    nome: CASA_TODA.nome,
+    icone: CASA_TODA.icone,
+    casaToda: true,
+    tarefas: [],
+  };
+
+  const salvarCasaToda = (dados) =>
+    definir(CASA_TODA.id, { nome: CASA_TODA.nome, icone: CASA_TODA.icone, casaToda: true, ...dados });
+
+  return {
+    comodos: documentos.filter((d) => d.id !== CASA_TODA.id),
+    casaToda,
+    loading,
+    criarComodo: criar,
+    atualizarComodo: atualizar,
+    excluirComodo: excluir,
+    salvarCasaToda,
+  };
 };

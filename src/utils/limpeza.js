@@ -56,6 +56,16 @@ export const COMODOS_SUGERIDOS = [
   },
 ];
 
+// "Casa toda" (aba própria): tarefas que não são de um cômodo. Guardada como um
+// cômodo especial, com id fixo, para reaproveitar tudo (data, histórico).
+export const CASA_TODA = {
+  id: 'casaToda',
+  nome: 'Casa toda',
+  icone: 'home-variant-outline',
+  tarefas: ['Limpar os ralos', 'Trocar lâmpadas queimadas', 'Lavar e pendurar a roupa', 'Recolher e dobrar a roupa',
+    'Trocar o filtro de água', 'Tirar o lixo', 'Regar as plantas', 'Limpar as janelas', 'Tirar teias de aranha'],
+};
+
 const ICONE_PADRAO = 'home-outline';
 
 export const comodoSugerido = (nome) =>
@@ -81,7 +91,7 @@ export const novoComodo = (nome) => {
 
 // Tarefas sugeridas para o cômodo que ele ainda não tem.
 export const tarefasSugeridas = (comodo) => {
-  const sugerido = comodoSugerido(comodo?.nome);
+  const sugerido = comodo?.casaToda ? CASA_TODA : comodoSugerido(comodo?.nome);
   if (!sugerido) return [];
   const tem = new Set((comodo.tarefas || []).map((t) => normalizarTexto(t.nome)));
   return sugerido.tarefas.filter((t) => !tem.has(normalizarTexto(t)));
@@ -109,21 +119,30 @@ export const textoDesde = (data, hoje) => {
 export const textoUltimaVez = (ultimaVez, hoje) =>
   ultimaVez ? `Feito ${textoDesde(ultimaVez, hoje)}` : 'Nunca feito';
 
-// "Feito" numa tarefa: grava hoje no histórico (as 10 últimas, a mais recente
-// primeiro). Tocar de novo no mesmo dia desfaz (foi engano).
-export const alternarFeita = (tarefa, hoje) => {
-  const historico = tarefa.historico || [];
-  if (historico[0] === hoje) {
-    const resto = historico.slice(1);
-    return { ...tarefa, historico: resto, ultimaVez: resto[0] || null };
-  }
-  return { ...tarefa, historico: [hoje, ...historico].slice(0, HISTORICO_MAXIMO), ultimaVez: hoje };
+// Histórico: datas sem repetir, a mais recente primeiro, só as 10 últimas.
+const arrumarHistorico = (datas) => [...new Set(datas)].sort().reverse().slice(0, HISTORICO_MAXIMO);
+
+// Feito num dia (hoje ou outro — "feito em outro dia"). A última vez é sempre
+// a data mais recente: registrar terça depois de quinta não muda a última vez.
+export const registrarFeita = (tarefa, data) => {
+  const historico = arrumarHistorico([data, ...(tarefa.historico || [])]);
+  return { ...tarefa, historico, ultimaVez: historico[0] || null };
 };
 
-// Cômodo inteiro feito hoje: todas as tarefas que ainda não foram feitas hoje.
-export const comodoInteiroFeito = (comodo, hoje) => ({
-  tarefas: (comodo.tarefas || []).map((t) => (t.ultimaVez === hoje ? t : alternarFeita(t, hoje))),
-  ultimaVez: hoje,
+// Apagar uma data do histórico (registrada por engano).
+export const removerData = (tarefa, data) => {
+  const historico = (tarefa.historico || []).filter((d) => d !== data);
+  return { ...tarefa, historico, ultimaVez: historico[0] || null };
+};
+
+// Toque no círculo: feito hoje; tocar de novo no mesmo dia desfaz (foi engano).
+export const alternarFeita = (tarefa, hoje) =>
+  (tarefa.historico || []).includes(hoje) ? removerData(tarefa, hoje) : registrarFeita(tarefa, hoje);
+
+// Cômodo inteiro feito num dia: as tarefas que ainda não têm essa data.
+export const comodoInteiroFeito = (comodo, data) => ({
+  tarefas: (comodo.tarefas || []).map((t) => ((t.historico || []).includes(data) ? t : registrarFeita(t, data))),
+  ultimaVez: [comodo.ultimaVez, data].filter(Boolean).sort().pop(),
 });
 
 export const tudoFeitoHoje = (comodo, hoje) => {
