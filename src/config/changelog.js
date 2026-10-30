@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.13.2',
+    data: '2026-10-29',
+    texto: 'Mercado: novas unidades lata e pedaço. Ao adicionar um item, a janela abre para você já pôr quantidade e preço. Lupa no topo da lista para procurar um item. A lista rola mais fácil, sem os itens puxarem para o lado.',
+  },
+  {
     versao: '1.13.1',
     data: '2026-10-28',
     texto: 'Limpeza: abas Hoje, Cômodos e Casa toda (tarefas que não são de um cômodo, como limpar ralos e trocar lâmpadas). Segure o círculo para registrar algo feito em outro dia. Tarefas podem repetir (a cada X dias ou em dias da semana) ou ser agendadas para um dia; a aba Hoje mostra o que está atrasado e o que vem por aí. Novo calendário da limpeza no topo da tela, com o mês inteiro e um botão para adicionar tarefas no dia escolhido.',
