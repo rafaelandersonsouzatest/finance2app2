@@ -16,6 +16,8 @@ export const UNIDADES_MERCADO = [
   { id: 'pct', decimal: false, precoPor: 'pct', fator: 1 },
   { id: 'dz', decimal: false, precoPor: 'dz', fator: 1 },
   { id: 'cx', decimal: false, precoPor: 'cx', fator: 1 },
+  { id: 'lata', decimal: false, precoPor: 'lata', fator: 1 },
+  { id: 'pedaço', decimal: false, precoPor: 'pedaço', fator: 1 },
 ];
 
 export const unidadeMercado = (id) =>

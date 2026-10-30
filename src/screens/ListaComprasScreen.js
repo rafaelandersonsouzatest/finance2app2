@@ -1,5 +1,9 @@
 import { useState, useMemo, useLayoutEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ActivityIndicator, Keyboard } from 'react-native';
+// Rolagem do gesture-handler: quando a lista começa a rolar, o "arrastar para
+// excluir" dos itens desiste (com a do React Native, um dedo meio torto
+// prendia o item em vez de rolar).
+import { ScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -91,7 +95,18 @@ export default function ListaComprasScreen({ route, navigation }) {
   const lista = listas.find((l) => l.id === listaId);
   const itens = lista?.itens || [];
   const resumo = resumoLista(itens);
-  const grupos = useMemo(() => agruparPorSecao(itens, lista?.ordemSecoes), [itens, lista?.ordemSecoes]);
+  // Lupa do topo: `busca` null = fechada; com texto, a lista mostra só os itens
+  // com aquele nome (os totais continuam sendo da lista toda).
+  const [busca, setBusca] = useState(null);
+  const termoBusca = normalizarTexto(busca || '');
+  const itensVisiveis = useMemo(
+    () => (termoBusca ? itens.filter((i) => normalizarTexto(i.nome).includes(termoBusca)) : itens),
+    [itens, termoBusca]
+  );
+  const grupos = useMemo(
+    () => agruparPorSecao(itensVisiveis, lista?.ordemSecoes),
+    [itensVisiveis, lista?.ordemSecoes]
+  );
   const conhecidos = useMemo(() => produtosConhecidos(compras), [compras]);
   const mercados = useMemo(() => mercadosConhecidos(compras), [compras]);
 
@@ -136,6 +151,12 @@ export default function ListaComprasScreen({ route, navigation }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <SeloTestador recurso="mercado" />
             <TouchableOpacity
+              onPress={() => setBusca((atual) => (atual === null ? '' : null))}
+              accessibilityLabel="Procurar item na lista"
+            >
+              <MaterialCommunityIcons name="magnify" size={22} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={() => {
                 setNovoNome(lista.nome);
                 setRenomearVisivel(true);
@@ -160,23 +181,23 @@ export default function ListaComprasScreen({ route, navigation }) {
       mostrarErro('Não foi possível salvar a lista. Confira a internet e tente de novo.');
     });
 
-  // Adiciona um item (sugestão tocada ou nome digitado). Se o mesmo produto já
-  // está na lista e ainda não foi pego, soma 1 na quantidade em vez de repetir.
-  // Se já foi comprado nesta lista, volta para a lista (não duplica).
+  // Adiciona um item (sugestão tocada ou nome digitado) abrindo a janela do
+  // item, para já pôr quantidade, unidade e preço — só entra na lista ao
+  // Salvar. Se o mesmo produto já está na lista, abre o que existe (não
+  // duplica); se já foi comprado nesta lista, ao salvar volta para a lista.
   const adicionar = (base) => {
     vibrarLeve();
+    Keyboard.dismiss();
     const chave = chaveProduto(base.nome, base.tamanho);
     const existente = itens.find((i) => chaveProduto(i.nome, i.tamanho) === chave);
-    if (existente?.comprado) {
-      salvarItens(itens.map((i) => (i.id === existente.id ? paraComprarDeNovo(i) : i)));
-    } else if (existente) {
-      if (!unidadeMercado(existente.unidade).decimal) {
-        salvarItens(itens.map((i) => (i.id === existente.id ? { ...i, quantidade: (Number(i.quantidade) || 0) + 1 } : i)));
-      }
-    } else {
-      salvarItens([...itens, novoItem(base)]);
-    }
     setTexto('');
+    if (existente?.comprado) {
+      abrirItem(paraComprarDeNovo(existente), 'Você já comprou este produto nesta lista. Ao salvar, ele volta para a lista.');
+    } else if (existente) {
+      abrirItem(existente, 'Este produto já está na lista.');
+    } else {
+      abrirItem(novoItem(base));
+    }
   };
 
   const adicionarDigitado = () => {
@@ -440,6 +461,28 @@ export default function ListaComprasScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
+        {busca !== null && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
+            <MaterialCommunityIcons name="magnify" size={22} color={colors.textSecondary} />
+            <TextInput
+              style={[globalStyles.input, { flex: 1 }]}
+              value={busca}
+              onChangeText={setBusca}
+              placeholder="Procurar na lista…"
+              placeholderTextColor={colors.textSecondary}
+              autoFocus
+              returnKeyType="search"
+            />
+            <TouchableOpacity
+              onPress={() => setBusca(null)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Fechar a busca"
+            >
+              <MaterialCommunityIcons name="close" size={24} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {buscandoCodigo && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
             <ActivityIndicator color={colors.primary} />
@@ -477,6 +520,10 @@ export default function ListaComprasScreen({ route, navigation }) {
               Digite acima o que precisa comprar. No mercado, toque no círculo para pôr no carrinho.
             </Text>
           </View>
+        ) : itensVisiveis.length === 0 ? (
+          <View style={globalStyles.emptyContainer}>
+            <Text style={globalStyles.noDataText}>Nenhum item com “{busca}” nesta lista</Text>
+          </View>
         ) : (
           grupos.map(({ secao, itens: doGrupo }) => (
             <View key={secao.id} style={{ marginTop: 18 }}>
@@ -500,9 +547,13 @@ export default function ListaComprasScreen({ route, navigation }) {
                 if (porTotal) detalhePreco = ` · total pago (${reais(item.precoCentavos)}/${u.precoPor})`;
                 else if (temPreco) detalhePreco = ` × ${reais(item.precoCentavos)}${u.precoPor !== item.unidade ? `/${u.precoPor}` : ''}`;
                 return (
-                  // Arrastar para a esquerda mostra o botão de excluir.
+                  // Arrastar para a esquerda mostra o botão de excluir. Só começa
+                  // depois de 30 px para o lado (o padrão, 10 px, pegava o dedo
+                  // de quem só queria rolar a lista).
                   <ReanimatedSwipeable
                     key={item.id}
+                    dragOffsetFromRight={-30}
+                    dragOffsetFromLeft={30}
                     friction={2}
                     rightThreshold={40}
                     overshootRight={false}
