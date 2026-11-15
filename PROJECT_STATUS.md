@@ -194,6 +194,26 @@ Conforme `git status` no momento desta análise:
   finalizada — fonte do histórico de preço e do autocompletar). Já cobertas pela regra de subcoleções do
   `firestore.rules` (sem deploy) e incluídas na exclusão de conta. Valores em centavos inteiros (`utils/mercado.js`,
   testes em `utils/__tests__/mercado.test.js`).
+- **Catálogo de códigos de barras (2026-11-14, ainda não publicado):** antes o código só existia dentro do item —
+  apagar um item que a Open Food Facts não conhecia fazia o app esquecer o código. Agora: catálogo **pessoal**
+  `users/{uid}/produtosCodigo/{código}` (gravado a cada item salvo com código; correção de nome vale só para a pessoa;
+  entra na exclusão de conta) e **compartilhado** `produtosCodigo/{código}` (só o que alguém digitou para um código que
+  nenhuma base conhecia; sem preço nem autor; quem cadastra primeiro define, ninguém edita pelo app — corrigir só pelo
+  console; `list` bloqueado). Busca ao escanear: lista → pessoal → compras → Open Food Facts → compartilhado →
+  digitar (`buscarEmFontes` em `utils/mercado.js`; leitura/gravação em `hooks/useMercado.js`). **A regra nova do
+  `firestore.rules` precisa estar publicada nos 4 projetos antes da atualização do app** (sem ela, o compartilhado não
+  cresce — falha em silêncio, sem quebrar). Cada variante tem a própria base compartilhada (projetos Firebase
+  separados). Regra publicada nos 4 projetos em 2026-11-14.
+- **Organizar os módulos da tela inicial (2026-11-15, ainda não publicado; teste no iPhone pendente):** segurar um
+  módulo liga o modo de organizar (os módulos balançam, "Pronto" no título) e já arrasta; os outros abrem espaço. Todos
+  os módulos funcionando se movem, inclusive Finanças; o primeiro ocupa a largura toda (destaque). "Em breve" ficam
+  parados no fim. Ordem no perfil (`users/{uid}.ordemModulos`, campo não protegido — sem mudança de regra); módulo novo
+  entra no fim. `components/GradeModulos.js` (gesture-handler + reanimated, cards em posição absoluta) e
+  `utils/gradeModulos.js` (geometria e ordem, testes em `utils/__tests__/gradeModulos.test.js`).
+- **"Produto errado? Nos avise!" (2026-11-14):** link na janela do item quando o produto veio do catálogo
+  compartilhado. Grava um aviso anônimo em `reportesProduto` (código, nome do catálogo, nome que a pessoa digitou se
+  mudou, data); só gravação — ler e corrigir pelo console do Firebase. O agradecimento aparece no lugar do link (sem
+  abrir outra janela por cima, por causa do iPhone).
 - **APK 1.12.0:** inclui `expo-camera` (leitor de código de barras da Fase 2, ainda sem uso; sem microfone).
 - **Próximas fases (propostas ao usuário):** 2 — código de barras (Open Food Facts) e comparação por produto exato;
   3 — QR code da nota fiscal (NFC-e) e lista compartilhada com a família (depende das Conexões/Blaze).

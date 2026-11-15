@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.14.0',
+    data: '2026-11-15',
+    texto: 'Organize a tela inicial: segure um módulo e arraste para mudar a ordem (o primeiro fica em destaque); toque em Pronto para terminar. Mercado: o app guarda os códigos de barras que você leu, mesmo que o item seja apagado, e produtos que você cadastrou passam a ser reconhecidos por outras pessoas. Se um produto vier com o nome errado, toque em "Produto errado? Nos avise!".',
+  },
+  {
     versao: '1.13.2',
     data: '2026-10-29',
     texto: 'Mercado: novas unidades lata e pedaço. Ao adicionar um item, a janela abre para você já pôr quantidade e preço. Lupa no topo da lista para procurar um item. A lista rola mais fácil, sem os itens puxarem para o lado.',
