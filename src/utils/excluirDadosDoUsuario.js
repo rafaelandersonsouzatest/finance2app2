@@ -31,6 +31,7 @@ export const SUBCOLECOES_DO_USUARIO = [
   // Mercado
   'listasCompras',
   'comprasMercado',
+  'produtosCodigo', // catálogo pessoal de códigos de barras (o compartilhado é anônimo e fica)
   // Limpeza e organização
   'comodos',
   // Malas

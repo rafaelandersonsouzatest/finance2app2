@@ -16,6 +16,10 @@ import {
   moverParaPosicao,
   produtoPorCodigo,
   produtoDoOpenFoodFacts,
+  codigoBarrasValido,
+  produtoParaCatalogo,
+  buscarEmFontes,
+  avisoDeProdutoErrado,
 } from '../mercado';
 
 describe('cálculo do item', () => {
@@ -234,5 +238,72 @@ describe('corredores e código de barras', () => {
     });
     expect(produtoDoOpenFoodFacts({ status: 0 })).toBeNull();
     expect(produtoDoOpenFoodFacts({ status: 1, product: { product_name: '' } })).toBeNull();
+  });
+});
+
+describe('catálogo de códigos de barras', () => {
+  it('código válido: só números, de 8 a 14 dígitos', () => {
+    expect(codigoBarrasValido('7891000100103')).toBe(true); // EAN-13
+    expect(codigoBarrasValido('12345678')).toBe(true); // EAN-8
+    expect(codigoBarrasValido('1234567')).toBe(false);
+    expect(codigoBarrasValido('123456789012345')).toBe(false);
+    expect(codigoBarrasValido('78910A0100103')).toBe(false);
+    expect(codigoBarrasValido('../users/x')).toBe(false);
+    expect(codigoBarrasValido(null)).toBe(false);
+  });
+
+  it('vai para o catálogo só o que descreve o produto, nunca preço', () => {
+    const item = {
+      id: 'x', nome: '  Arroz Tio João ', tamanho: '5 kg', unidade: 'pct', secao: 'mercearia',
+      precoCentavos: 2990, quantidade: 2, noCarrinho: true, codigoBarras: '7891000100103',
+    };
+    expect(produtoParaCatalogo(item)).toEqual({ nome: 'Arroz Tio João', tamanho: '5 kg', unidade: 'pct', secao: 'mercearia' });
+    expect(produtoParaCatalogo({ nome: 'Pão', codigoBarras: '12345678' })).toEqual({
+      nome: 'Pão', tamanho: '', unidade: 'un', secao: 'outros',
+    });
+    expect(produtoParaCatalogo({ nome: 'x'.repeat(300), codigoBarras: '12345678' }).nome).toHaveLength(100);
+  });
+
+  it('nada vai para o catálogo sem nome ou sem código válido', () => {
+    expect(produtoParaCatalogo({ nome: '   ', codigoBarras: '12345678' })).toBeNull();
+    expect(produtoParaCatalogo({ nome: 'Pão', codigoBarras: null })).toBeNull();
+    expect(produtoParaCatalogo({ nome: 'Pão', codigoBarras: '123' })).toBeNull();
+  });
+
+  it('aviso de produto errado: nome sugerido só se a pessoa mudou o nome', () => {
+    expect(avisoDeProdutoErrado('7891000100103', 'Arroz', 'Feijão Carioca')).toEqual({
+      codigo: '7891000100103', nomeCatalogo: 'Arroz', nomeSugerido: 'Feijão Carioca',
+    });
+    // igual ao do catálogo (sem contar maiúsculas, acentos e espaços) → vazio
+    expect(avisoDeProdutoErrado('7891000100103', 'Pão de Açúcar', '  pao de acucar ').nomeSugerido).toBe('');
+    expect(avisoDeProdutoErrado('7891000100103', 'Arroz', 'x'.repeat(300)).nomeSugerido).toHaveLength(100);
+    expect(avisoDeProdutoErrado('123', 'Arroz', 'Feijão')).toBeNull();
+  });
+
+  it('busca nas fontes na ordem e para na primeira que acha', async () => {
+    const consultadas = [];
+    const fonte = (origem, produto) => ({
+      origem,
+      buscar: async () => { consultadas.push(origem); return produto; },
+    });
+    const achado = await buscarEmFontes('12345678', [
+      fonte('pessoal', null),
+      fonte('compras', null),
+      fonte('openFoodFacts', { nome: 'Da OFF' }),
+      fonte('compartilhado', { nome: 'Digitado' }),
+    ]);
+    expect(achado).toEqual({ produto: { nome: 'Da OFF' }, origem: 'openFoodFacts' });
+    expect(consultadas).toEqual(['pessoal', 'compras', 'openFoodFacts']); // não chegou no compartilhado
+  });
+
+  it('fonte que falha (sem internet) conta como não achou e a busca segue', async () => {
+    const aviso = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const achado = await buscarEmFontes('12345678', [
+      { origem: 'pessoal', buscar: async () => { throw new Error('offline'); } },
+      { origem: 'compartilhado', buscar: async () => ({ nome: 'Digitado' }) },
+    ]);
+    expect(achado.origem).toBe('compartilhado');
+    expect(await buscarEmFontes('12345678', [{ origem: 'a', buscar: async () => null }])).toBeNull();
+    aviso.mockRestore();
   });
 });

@@ -11,12 +11,43 @@ import {
   orderBy,
   limit,
   writeBatch,
+  getDoc,
+  setDoc,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../auth/useAuth';
 import { getBasePath } from '../utils/firestorePaths';
 import { normalizarParaISO } from '../utils/formatarData';
-import { chaveProduto, totalItemCentavos } from '../utils/mercado';
+import {
+  chaveProduto,
+  totalItemCentavos,
+  codigoBarrasValido,
+  produtoParaCatalogo,
+  avisoDeProdutoErrado,
+} from '../utils/mercado';
+
+// Catálogo de códigos de barras (2026-11-14, regras em utils/mercado.js):
+// pessoal em users/{uid}/produtosCodigo/{código}, compartilhado em
+// produtosCodigo/{código}. Lidos um código por vez, só ao escanear.
+const CATALOGO = 'produtosCodigo';
+// Sem internet, a leitura do Firestore pode demorar a desistir: o leitor não
+// fica esperando mais que isso por um catálogo.
+const TEMPO_LIMITE_CATALOGO_MS = 5000;
+
+const comTempoLimite = (promessa) =>
+  Promise.race([
+    promessa,
+    new Promise((_, rejeitar) =>
+      setTimeout(() => rejeitar(new Error('catálogo demorou demais')), TEMPO_LIMITE_CATALOGO_MS)
+    ),
+  ]);
+
+const lerProdutoDoCatalogo = async (ref) => {
+  const snap = await comTempoLimite(getDoc(ref));
+  if (!snap.exists()) return null;
+  const { nome, tamanho = '', unidade = 'un', secao = 'outros' } = snap.data();
+  return nome ? { nome, tamanho, unidade, secao } : null;
+};
 
 // Módulo Mercado (2026-10-26). Duas coleções em users/{uid}:
 //   - listasCompras: cada lista ("Mercado do mês", "Feira"…), com os itens
@@ -135,5 +166,55 @@ export const useMercado = () => {
     await lote.commit();
   };
 
-  return { listas, compras, loading, criarLista, atualizarLista, excluirLista, finalizarCompra };
+  // ---------- Catálogo de códigos de barras ----------
+  const buscarCodigoPessoal = (codigo) =>
+    codigoBarrasValido(codigo) ? lerProdutoDoCatalogo(doc(db, caminho(CATALOGO), codigo)) : Promise.resolve(null);
+
+  const buscarCodigoCompartilhado = (codigo) =>
+    codigoBarrasValido(codigo) ? lerProdutoDoCatalogo(doc(db, CATALOGO, codigo)) : Promise.resolve(null);
+
+  // Guarda o produto do item no catálogo pessoal (sempre a versão mais
+  // recente da pessoa) e, com `compartilhar`, também no compartilhado — que
+  // só aceita código ainda não cadastrado (a regra recusa a sobrescrita, e
+  // tudo bem: quem cadastrou primeiro define). Sem `await` de propósito: sem
+  // internet, o Firestore guarda e envia depois; o item já está salvo na
+  // lista de qualquer jeito, então falha aqui não incomoda a pessoa.
+  const guardarCodigo = (item, { compartilhar = false } = {}) => {
+    const produto = produtoParaCatalogo(item);
+    if (!produto) return;
+    const codigo = String(item.codigoBarras);
+    setDoc(doc(db, caminho(CATALOGO), codigo), { ...produto, atualizadoEm: serverTimestamp() }).catch((e) =>
+      console.warn('Não foi possível guardar o código no catálogo pessoal:', e?.message)
+    );
+    if (compartilhar) {
+      setDoc(doc(db, CATALOGO, codigo), { ...produto, criadoEm: serverTimestamp() }).catch((e) =>
+        console.warn('Código não entrou no catálogo compartilhado (já existe ou sem internet):', e?.message)
+      );
+    }
+  };
+
+  // "Produto errado? Nos avise!": grava um aviso anônimo em reportesProduto
+  // (só gravação; o dono do projeto lê e corrige pelo console). Sem `await`:
+  // sem internet, o Firestore envia depois.
+  const avisarProdutoErrado = (codigo, nomeCatalogo, nomeDigitado) => {
+    const aviso = avisoDeProdutoErrado(codigo, nomeCatalogo, nomeDigitado);
+    if (!aviso) return;
+    addDoc(collection(db, 'reportesProduto'), { ...aviso, criadoEm: serverTimestamp() }).catch((e) =>
+      console.warn('Não foi possível enviar o aviso de produto errado:', e?.message)
+    );
+  };
+
+  return {
+    listas,
+    compras,
+    loading,
+    criarLista,
+    atualizarLista,
+    excluirLista,
+    finalizarCompra,
+    buscarCodigoPessoal,
+    buscarCodigoCompartilhado,
+    guardarCodigo,
+    avisarProdutoErrado,
+  };
 };

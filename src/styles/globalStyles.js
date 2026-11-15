@@ -1780,6 +1780,12 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 16. Mercado (lista de compras) ──────────────────────────────────
+  // "Produto errado? Nos avise!" — produto que veio do catálogo compartilhado
+  mercadoAvisarProduto: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '600'
+  },
   // Título de seção da lista (Hortifrúti, Limpeza…, No carrinho)
   mercadoSecaoTitulo: {
     color: colors.textSecondary,

@@ -333,6 +333,84 @@ describe("registrosErro — erro de tela (anônimo) da rede de proteção", () =
   });
 });
 
+describe("produtosCodigo — catálogo compartilhado de códigos de barras (Mercado)", () => {
+  const PRODUTO = { nome: "Arroz Tio João", tamanho: "5 kg", unidade: "pct", secao: "mercearia" };
+  const novo = () => ({ ...PRODUTO, criadoEm: serverTimestamp() });
+
+  it("cadastra um código novo, no formato certo", async () => {
+    await assertSucceeds(setDoc(doc(comoUsuario("ana"), "produtosCodigo/7891000100103"), novo()));
+  });
+
+  it("não edita nem apaga um código já cadastrado (nem quem cadastrou)", async () => {
+    await prepararDados((db) => setDoc(doc(db, "produtosCodigo/7891000100103"), { ...PRODUTO, criadoEm: Timestamp.now() }));
+    for (const uid of ["ana", "bruno"]) {
+      const db = comoUsuario(uid);
+      await assertFails(setDoc(doc(db, "produtosCodigo/7891000100103"), { ...novo(), nome: "Outro nome" }));
+      await assertFails(updateDoc(doc(db, "produtosCodigo/7891000100103"), { nome: "Outro nome" }));
+      await assertFails(deleteDoc(doc(db, "produtosCodigo/7891000100103")));
+    }
+  });
+
+  it("consulta um código exige login; listar a base inteira nunca", async () => {
+    await prepararDados((db) => setDoc(doc(db, "produtosCodigo/7891000100103"), { ...PRODUTO, criadoEm: Timestamp.now() }));
+    await assertSucceeds(getDoc(doc(comoUsuario("bruno"), "produtosCodigo/7891000100103")));
+    await assertFails(getDoc(doc(semLogin(), "produtosCodigo/7891000100103")));
+    await assertFails(getDocs(collection(comoUsuario("bruno"), "produtosCodigo")));
+  });
+
+  it("recusa campo extra (ex.: preço), campo faltando, nome vazio ou gigante e data falsa", async () => {
+    const db = comoUsuario("ana");
+    const ref = doc(db, "produtosCodigo/7891000100103");
+    await assertFails(setDoc(ref, { ...novo(), precoCentavos: 2990 }));
+    await assertFails(setDoc(ref, { nome: "Arroz", criadoEm: serverTimestamp() }));
+    await assertFails(setDoc(ref, { ...novo(), nome: "" }));
+    await assertFails(setDoc(ref, { ...novo(), nome: "x".repeat(101) }));
+    await assertFails(setDoc(ref, { ...novo(), nome: 123 }));
+    await assertFails(setDoc(ref, { ...PRODUTO, criadoEm: Timestamp.fromDate(new Date(2020, 0, 1)) }));
+  });
+
+  it("recusa código fora do formato e cadastro sem login", async () => {
+    await assertFails(setDoc(doc(comoUsuario("ana"), "produtosCodigo/1234567"), novo()));
+    await assertFails(setDoc(doc(comoUsuario("ana"), "produtosCodigo/ABC12345678"), novo()));
+    await assertFails(setDoc(doc(semLogin(), "produtosCodigo/7891000100103"), novo()));
+  });
+
+  it("o catálogo pessoal fica com o dono (correção de nome só para ele)", async () => {
+    await assertSucceeds(setDoc(doc(comoUsuario("ana"), "users/ana/produtosCodigo/7891000100103"), { ...PRODUTO, nome: "Meu arroz" }));
+    await assertSucceeds(setDoc(doc(comoUsuario("ana"), "users/ana/produtosCodigo/7891000100103"), { ...PRODUTO, nome: "Corrigido" }));
+    await assertFails(getDoc(doc(comoUsuario("bruno"), "users/ana/produtosCodigo/7891000100103")));
+  });
+});
+
+describe("reportesProduto — aviso (anônimo) de produto errado no catálogo", () => {
+  const AVISO = { codigo: "7891000100103", nomeCatalogo: "Arroz", nomeSugerido: "Feijão Carioca" };
+  const novo = () => ({ ...AVISO, criadoEm: serverTimestamp() });
+
+  it("envia o aviso logado, no formato certo (nome sugerido pode ser vazio)", async () => {
+    await assertSucceeds(addDoc(collection(comoUsuario("ana"), "reportesProduto"), novo()));
+    await assertSucceeds(addDoc(collection(comoUsuario("ana"), "reportesProduto"), { ...novo(), nomeSugerido: "" }));
+  });
+
+  it("recusa sem login, campo extra, campo faltando, código inválido, nome gigante e data falsa", async () => {
+    const col = collection(comoUsuario("ana"), "reportesProduto");
+    await assertFails(addDoc(collection(semLogin(), "reportesProduto"), novo()));
+    await assertFails(addDoc(col, { ...novo(), uid: "ana" }));
+    await assertFails(addDoc(col, { codigo: "7891000100103", criadoEm: serverTimestamp() }));
+    await assertFails(addDoc(col, { ...novo(), codigo: "123" }));
+    await assertFails(addDoc(col, { ...novo(), nomeSugerido: "x".repeat(101) }));
+    await assertFails(addDoc(col, { ...AVISO, criadoEm: Timestamp.fromDate(new Date(2020, 0, 1)) }));
+  });
+
+  it("ninguém lê, lista, edita ou apaga pelo app", async () => {
+    await prepararDados((db) => setDoc(doc(db, "reportesProduto/r1"), { ...AVISO, criadoEm: Timestamp.now() }));
+    const db = comoUsuario("ana");
+    await assertFails(getDoc(doc(db, "reportesProduto/r1")));
+    await assertFails(getDocs(collection(db, "reportesProduto")));
+    await assertFails(updateDoc(doc(db, "reportesProduto/r1"), { nomeSugerido: "x" }));
+    await assertFails(deleteDoc(doc(db, "reportesProduto/r1")));
+  });
+});
+
 describe("qualquer outro caminho", () => {
   it("é bloqueado (ex.: tenants/ do futuro Modo Família)", async () => {
     const db = comoUsuario("ana");

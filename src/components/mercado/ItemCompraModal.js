@@ -33,7 +33,18 @@ const dataCurta = (iso) => formatarDataParaExibicao(iso).slice(0, 5).replace('-'
 const reais = (centavos) => formatarBRL(centavosParaReais(centavos));
 
 // `aviso`: dica no topo (ex.: produto lido pelo código e não encontrado).
-export default function ItemCompraModal({ visivel, item, aviso, historico = [], aoSalvar, aoExcluir, aoFechar }) {
+// `aoAvisarProdutoErrado(nomeDigitado)`: só quando o produto veio do catálogo
+// compartilhado — mostra "Produto errado? Nos avise!".
+export default function ItemCompraModal({
+  visivel,
+  item,
+  aviso,
+  historico = [],
+  aoSalvar,
+  aoExcluir,
+  aoFechar,
+  aoAvisarProdutoErrado,
+}) {
   const [nome, setNome] = useState('');
   const [tamanho, setTamanho] = useState('');
   const [unidade, setUnidade] = useState('un');
@@ -42,11 +53,14 @@ export default function ItemCompraModal({ visivel, item, aviso, historico = [], 
   const [modoPreco, setModoPreco] = useState('unidade');
   const [valorReais, setValorReais] = useState(0);
   const { texto: valorTexto, handleChange: mudarValor, setTexto: setValorTexto } = useCurrencyInput(0, setValorReais);
+  // O agradecimento aparece no lugar do link (sem abrir outra janela por cima).
+  const [avisoEnviado, setAvisoEnviado] = useState(false);
 
   // Preenche ao abrir com os dados do item tocado.
   useEffect(() => {
     if (!visivel || !item) return;
     setNome(item.nome || '');
+    setAvisoEnviado(false);
     setTamanho(item.tamanho || '');
     setUnidade(item.unidade || 'un');
     setQuantidade(formatarQuantidade(item.quantidade || 1));
@@ -138,6 +152,23 @@ export default function ItemCompraModal({ visivel, item, aviso, historico = [], 
           }
         >
           {!!aviso && <Text style={[globalStyles.helperText, { marginBottom: 10 }]}>{aviso}</Text>}
+          {!!aoAvisarProdutoErrado &&
+            (avisoEnviado ? (
+              <Text style={[globalStyles.helperText, { marginBottom: 10 }]}>
+                Obrigado! Vamos conferir este produto. Se quiser, corrija o nome abaixo: para você, vale na hora.
+              </Text>
+            ) : (
+              <TouchableOpacity
+                onPress={() => {
+                  aoAvisarProdutoErrado(nome);
+                  setAvisoEnviado(true);
+                }}
+                style={{ alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 10 }}
+                accessibilityRole="button"
+              >
+                <Text style={globalStyles.mercadoAvisarProduto}>Produto errado? Nos avise!</Text>
+              </TouchableOpacity>
+            ))}
           <Text style={globalStyles.label}>Produto</Text>
           <TextInput
             style={globalStyles.input}

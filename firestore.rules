@@ -132,6 +132,53 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Catálogo COMPARTILHADO de códigos de barras do Mercado (2026-11-14):
+    // código → nome/tamanho/unidade/seção que alguém digitou para um produto
+    // que nenhuma base conhecia; vale para todos. Não guarda preço nem quem
+    // cadastrou. "get" para qualquer autenticado (consulta do leitor, um
+    // código por vez); "list" nunca (não dá para baixar a base inteira).
+    // Criação só de código novo, no formato exato (8 a 14 dígitos, campos e
+    // tamanhos limitados); depois ninguém edita nem apaga pelo app — quem
+    // cadastra primeiro define (corrigir um nome errado só pelo console). A
+    // correção de cada pessoa vai para o catálogo pessoal dela
+    // (users/{uid}/produtosCodigo, coberto pela regra de subcoleções acima).
+    match /produtosCodigo/{codigo} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+                    && codigo.matches('^[0-9]{8,14}$')
+                    && request.resource.data.keys().hasOnly(['nome', 'tamanho', 'unidade', 'secao', 'criadoEm'])
+                    && request.resource.data.keys().hasAll(['nome', 'tamanho', 'unidade', 'secao', 'criadoEm'])
+                    && request.resource.data.nome is string
+                    && request.resource.data.nome.size() >= 1
+                    && request.resource.data.nome.size() <= 100
+                    && request.resource.data.tamanho is string
+                    && request.resource.data.tamanho.size() <= 40
+                    && request.resource.data.unidade is string
+                    && request.resource.data.unidade.size() <= 10
+                    && request.resource.data.secao is string
+                    && request.resource.data.secao.size() <= 30
+                    && request.resource.data.criadoEm == request.time;
+      allow update, delete: if false;
+    }
+
+    // Aviso "Produto errado? Nos avise!" (2026-11-14), mostrado quando o
+    // produto veio do catálogo compartilhado (produtosCodigo). ANÔNIMO: só o
+    // código, o nome do catálogo, o nome que a pessoa sugeriu (pode ser vazio)
+    // e a data. Só gravação; leitura e correção só pelo console do Firebase.
+    match /reportesProduto/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['codigo', 'nomeCatalogo', 'nomeSugerido', 'criadoEm'])
+                    && request.resource.data.keys().hasAll(['codigo', 'nomeCatalogo', 'nomeSugerido', 'criadoEm'])
+                    && request.resource.data.codigo is string
+                    && request.resource.data.codigo.matches('^[0-9]{8,14}$')
+                    && request.resource.data.nomeCatalogo is string
+                    && request.resource.data.nomeCatalogo.size() <= 100
+                    && request.resource.data.nomeSugerido is string
+                    && request.resource.data.nomeSugerido.size() <= 100
+                    && request.resource.data.criadoEm == request.time;
+      allow read, update, delete: if false;
+    }
+
     // O caminho tenants/{tenantId} já existe no código (getBasePath) para o
     // futuro Modo Família, mas não é usado hoje em nenhum fluxo do app.
     // Fica bloqueado por padrão até essa fase ser implementada com regras

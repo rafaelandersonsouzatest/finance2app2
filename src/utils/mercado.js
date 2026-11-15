@@ -230,6 +230,60 @@ export const produtoPorCodigo = (codigo, itensDaLista = [], compras = []) => {
   return null;
 };
 
+// ---------- Catálogo de códigos de barras (2026-11-14) ----------
+// Dois catálogos guardam código → produto (ver hooks/useMercado.js):
+//   - o PESSOAL (users/{uid}/produtosCodigo): a versão da pessoa, que fica
+//     mesmo se ela apagar o item; a correção de nome vale só para ela;
+//   - o COMPARTILHADO (produtosCodigo): o que alguém digitou para um código
+//     que nenhuma base conhecia; vale para todos, quem cadastra primeiro
+//     define, ninguém edita depois (firestore.rules). Nunca guarda preço.
+
+// EAN-8, UPC-A (12), EAN-13 e GTIN-14: só números, de 8 a 14 dígitos. A regra
+// do Firestore confere o mesmo formato.
+export const codigoBarrasValido = (codigo) => /^\d{8,14}$/.test(String(codigo ?? ''));
+
+// O que vai para os catálogos: só o que descreve o produto (sem preço,
+// quantidade nem estado na lista). null se não há o que guardar.
+export const produtoParaCatalogo = (item) => {
+  const nome = (item?.nome || '').trim().slice(0, 100);
+  if (!nome || !codigoBarrasValido(item?.codigoBarras)) return null;
+  return {
+    nome,
+    tamanho: (item.tamanho || '').trim().slice(0, 40),
+    unidade: unidadeMercado(item.unidade).id,
+    secao: (item.secao || 'outros').slice(0, 30),
+  };
+};
+
+// Aviso "Produto errado? Nos avise!" (reportesProduto, anônimo): o código, o
+// nome que está no catálogo compartilhado e, se a pessoa já mudou o nome no
+// campo, o nome que ela digitou (vazio se igual). null com código inválido.
+export const avisoDeProdutoErrado = (codigo, nomeCatalogo, nomeDigitado) => {
+  if (!codigoBarrasValido(codigo)) return null;
+  const atual = (nomeCatalogo || '').trim().slice(0, 100);
+  const digitado = (nomeDigitado || '').trim().slice(0, 100);
+  return {
+    codigo: String(codigo),
+    nomeCatalogo: atual,
+    nomeSugerido: normalizarTexto(digitado) === normalizarTexto(atual) ? '' : digitado,
+  };
+};
+
+// Procura o código nas fontes, na ordem dada (cada uma: async (codigo) →
+// produto | null). Fonte que falha (sem internet…) conta como "não achou".
+// → { produto, origem } | null.
+export const buscarEmFontes = async (codigo, fontes = []) => {
+  for (const { origem, buscar } of fontes) {
+    try {
+      const produto = await buscar(codigo);
+      if (produto) return { produto, origem };
+    } catch (e) {
+      console.warn(`Busca do código em "${origem}" falhou:`, e?.message);
+    }
+  }
+  return null;
+};
+
 // Resposta da Open Food Facts (api/v2/product/{código}) → { nome, tamanho },
 // ou null se o produto não existe lá / não tem nome.
 export const produtoDoOpenFoodFacts = (resposta) => {
