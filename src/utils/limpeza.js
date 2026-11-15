@@ -145,6 +145,35 @@ export const comodoInteiroFeito = (comodo, data) => ({
   ultimaVez: [comodo.ultimaVez, data].filter(Boolean).sort().pop(),
 });
 
+// "Desfazer" do cômodo inteiro: tira a data só das tarefas que não a tinham
+// antes (`antes` = o cômodo no momento de marcar) e volta a última vez do
+// cômodo. Parte do cômodo `atual`, para não perder o que mudou nesse meio-tempo.
+export const desfazerComodoInteiro = (antes, atual, data) => {
+  const tinham = new Set((antes.tarefas || []).filter((t) => (t.historico || []).includes(data)).map((t) => t.id));
+  return {
+    tarefas: (atual.tarefas || []).map((t) => (tinham.has(t.id) ? t : removerData(t, data))),
+    ultimaVez: antes.ultimaVez || null,
+  };
+};
+
+// "Desmarcar a última vez" do cômodo inteiro (segurar o ✓): tira a data de
+// TODAS as tarefas, inclusive as marcadas sozinhas nesse dia (decisão do
+// usuário, 2026-11-15). Se a última vez do cômodo era essa data, ela sai
+// (a do cômodo passa a vir das tarefas).
+export const desmarcarComodoInteiro = (comodo, data) => ({
+  tarefas: (comodo.tarefas || []).map((t) => removerData(t, data)),
+  ultimaVez: comodo.ultimaVez === data ? null : comodo.ultimaVez || null,
+});
+
+// "Desfazer" do desmarcar: devolve a data às tarefas que a tinham antes.
+export const refazerComodoInteiro = (antes, atual, data) => {
+  const tinham = new Set((antes.tarefas || []).filter((t) => (t.historico || []).includes(data)).map((t) => t.id));
+  return {
+    tarefas: (atual.tarefas || []).map((t) => (tinham.has(t.id) ? registrarFeita(t, data) : t)),
+    ultimaVez: antes.ultimaVez || null,
+  };
+};
+
 export const tudoFeitoHoje = (comodo, hoje) => {
   const tarefas = comodo.tarefas || [];
   if (tarefas.length === 0) return comodo.ultimaVez === hoje;

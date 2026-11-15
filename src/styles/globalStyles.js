@@ -1932,6 +1932,36 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.balance
   },
+  // "Desmarcar a última vez" na janela "Quando foi feito?" (DataFeitoModal)
+  dataFeitoDesmarcar: {
+    color: colors.error,
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  // Faixa "Feito hoje · Desfazer" no rodapé da tela (AvisoDesfazer)
+  avisoDesfazer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    shadowColor: colors.shadowColor,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 6
+  },
+  avisoDesfazerTexto: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontSize: 14
+  },
+  avisoDesfazerAcao: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '700'
+  },
   // Opções de "Finalizar compra" (à vista / cartão / não registrar)
   mercadoOpcao: {
     backgroundColor: colors.surface,

@@ -1,19 +1,29 @@
-import { useState, useLayoutEffect } from 'react';
+import { useState, useLayoutEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
-import { normalizarParaISO } from '../utils/formatarData';
-import { comodoInteiroFeito, tudoFeitoHoje, ultimaVezDoComodo, textoDesde } from '../utils/limpeza';
+import { normalizarParaISO, formatarDataParaExibicao } from '../utils/formatarData';
+import {
+  comodoInteiroFeito,
+  desfazerComodoInteiro,
+  desmarcarComodoInteiro,
+  refazerComodoInteiro,
+  tudoFeitoHoje,
+  ultimaVezDoComodo,
+  textoDesde,
+} from '../utils/limpeza';
 import { useLimpeza } from '../hooks/useLimpeza';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useAvisoDesfazer } from '../hooks/useAvisoDesfazer';
 import ListaTarefas from '../components/limpeza/ListaTarefas';
 import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import NomeModal from '../components/NomeModal';
 import AlertaModal from '../components/AlertaModal';
 import SeloTestador from '../components/SeloTestador';
+import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Um cômodo do módulo Limpeza e organização (2026-10-27): "Marcar cômodo
 // inteiro" (toque = hoje; segurar = escolher o dia) e as tarefas
@@ -30,6 +40,10 @@ export default function ComodoScreen({ route, navigation }) {
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [erro, setErro] = useState(null);
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
+  const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
+  // O cômodo mais recente, para o "Desfazer" do aviso (chega segundos depois).
+  const comodoRef = useRef(comodo);
+  comodoRef.current = comodo;
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -59,7 +73,14 @@ export default function ComodoScreen({ route, navigation }) {
 
   const marcarInteiro = (data) => {
     vibrarSucesso();
-    atualizarComodo(comodoId, comodoInteiroFeito(comodo, data)).catch(erroAoSalvar);
+    const antes = comodo;
+    atualizarComodo(comodoId, comodoInteiroFeito(antes, data)).catch(erroAoSalvar);
+    const quando = data === hoje ? 'hoje' : `em ${formatarDataParaExibicao(data).replace(/-/g, '/')}`;
+    mostrarAviso(`${antes.nome} inteiro feito ${quando}`, () => {
+      if (!comodoRef.current) return;
+      vibrarLeve();
+      atualizarComodo(comodoId, desfazerComodoInteiro(antes, comodoRef.current, data)).catch(erroAoSalvar);
+    });
   };
 
   const escolherDia = () => {
@@ -70,6 +91,21 @@ export default function ComodoScreen({ route, navigation }) {
   const registrarDia = (data) => {
     setDataVisivel(false);
     marcarInteiro(data);
+  };
+
+  // Segurou o botão do cômodo inteiro e escolheu "Desmarcar a última vez".
+  const desmarcarUltima = () => {
+    setDataVisivel(false);
+    const antes = comodoRef.current;
+    const data = antes && ultimaVezDoComodo(antes);
+    if (!data) return;
+    vibrarLeve();
+    atualizarComodo(comodoId, desmarcarComodoInteiro(antes, data)).catch(erroAoSalvar);
+    mostrarAviso(`Desmarcado ${formatarDataParaExibicao(data).replace(/-/g, '/')}: ${antes.nome} inteiro`, () => {
+      if (!comodoRef.current) return;
+      vibrarLeve();
+      atualizarComodo(comodoId, refazerComodoInteiro(antes, comodoRef.current, data)).catch(erroAoSalvar);
+    });
   };
 
   const renomear = (nome) => {
@@ -119,6 +155,7 @@ export default function ComodoScreen({ route, navigation }) {
           comodo={comodo}
           hoje={hoje}
           salvarTarefas={salvarTarefas}
+          aoAvisar={mostrarAviso}
           textoVazio="Adicione acima o que limpar ou organizar aqui. Ou marque o cômodo inteiro como feito."
         />
       </ScrollView>
@@ -126,7 +163,9 @@ export default function ComodoScreen({ route, navigation }) {
       <DataFeitoModal
         visivel={dataVisivel}
         nome={`${comodo.nome} inteiro`}
+        ultimaVez={ultimaVezDoComodo(comodo)}
         aoEscolher={registrarDia}
+        aoDesmarcar={desmarcarUltima}
         aoFechar={() => setDataVisivel(false)}
       />
 
@@ -152,6 +191,8 @@ export default function ComodoScreen({ route, navigation }) {
       />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
+
+      <AvisoDesfazer aviso={aviso} aoFechar={fecharAviso} />
     </SafeAreaView>
   );
 }

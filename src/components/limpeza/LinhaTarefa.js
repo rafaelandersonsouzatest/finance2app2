@@ -28,7 +28,7 @@ export default function LinhaTarefa({ tarefa, hoje, onde, aoAlternar, aoSegurar,
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           style={{ marginRight: 12 }}
           accessibilityLabel={feitaHoje ? `Desfazer: ${tarefa.nome}` : `Marcar como feito: ${tarefa.nome}`}
-          accessibilityHint="Segure para escolher o dia em que foi feito"
+          accessibilityHint="Segure para escolher o dia em que foi feito ou desmarcar"
         >
           <MaterialCommunityIcons
             name={feitaHoje ? 'check-circle' : 'checkbox-blank-circle-outline'}

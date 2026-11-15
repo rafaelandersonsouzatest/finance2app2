@@ -11,7 +11,8 @@ import { normalizarParaISO, formatarDataParaExibicao } from '../../utils/formata
 // "Quando foi feito?" (Limpeza): aberta ao SEGURAR o círculo de uma tarefa ou o
 // ✓ do cômodo inteiro — o toque normal continua gravando hoje. Atalhos Hoje /
 // Ontem / Anteontem e, para outro dia, a roleta de data de Finanças (SeletorData,
-// desenhada dentro desta janela). Data no futuro não vale.
+// desenhada dentro desta janela). Data no futuro não vale. Com `ultimaVez` e
+// `aoDesmarcar` (tarefa já feita alguma vez), mostra "Desmarcar a última vez".
 
 const diasAtras = (n) => {
   const d = new Date();
@@ -25,7 +26,9 @@ const ATALHOS = [
   { rotulo: 'Anteontem', dias: 2 },
 ];
 
-export default function DataFeitoModal({ visivel, nome, aoEscolher, aoFechar, onDismiss }) {
+const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
+
+export default function DataFeitoModal({ visivel, nome, ultimaVez, aoEscolher, aoDesmarcar, aoFechar, onDismiss }) {
   const insets = useSafeAreaInsets();
   // Outro dia, no formato da roleta (dd-mm-aaaa).
   const [outroDia, setOutroDia] = useState('');
@@ -49,6 +52,17 @@ export default function DataFeitoModal({ visivel, nome, aoEscolher, aoFechar, on
         </View>
         {!!nome && <Text style={[globalStyles.textSecondary, { marginBottom: 12 }]}>{nome}</Text>}
 
+        {!!(ultimaVez && aoDesmarcar) && (
+          <TouchableOpacity
+            style={[globalStyles.mercadoOpcao, globalStyles.rowBetween, { padding: 14, marginBottom: 16 }]}
+            onPress={aoDesmarcar}
+            accessibilityLabel={`Desmarcar a última vez, ${dataCurta(ultimaVez)}`}
+          >
+            <Text style={globalStyles.dataFeitoDesmarcar}>Desmarcar a última vez</Text>
+            <Text style={globalStyles.textSecondary}>{dataCurta(ultimaVez)}</Text>
+          </TouchableOpacity>
+        )}
+
         {ATALHOS.map((atalho) => {
           const data = diasAtras(atalho.dias);
           return (
@@ -58,7 +72,7 @@ export default function DataFeitoModal({ visivel, nome, aoEscolher, aoFechar, on
               onPress={() => aoEscolher(data)}
             >
               <Text style={globalStyles.mercadoOpcaoTitulo}>{atalho.rotulo}</Text>
-              <Text style={globalStyles.textSecondary}>{formatarDataParaExibicao(data).replace(/-/g, '/')}</Text>
+              <Text style={globalStyles.textSecondary}>{dataCurta(data)}</Text>
             </TouchableOpacity>
           );
         })}

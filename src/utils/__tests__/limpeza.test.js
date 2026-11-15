@@ -7,6 +7,9 @@ import {
   registrarFeita,
   removerData,
   comodoInteiroFeito,
+  desfazerComodoInteiro,
+  desmarcarComodoInteiro,
+  refazerComodoInteiro,
   tudoFeitoHoje,
   ultimaVezDoComodo,
   HISTORICO_MAXIMO,
@@ -88,6 +91,39 @@ describe('marcar como feito', () => {
     const depois = comodoInteiroFeito(comodo, '2026-10-25');
     expect(depois.ultimaVez).toBe('2026-10-27');
     expect(depois.tarefas[0].ultimaVez).toBe('2026-10-25');
+  });
+
+  it('desfazer o cômodo inteiro tira a data só de quem não tinha e volta a última vez', () => {
+    const antes = {
+      nome: 'Sala',
+      ultimaVez: '2026-10-20',
+      tarefas: [tarefa('Tirar o pó', ['2026-10-27']), tarefa('Varrer', ['2026-10-01'])],
+    };
+    const marcado = { ...antes, ...comodoInteiroFeito(antes, '2026-10-27') };
+    // Nesse meio-tempo, uma tarefa nova entrou: continua lá.
+    const atual = { ...marcado, tarefas: [...marcado.tarefas, tarefa('Aspirar')] };
+    const desfeito = desfazerComodoInteiro(antes, atual, '2026-10-27');
+    expect(desfeito.ultimaVez).toBe('2026-10-20');
+    expect(desfeito.tarefas.map((t) => t.historico)).toEqual([['2026-10-27'], ['2026-10-01'], []]);
+    expect(desfeito.tarefas[1].ultimaVez).toBe('2026-10-01');
+  });
+
+  it('desmarcar o cômodo inteiro tira a data de todas as tarefas; desfazer devolve', () => {
+    const antes = {
+      nome: 'Sala',
+      ultimaVez: '2026-10-27',
+      tarefas: [tarefa('Tirar o pó', ['2026-10-27', '2026-10-20']), tarefa('Varrer', ['2026-10-01'])],
+    };
+    const desmarcado = { ...antes, ...desmarcarComodoInteiro(antes, '2026-10-27') };
+    expect(desmarcado.ultimaVez).toBeNull();
+    expect(desmarcado.tarefas.map((t) => t.ultimaVez)).toEqual(['2026-10-20', '2026-10-01']);
+    expect(ultimaVezDoComodo(desmarcado)).toBe('2026-10-20');
+    // Desfazer: só quem tinha a data a recebe de volta.
+    const refeito = refazerComodoInteiro(antes, desmarcado, '2026-10-27');
+    expect(refeito.ultimaVez).toBe('2026-10-27');
+    expect(refeito.tarefas.map((t) => t.historico)).toEqual([['2026-10-27', '2026-10-20'], ['2026-10-01']]);
+    // Última vez do cômodo diferente da data desmarcada continua.
+    expect(desmarcarComodoInteiro({ ...antes, ultimaVez: '2026-10-28' }, '2026-10-27').ultimaVez).toBe('2026-10-28');
   });
 
   it('Casa toda tem as próprias sugestões', () => {

@@ -19,10 +19,13 @@ import {
 } from '../utils/limpeza';
 import { useLimpeza } from '../hooks/useLimpeza';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useAvisoDesfazer } from '../hooks/useAvisoDesfazer';
+import { useDesfazerFeito } from '../hooks/useDesfazerFeito';
 import LinhaTarefa from '../components/limpeza/LinhaTarefa';
 import NovaTarefaAgendaModal from '../components/limpeza/NovaTarefaAgendaModal';
 import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import AlertaModal from '../components/AlertaModal';
+import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Calendário da Limpeza (2026-10-27, ícone 📅 no topo da Limpeza — mesmo jeito
 // da Agenda de Finanças, mas só com as tarefas da casa): o mês com os dias que
@@ -89,11 +92,20 @@ export default function AgendaLimpezaScreen({ navigation }) {
     const tarefas = (comodo.tarefas || []).map((t) => (t.id === editada.id ? editada : t));
     salvarTarefasDe(comodo, tarefas).catch(() => setErro('Não foi possível salvar. Confira a internet e tente de novo.'));
   };
+  const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
+  const { avisarFeito, desmarcarUltima: desmarcarUltimaVez } = useDesfazerFeito({
+    locais: todos,
+    trocarTarefa,
+    hoje,
+    mostrarAviso,
+  });
 
   const alternar = (comodo, tarefa) => {
     const feita = alternarFeita(tarefa, hoje);
-    if (feita.ultimaVez === hoje) vibrarSucesso();
-    else vibrarLeve();
+    if (feita.ultimaVez === hoje) {
+      vibrarSucesso();
+      avisarFeito(comodo, tarefa, hoje);
+    } else vibrarLeve();
     trocarTarefa(comodo, feita);
   };
 
@@ -106,7 +118,15 @@ export default function AgendaLimpezaScreen({ navigation }) {
   const registrarDia = (data) => {
     setDataVisivel(false);
     vibrarSucesso();
-    trocarTarefa(alvoDaData.comodo, registrarFeita(alvoDaData.tarefa, data));
+    const { comodo, tarefa } = alvoDaData;
+    if (!(tarefa.historico || []).includes(data)) avisarFeito(comodo, tarefa, data);
+    trocarTarefa(comodo, registrarFeita(tarefa, data));
+  };
+
+  // Segurou o círculo e escolheu "Desmarcar a última vez".
+  const desmarcarUltima = () => {
+    setDataVisivel(false);
+    desmarcarUltimaVez(alvoDaData.comodo, alvoDaData.tarefa);
   };
 
   // "Adicionar neste dia": tarefa nova no lugar escolhido ou, se o lugar já
@@ -239,7 +259,9 @@ export default function AgendaLimpezaScreen({ navigation }) {
       <DataFeitoModal
         visivel={dataVisivel}
         nome={alvoDaData?.tarefa?.nome}
+        ultimaVez={alvoDaData?.tarefa?.ultimaVez}
         aoEscolher={registrarDia}
+        aoDesmarcar={desmarcarUltima}
         aoFechar={() => setDataVisivel(false)}
       />
 
@@ -253,6 +275,8 @@ export default function AgendaLimpezaScreen({ navigation }) {
       />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
+
+      <AvisoDesfazer aviso={aviso} aoFechar={fecharAviso} />
     </SafeAreaView>
   );
 }

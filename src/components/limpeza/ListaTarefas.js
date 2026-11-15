@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
@@ -25,12 +25,16 @@ import CampoRepetir, { valorRepetir, montarFrequencia } from './CampoRepetir';
 // adicionar (com sugestões), o círculo de feito (toque = hoje, de novo no mesmo
 // dia desfaz; SEGURAR = escolher o dia), arrastar para excluir e, tocando na
 // tarefa, nome, repetir/agendar e últimas vezes (dá para apagar uma data). Quem
-// usa grava: `salvarTarefas(novas)`.
+// usa grava: `salvarTarefas(novas)`. Ao marcar (ou desmarcar segurando), chama
+// `aoAvisar(texto, aoDesfazer)` — a tela mostra o aviso com "Desfazer".
 
 const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
 
-export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }) {
+export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio, aoAvisar }) {
   const tarefas = comodo?.tarefas || [];
+  // As tarefas mais recentes, para o "Desfazer" do aviso (chega segundos depois).
+  const tarefasRef = useRef(tarefas);
+  tarefasRef.current = tarefas;
   const sugeridas = tarefasSugeridas(comodo);
   const [texto, setTexto] = useState('');
   // Tarefa aberta na janela (fica guardada enquanto ela fecha).
@@ -53,10 +57,27 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
     setTexto('');
   };
 
+  // "Desfazer" do aviso: muda a tarefa como ela está AGORA (não como estava ao
+  // marcar), para não perder o que mudou nos segundos do aviso.
+  const mudarDepois = (id, mudar) => {
+    const atuais = tarefasRef.current;
+    if (!atuais.some((t) => t.id === id)) return;
+    vibrarLeve();
+    salvarTarefas(atuais.map((t) => (t.id === id ? mudar(t) : t)));
+  };
+
+  // Marcou uma data que a tarefa ainda não tinha: aviso com "Desfazer".
+  const avisarFeito = (tarefa, data) => {
+    const quando = data === hoje ? 'Feito hoje' : `Feito em ${dataCurta(data)}`;
+    aoAvisar?.(`${quando}: ${tarefa.nome}`, () => mudarDepois(tarefa.id, (t) => removerData(t, data)));
+  };
+
   const alternar = (tarefa) => {
     const feita = alternarFeita(tarefa, hoje);
-    if (feita.ultimaVez === hoje) vibrarSucesso();
-    else vibrarLeve();
+    if (feita.ultimaVez === hoje) {
+      vibrarSucesso();
+      avisarFeito(tarefa, hoje);
+    } else vibrarLeve();
     trocar(feita);
   };
 
@@ -69,7 +90,19 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
   const registrarDia = (data) => {
     setDataVisivel(false);
     vibrarSucesso();
+    if (!(tarefaDaData.historico || []).includes(data)) avisarFeito(tarefaDaData, data);
     trocar(registrarFeita(tarefaDaData, data));
+  };
+
+  // Segurou o círculo e escolheu "Desmarcar a última vez".
+  const desmarcarUltima = () => {
+    setDataVisivel(false);
+    const atual = tarefasRef.current.find((t) => t.id === tarefaDaData?.id);
+    if (!atual?.ultimaVez) return;
+    const data = atual.ultimaVez;
+    vibrarLeve();
+    trocar(removerData(atual, data));
+    aoAvisar?.(`Desmarcado ${dataCurta(data)}: ${atual.nome}`, () => mudarDepois(atual.id, (t) => registrarFeita(t, data)));
   };
 
   const abrirTarefa = (tarefa) => {
@@ -159,7 +192,9 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
         </View>
       ) : (
         <View style={{ marginTop: 18 }}>
-          <Text style={[globalStyles.helperText, { marginBottom: 8 }]}>Feito em outro dia? Segure o círculo.</Text>
+          <Text style={[globalStyles.helperText, { marginBottom: 8 }]}>
+            Feito em outro dia ou marcou sem querer? Segure o círculo.
+          </Text>
           {tarefas.map((tarefa) => (
             <LinhaTarefa
               key={tarefa.id}
@@ -177,7 +212,9 @@ export default function ListaTarefas({ comodo, hoje, salvarTarefas, textoVazio }
       <DataFeitoModal
         visivel={dataVisivel}
         nome={tarefaDaData?.nome}
+        ultimaVez={tarefaDaData?.ultimaVez}
         aoEscolher={registrarDia}
+        aoDesmarcar={desmarcarUltima}
         aoFechar={() => setDataVisivel(false)}
       />
 

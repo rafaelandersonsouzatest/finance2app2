@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
-import { normalizarParaISO } from '../utils/formatarData';
+import { normalizarParaISO, formatarDataParaExibicao } from '../utils/formatarData';
 import { normalizarTexto } from '../utils/mercado';
 import {
   COMODOS_SUGERIDOS,
   novoComodo,
   comodoInteiroFeito,
+  desfazerComodoInteiro,
+  desmarcarComodoInteiro,
+  refazerComodoInteiro,
   tudoFeitoHoje,
   ultimaVezDoComodo,
   textoUltimaVez,
@@ -22,12 +25,15 @@ import {
 } from '../utils/limpeza';
 import { useLimpeza } from '../hooks/useLimpeza';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useAvisoDesfazer } from '../hooks/useAvisoDesfazer';
+import { useDesfazerFeito } from '../hooks/useDesfazerFeito';
 import ModernTabs from '../components/ModernTabs';
 import ListaTarefas from '../components/limpeza/ListaTarefas';
 import LinhaTarefa from '../components/limpeza/LinhaTarefa';
 import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import NomeModal from '../components/NomeModal';
 import AlertaModal from '../components/AlertaModal';
+import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Módulo Limpeza e organização (2026-10-27), em três abas:
 //   - Hoje: a agenda — tarefas com repetição/agendamento atrasadas, de hoje e
@@ -51,6 +57,11 @@ export default function LimpezaScreen({ navigation }) {
   // O aviso de erro só abre depois que a janela terminou de fechar (iPhone).
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const hoje = normalizarParaISO(new Date());
+  const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
+  // Cômodos (e Casa toda) mais recentes, para o "Desfazer" do aviso.
+  const locaisRef = useRef([]);
+  locaisRef.current = [...comodos, casaToda];
+  const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
 
   // Sugestões: os cômodos conhecidos que a pessoa ainda não criou.
   const jaTem = new Set(comodos.map((c) => normalizarTexto(c.nome)));
@@ -66,6 +77,34 @@ export default function LimpezaScreen({ navigation }) {
   const marcarInteiro = (comodo, data) => {
     vibrarSucesso();
     atualizarComodo(comodo.id, comodoInteiroFeito(comodo, data)).catch(erroAoSalvar);
+    mostrarAviso(`${comodo.nome} inteiro feito ${data === hoje ? 'hoje' : `em ${dataCurta(data)}`}`, () => {
+      const atual = locaisRef.current.find((c) => c.id === comodo.id);
+      if (!atual) return;
+      vibrarLeve();
+      atualizarComodo(comodo.id, desfazerComodoInteiro(comodo, atual, data)).catch(erroAoSalvar);
+    });
+  };
+
+  // Segurou o círculo de uma tarefa (aba Hoje) ou o ✓ do cômodo e escolheu
+  // "Desmarcar a última vez".
+  const desmarcarUltima = () => {
+    setDataVisivel(false);
+    const { comodo, tarefa } = alvoDaData;
+    if (tarefa) {
+      desmarcarUltimaVez(comodo, tarefa);
+      return;
+    }
+    const antes = locaisRef.current.find((c) => c.id === comodo.id);
+    const data = antes && ultimaVezDoComodo(antes);
+    if (!data) return;
+    vibrarLeve();
+    atualizarComodo(antes.id, desmarcarComodoInteiro(antes, data)).catch(erroAoSalvar);
+    mostrarAviso(`Desmarcado ${dataCurta(data)}: ${antes.nome} inteiro`, () => {
+      const atual = locaisRef.current.find((c) => c.id === antes.id);
+      if (!atual) return;
+      vibrarLeve();
+      atualizarComodo(antes.id, refazerComodoInteiro(antes, atual, data)).catch(erroAoSalvar);
+    });
   };
 
   const escolherDia = (comodo, tarefa = null) => {
@@ -82,6 +121,7 @@ export default function LimpezaScreen({ navigation }) {
       return;
     }
     vibrarSucesso();
+    if (!(tarefa.historico || []).includes(data)) avisarFeito(comodo, tarefa, data);
     trocarTarefa(comodo, registrarFeita(tarefa, data));
   };
 
@@ -96,11 +136,19 @@ export default function LimpezaScreen({ navigation }) {
     const tarefas = (comodo.tarefas || []).map((t) => (t.id === editada.id ? editada : t));
     salvarTarefasDe(comodo, tarefas).catch(erroAoSalvar);
   };
+  const { avisarFeito, desmarcarUltima: desmarcarUltimaVez } = useDesfazerFeito({
+    locais: [...comodos, casaToda],
+    trocarTarefa,
+    hoje,
+    mostrarAviso,
+  });
 
   const alternarTarefa = (comodo, tarefa) => {
     const feita = alternarFeita(tarefa, hoje);
-    if (feita.ultimaVez === hoje) vibrarSucesso();
-    else vibrarLeve();
+    if (feita.ultimaVez === hoje) {
+      vibrarSucesso();
+      avisarFeito(comodo, tarefa, hoje);
+    } else vibrarLeve();
     trocarTarefa(comodo, feita);
   };
 
@@ -256,6 +304,7 @@ export default function LimpezaScreen({ navigation }) {
               comodo={casaToda}
               hoje={hoje}
               salvarTarefas={salvarTarefasCasaToda}
+              aoAvisar={mostrarAviso}
               textoVazio="Tarefas que não são de um cômodo: limpar ralos, trocar lâmpadas, lavar a roupa… Adicione acima ou toque numa sugestão."
             />
           )}
@@ -265,7 +314,9 @@ export default function LimpezaScreen({ navigation }) {
       <DataFeitoModal
         visivel={dataVisivel}
         nome={alvoDaData ? alvoDaData.tarefa?.nome || `${alvoDaData.comodo.nome} inteiro` : ''}
+        ultimaVez={alvoDaData ? (alvoDaData.tarefa ? alvoDaData.tarefa.ultimaVez : ultimaVezDoComodo(alvoDaData.comodo)) : null}
         aoEscolher={registrarDia}
+        aoDesmarcar={desmarcarUltima}
         aoFechar={() => setDataVisivel(false)}
       />
 
@@ -283,6 +334,8 @@ export default function LimpezaScreen({ navigation }) {
       />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
+
+      <AvisoDesfazer aviso={aviso} aoFechar={fecharAviso} />
     </SafeAreaView>
   );
 }
