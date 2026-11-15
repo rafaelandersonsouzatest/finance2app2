@@ -17,7 +17,7 @@ export const CHANGELOG = [
   {
     versao: '1.14.0',
     data: '2026-11-15',
-    texto: 'Organize a tela inicial: segure um módulo (ou toque no lápis ao lado do título) e arraste para mudar a ordem; o primeiro fica em destaque. Toque em Pronto para terminar. Mercado: o app guarda os códigos de barras que você leu, mesmo que o item seja apagado, e produtos que você cadastrou passam a ser reconhecidos por outras pessoas. Se um produto vier com o nome errado, toque em "Produto errado? Nos avise!".',
+    texto: 'Organize a tela inicial: toque e segure um módulo e arraste para mudar a ordem; o primeiro fica em destaque. Toque em Pronto para terminar. A lâmpada ao lado do título mostra a dica. Mercado: o app guarda os códigos de barras que você leu, mesmo que o item seja apagado, e produtos que você cadastrou passam a ser reconhecidos por outras pessoas. Se um produto vier com o nome errado, toque em "Produto errado? Nos avise!".',
   },
   {
     versao: '1.13.2',

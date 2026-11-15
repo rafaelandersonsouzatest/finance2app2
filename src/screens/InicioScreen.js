@@ -92,13 +92,19 @@ export default function InicioScreen({ navigation }) {
   // Saiu da tela: o modo de organizar desliga.
   useFocusEffect(useCallback(() => () => setOrganizando(false), []));
 
-  // Dica "segure um módulo para mudar a ordem" (uma vez só; utils/dicas.js).
-  // Some ao tocar em "Entendi" ou ao organizar pela primeira vez (já
+  // Dica "toque e segure um módulo para mudar a ordem": aparece sozinha uma
+  // vez (utils/dicas.js) e de novo sempre que a pessoa toca na lâmpada ao
+  // lado do título. Some ao tocar em "Entendi" ou ao organizar (já
   // descobriu). `dicaFechada`: esconde na hora, mesmo sem internet (o perfil
   // só muda quando o Firestore confirma).
   const [dicaFechada, setDicaFechada] = useState(false);
+  const [dicaAberta, setDicaAberta] = useState(false);
   const dicaAindaPendente = !dicaFechada && dicaPendente(profile, DICA_ORGANIZAR_MODULOS);
-  const mostrarDica = dicaAindaPendente && !organizando;
+  const mostrarDica = (dicaAindaPendente || dicaAberta) && !organizando;
+  const fecharDica = () => {
+    setDicaAberta(false);
+    marcarDicaVista();
+  };
   const marcarDicaVista = () => {
     if (!dicaAindaPendente) return;
     setDicaFechada(true);
@@ -109,7 +115,7 @@ export default function InicioScreen({ navigation }) {
 
   const ligarOrganizar = (ligar) => {
     setOrganizando(ligar);
-    if (ligar) marcarDicaVista();
+    if (ligar) fecharDica();
   };
 
   const salvarOrdem = (chaves) => {
@@ -241,13 +247,14 @@ export default function InicioScreen({ navigation }) {
             <TouchableOpacity
               onPress={() => {
                 vibrarLeve();
-                ligarOrganizar(true);
+                if (mostrarDica) fecharDica();
+                else setDicaAberta(true);
               }}
               style={{ paddingVertical: 8, paddingLeft: 16, marginTop: 14 }}
               accessibilityRole="button"
-              accessibilityLabel="Organizar módulos"
+              accessibilityLabel="Dica: como organizar os módulos"
             >
-              <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.textSecondary} />
+              <MaterialCommunityIcons name="lightbulb-on-outline" size={22} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -261,9 +268,9 @@ export default function InicioScreen({ navigation }) {
           >
             <MaterialCommunityIcons name="lightbulb-on-outline" size={22} color={colors.primary} />
             <Text style={[globalStyles.inicioDicaTexto, { flex: 1 }]}>
-              Dica: segure um módulo (ou toque no lápis) para mudar a ordem.
+              Dica: toque e segure um módulo para mudar a ordem.
             </Text>
-            <TouchableOpacity onPress={marcarDicaVista} style={{ paddingVertical: 6, paddingLeft: 6 }} accessibilityRole="button">
+            <TouchableOpacity onPress={fecharDica} style={{ paddingVertical: 6, paddingLeft: 6 }} accessibilityRole="button">
               <Text style={globalStyles.inicioBotaoTexto}>Entendi</Text>
             </TouchableOpacity>
           </View>
