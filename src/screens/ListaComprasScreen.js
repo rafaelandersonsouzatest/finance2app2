@@ -28,6 +28,8 @@ import {
   compararPreco,
   produtosConhecidos,
   sugerirItens,
+  filtrarItensPorTexto,
+  semItensDaLista,
   agruparPorSecao,
   mercadosConhecidos,
   normalizarTexto,
@@ -107,14 +109,11 @@ export default function ListaComprasScreen({ route, navigation }) {
   const lista = listas.find((l) => l.id === listaId);
   const itens = lista?.itens || [];
   const resumo = resumoLista(itens);
-  // Lupa do topo: `busca` null = fechada; com texto, a lista mostra só os itens
-  // com aquele nome (os totais continuam sendo da lista toda).
-  const [busca, setBusca] = useState(null);
-  const termoBusca = normalizarTexto(busca || '');
-  const itensVisiveis = useMemo(
-    () => (termoBusca ? itens.filter((i) => normalizarTexto(i.nome).includes(termoBusca)) : itens),
-    [itens, termoBusca]
-  );
+  // Campo único "Adicionar ou procurar" (2026-11-15, antes havia uma lupa à
+  // parte): enquanto digita, a lista mostra só os itens com aquele nome (os
+  // totais continuam sendo da lista toda) e as sugestões, o que não está nela.
+  const [texto, setTexto] = useState('');
+  const itensVisiveis = useMemo(() => filtrarItensPorTexto(itens, texto), [itens, texto]);
   const grupos = useMemo(
     () => agruparPorSecao(itensVisiveis, lista?.ordemSecoes),
     [itensVisiveis, lista?.ordemSecoes]
@@ -122,8 +121,10 @@ export default function ListaComprasScreen({ route, navigation }) {
   const conhecidos = useMemo(() => produtosConhecidos(compras), [compras]);
   const mercados = useMemo(() => mercadosConhecidos(compras), [compras]);
 
-  const [texto, setTexto] = useState('');
-  const sugestoes = useMemo(() => sugerirItens(texto, conhecidos), [texto, conhecidos]);
+  // Todas as sugestões (para aproveitar unidade/preço de um nome digitado) e
+  // as mostradas (sem o que já está na lista, que aparece logo abaixo).
+  const todasSugestoes = useMemo(() => sugerirItens(texto, conhecidos), [texto, conhecidos]);
+  const sugestoes = useMemo(() => semItensDaLista(todasSugestoes, itens), [todasSugestoes, itens]);
 
   // Item aberto na janela (fica guardado enquanto ela fecha). `avisoItem`: dica
   // no topo da janela (ex.: código lido, produto não encontrado).
@@ -162,12 +163,6 @@ export default function ListaComprasScreen({ route, navigation }) {
         lista ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <SeloTestador recurso="mercado" />
-            <TouchableOpacity
-              onPress={() => setBusca((atual) => (atual === null ? '' : null))}
-              accessibilityLabel="Procurar item na lista"
-            >
-              <MaterialCommunityIcons name="magnify" size={22} color={colors.textPrimary} />
-            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
                 setNovoNome(lista.nome);
@@ -216,7 +211,7 @@ export default function ListaComprasScreen({ route, navigation }) {
     const nome = texto.trim();
     if (!nome) return;
     // Nome igual a uma sugestão: aproveita unidade, seção e último preço dela.
-    const igual = sugestoes.find((s) => normalizarTexto(s.nome) === normalizarTexto(nome));
+    const igual = todasSugestoes.find((s) => normalizarTexto(s.nome) === normalizarTexto(nome));
     adicionar(igual || { nome });
   };
 
@@ -464,7 +459,7 @@ export default function ListaComprasScreen({ route, navigation }) {
             style={[globalStyles.input, { flex: 1 }]}
             value={texto}
             onChangeText={setTexto}
-            placeholder="Adicionar item…"
+            placeholder="Adicionar ou procurar item…"
             placeholderTextColor={colors.textSecondary}
             onSubmitEditing={adicionarDigitado}
             returnKeyType="done"
@@ -503,28 +498,6 @@ export default function ListaComprasScreen({ route, navigation }) {
             <Text style={[globalStyles.textoAcaoPequena, globalStyles.textAccent]}>Ordem dos corredores</Text>
           </TouchableOpacity>
         </View>
-
-        {busca !== null && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
-            <MaterialCommunityIcons name="magnify" size={22} color={colors.textSecondary} />
-            <TextInput
-              style={[globalStyles.input, { flex: 1 }]}
-              value={busca}
-              onChangeText={setBusca}
-              placeholder="Procurar na lista…"
-              placeholderTextColor={colors.textSecondary}
-              autoFocus
-              returnKeyType="search"
-            />
-            <TouchableOpacity
-              onPress={() => setBusca(null)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityLabel="Fechar a busca"
-            >
-              <MaterialCommunityIcons name="close" size={24} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-        )}
 
         {buscandoCodigo && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
@@ -565,7 +538,9 @@ export default function ListaComprasScreen({ route, navigation }) {
           </View>
         ) : itensVisiveis.length === 0 ? (
           <View style={globalStyles.emptyContainer}>
-            <Text style={globalStyles.noDataText}>Nenhum item com “{busca}” nesta lista</Text>
+            <Text style={globalStyles.emptySubtext}>
+              “{texto.trim()}” ainda não está na lista. Toque em + para adicionar.
+            </Text>
           </View>
         ) : (
           grupos.map(({ secao, itens: doGrupo }) => (

@@ -183,6 +183,20 @@ export const sugerirItens = (texto, conhecidos = [], limite = 8) => {
   return resultado;
 };
 
+// Campo único "Adicionar ou procurar" (2026-11-15): enquanto digita, a lista
+// mostra só os itens com aquele nome (sem acento/maiúscula); vazio = todos.
+export const filtrarItensPorTexto = (itens = [], texto = '') => {
+  const termo = normalizarTexto(texto);
+  return termo ? itens.filter((i) => normalizarTexto(i.nome).includes(termo)) : itens;
+};
+
+// As sugestões escondem o que já está na lista (mesmo nome e tamanho) — o item
+// já aparece logo abaixo, filtrado. Outro tamanho do mesmo produto continua.
+export const semItensDaLista = (sugestoes = [], itens = []) => {
+  const naLista = new Set(itens.map((i) => chaveProduto(i.nome, i.tamanho)));
+  return sugestoes.filter((s) => !naLista.has(chaveProduto(s.nome, s.tamanho)));
+};
+
 // Seção de um item digitado livremente: a do catálogo, se o nome bater.
 // Também reconhece nome de marca ("Arroz Tio João 5kg" → Mercearia): o item do
 // catálogo mais longo com que o nome começa.

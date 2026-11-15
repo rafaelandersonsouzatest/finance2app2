@@ -20,6 +20,8 @@ import {
   produtoParaCatalogo,
   buscarEmFontes,
   avisoDeProdutoErrado,
+  filtrarItensPorTexto,
+  semItensDaLista,
 } from '../mercado';
 
 describe('cálculo do item', () => {
@@ -126,6 +128,23 @@ describe('autocompletar', () => {
 
   it('texto vazio não sugere nada', () => {
     expect(sugerirItens('  ', [])).toEqual([]);
+  });
+
+  it('campo único: filtra a lista sem acento e sem maiúscula; vazio mostra tudo', () => {
+    const itens = [{ nome: 'Açúcar' }, { nome: 'Arroz' }, { nome: 'Pão de açúcar' }];
+    expect(filtrarItensPorTexto(itens, 'acucar').map((i) => i.nome)).toEqual(['Açúcar', 'Pão de açúcar']);
+    expect(filtrarItensPorTexto(itens, 'ARROZ').map((i) => i.nome)).toEqual(['Arroz']);
+    expect(filtrarItensPorTexto(itens, '  ')).toBe(itens);
+  });
+
+  it('sugestões escondem o que já está na lista, mas não outro tamanho', () => {
+    const sugestoes = [
+      { nome: 'Arroz', tamanho: '5 kg' },
+      { nome: 'Arroz', tamanho: '1 kg' },
+      { nome: 'Feijão', tamanho: '' },
+    ];
+    const itens = [{ nome: 'arroz', tamanho: '5kg' }, { nome: 'Feijao' }];
+    expect(semItensDaLista(sugestoes, itens)).toEqual([{ nome: 'Arroz', tamanho: '1 kg' }]);
   });
 
   it('seção do item digitado vem do catálogo', () => {
