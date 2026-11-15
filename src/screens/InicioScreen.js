@@ -33,23 +33,14 @@ import { dicaPendente, comDicaVista, DICA_ORGANIZAR_MODULOS } from '../utils/dic
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
 // Organizar (2026-11-15): segurar um módulo liga o modo de organizar e arrasta
 // (components/GradeModulos.js); a ordem fica no perfil (`ordemModulos`).
-// Módulos funcionando além de Finanças. Em teste (config/recursosEmTeste.js):
-// só o testador vê. Mercado (2026-10-26) aparece para os demais como "em breve";
-// Limpeza e Malas (2026-10-27) ficam invisíveis para eles até serem lançados.
+// Módulos funcionando além de Finanças — para todos desde a 1.15.0
+// (2026-11-15). Um módulo novo pode entrar em teste antes (só o testador vê):
+// é só pôr a chave em config/recursosEmTeste.js.
 const MODULOS_ATIVOS = [
   { chave: 'mercado', nome: 'Mercado', icone: 'cart-outline', resumo: 'Listas de compras', rota: 'Mercado' },
   { chave: 'limpeza', nome: 'Limpeza', icone: 'broom', resumo: 'Cômodos e tarefas da casa', rota: 'Limpeza' },
   { chave: 'malas', nome: 'Malas', icone: 'bag-suitcase-outline', resumo: 'O que levar na viagem', rota: 'Malas' },
 ];
-// Mercado: em teste (2026-10-26) — testador vê o módulo funcionando; os demais,
-// o card "em breve" de antes (config/recursosEmTeste.js).
-const MERCADO_EM_BREVE = {
-  chave: 'mercado',
-  nome: 'Mercado',
-  icone: 'cart-outline',
-  descricao:
-    'Monte sua lista de compras e, ao finalizar, o total vira um gasto em Finanças automaticamente.',
-};
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [
   {
@@ -82,8 +73,6 @@ export default function InicioScreen({ navigation }) {
   const mes = resumoDoMes(eventosDoMes);
   const { profile, atualizarPerfil } = useAuth();
   const modulosAtivos = MODULOS_ATIVOS.filter((m) => recursoLiberado(m.chave, profile));
-  const mercadoLiberado = recursoLiberado('mercado', profile);
-  const modulosEmBreve = mercadoLiberado ? MODULOS_EM_BREVE : [MERCADO_EM_BREVE, ...MODULOS_EM_BREVE];
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
   const [previa, setPrevia] = useState(null);
   // Modo de organizar os módulos (segurar um módulo liga; "Pronto" desliga).
@@ -168,7 +157,7 @@ export default function InicioScreen({ navigation }) {
 
   // "Em breve": depois dos funcionando, parados (não mudam de lugar).
   const cardsEmBreve = [
-    ...modulosEmBreve.map((modulo) => (
+    ...MODULOS_EM_BREVE.map((modulo) => (
       <TouchableOpacity
         key={modulo.chave}
         style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve, { width: '100%', height: '100%' }]}

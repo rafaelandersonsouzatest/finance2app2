@@ -204,7 +204,14 @@ Conforme `git status` no momento desta análise:
   `firestore.rules` precisa estar publicada nos 4 projetos antes da atualização do app** (sem ela, o compartilhado não
   cresce — falha em silêncio, sem quebrar). Cada variante tem a própria base compartilhada (projetos Firebase
   separados). Regra publicada nos 4 projetos em 2026-11-14.
-- **Organizar os módulos da tela inicial (2026-11-15, ainda não publicado; teste no iPhone pendente):** segurar um
+- **1.15.0 (2026-11-15): Mercado, Limpeza e Malas liberados para todos** (`EM_TESTE` vazio em
+  `config/recursosEmTeste.js`; o mecanismo continua para módulos futuros). Mercado: campo único "Adicionar ou
+  procurar" — a lupa saiu; digitar filtra a lista (`filtrarItensPorTexto`) e as sugestões escondem o que já está nela
+  (`semItensDaLista`). Limpeza: faixa "Desfazer" por 5 s ao marcar tarefa ou cômodo inteiro
+  (`components/AvisoDesfazer.js` + `hooks/useAvisoDesfazer.js`; aba Hoje e calendário via `hooks/useDesfazerFeito.js`)
+  e "Desmarcar a última vez" ao segurar o círculo (no cômodo inteiro tira a data de todas as tarefas — decisão do
+  usuário; `desmarcarComodoInteiro`/`refazerComodoInteiro` em `utils/limpeza.js`).
+- **Organizar os módulos da tela inicial (2026-11-15, publicado na 1.14.0; teste no iPhone pendente):** segurar um
   módulo liga o modo de organizar (os módulos balançam, "Pronto" no título) e já arrasta; os outros abrem espaço. Todos
   os módulos funcionando se movem, inclusive Finanças; o primeiro ocupa a largura toda (destaque). "Em breve" ficam
   parados no fim. Ordem no perfil (`users/{uid}.ordemModulos`, campo não protegido — sem mudança de regra); módulo novo
