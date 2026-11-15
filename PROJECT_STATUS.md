@@ -209,7 +209,10 @@ Conforme `git status` no momento desta análise:
   os módulos funcionando se movem, inclusive Finanças; o primeiro ocupa a largura toda (destaque). "Em breve" ficam
   parados no fim. Ordem no perfil (`users/{uid}.ordemModulos`, campo não protegido — sem mudança de regra); módulo novo
   entra no fim. `components/GradeModulos.js` (gesture-handler + reanimated, cards em posição absoluta) e
-  `utils/gradeModulos.js` (geometria e ordem, testes em `utils/__tests__/gradeModulos.test.js`).
+  `utils/gradeModulos.js` (geometria e ordem, testes em `utils/__tests__/gradeModulos.test.js`). Para descobrirem:
+  lápis ao lado do título (liga o modo; também serve a quem usa leitor de tela) e dica que aparece uma vez ("segure um
+  módulo…", some no "Entendi" ou ao organizar a primeira vez) — vistas em `users/{uid}.dicasVistas`
+  (`utils/dicas.js`, reaproveitável para dicas futuras).
 - **"Produto errado? Nos avise!" (2026-11-14):** link na janela do item quando o produto veio do catálogo
   compartilhado. Grava um aviso anônimo em `reportesProduto` (código, nome do catálogo, nome que a pessoa digitou se
   mudou, data); só gravação — ler e corrigir pelo console do Firebase. O agradecimento aparece no lugar do link (sem

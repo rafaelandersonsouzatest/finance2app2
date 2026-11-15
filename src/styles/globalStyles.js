@@ -648,11 +648,22 @@ export const globalStyles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 10
   },
-  // "Pronto" ao lado do título enquanto organiza os módulos
-  inicioBotaoPronto: {
+  // Botão só de texto da tela inicial ("Pronto" ao organizar, "Entendi" da dica)
+  inicioBotaoTexto: {
     color: colors.primary,
     fontSize: 16,
     fontWeight: '700'
+  },
+  // Dica que aparece uma vez ("segure um módulo para mudar a ordem")
+  inicioDica: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.primary
+  },
+  inicioDicaTexto: {
+    color: colors.textPrimary,
+    fontSize: 14
   },
   // Atalhos rápidos ("+ Gasto", "+ Entrada", "+ Compra")
   atalhosLinha: {

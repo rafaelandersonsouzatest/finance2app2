@@ -18,6 +18,7 @@ import { useAuth } from '../auth/useAuth';
 import { recursoLiberado } from '../config/recursosEmTeste';
 import SeloTestador from '../components/SeloTestador';
 import GradeModulos from '../components/GradeModulos';
+import { dicaPendente, comDicaVista, DICA_ORGANIZAR_MODULOS } from '../utils/dicas';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
 // 2026-10-20): Finanças é o primeiro módulo; Mercado, o segundo (2026-10-26). Saúde e Hábitos aparecem
@@ -90,6 +91,26 @@ export default function InicioScreen({ navigation }) {
 
   // Saiu da tela: o modo de organizar desliga.
   useFocusEffect(useCallback(() => () => setOrganizando(false), []));
+
+  // Dica "segure um módulo para mudar a ordem" (uma vez só; utils/dicas.js).
+  // Some ao tocar em "Entendi" ou ao organizar pela primeira vez (já
+  // descobriu). `dicaFechada`: esconde na hora, mesmo sem internet (o perfil
+  // só muda quando o Firestore confirma).
+  const [dicaFechada, setDicaFechada] = useState(false);
+  const dicaAindaPendente = !dicaFechada && dicaPendente(profile, DICA_ORGANIZAR_MODULOS);
+  const mostrarDica = dicaAindaPendente && !organizando;
+  const marcarDicaVista = () => {
+    if (!dicaAindaPendente) return;
+    setDicaFechada(true);
+    atualizarPerfil({ dicasVistas: comDicaVista(profile?.dicasVistas, DICA_ORGANIZAR_MODULOS) }).catch((e) =>
+      console.warn('Não foi possível guardar a dica como vista:', e?.message)
+    );
+  };
+
+  const ligarOrganizar = (ligar) => {
+    setOrganizando(ligar);
+    if (ligar) marcarDicaVista();
+  };
 
   const salvarOrdem = (chaves) => {
     atualizarPerfil({ ordemModulos: chaves }).catch((e) =>
@@ -202,10 +223,10 @@ export default function InicioScreen({ navigation }) {
         </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={globalStyles.inicioSecaoTitulo}>
+          <Text style={[globalStyles.inicioSecaoTitulo, { flex: 1 }]}>
             {organizando ? 'Arraste para organizar' : 'O que vamos organizar hoje?'}
           </Text>
-          {organizando && (
+          {organizando ? (
             <TouchableOpacity
               onPress={() => {
                 vibrarLeve();
@@ -214,17 +235,46 @@ export default function InicioScreen({ navigation }) {
               style={{ paddingVertical: 8, paddingLeft: 16, marginTop: 14 }}
               accessibilityRole="button"
             >
-              <Text style={globalStyles.inicioBotaoPronto}>Pronto</Text>
+              <Text style={globalStyles.inicioBotaoTexto}>Pronto</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => {
+                vibrarLeve();
+                ligarOrganizar(true);
+              }}
+              style={{ paddingVertical: 8, paddingLeft: 16, marginTop: 14 }}
+              accessibilityRole="button"
+              accessibilityLabel="Organizar módulos"
+            >
+              <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
+
+        {mostrarDica && (
+          <View
+            style={[
+              globalStyles.inicioDica,
+              { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 12 },
+            ]}
+          >
+            <MaterialCommunityIcons name="lightbulb-on-outline" size={22} color={colors.primary} />
+            <Text style={[globalStyles.inicioDicaTexto, { flex: 1 }]}>
+              Dica: segure um módulo (ou toque no lápis) para mudar a ordem.
+            </Text>
+            <TouchableOpacity onPress={marcarDicaVista} style={{ paddingVertical: 6, paddingLeft: 6 }} accessibilityRole="button">
+              <Text style={globalStyles.inicioBotaoTexto}>Entendi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <GradeModulos
           modulos={modulosDaGrade}
           ordemSalva={profile?.ordemModulos}
           aoMudarOrdem={salvarOrdem}
           editando={organizando}
-          aoEditar={setOrganizando}
+          aoEditar={ligarOrganizar}
           extras={cardsEmBreve}
         />
       </ScrollView>
