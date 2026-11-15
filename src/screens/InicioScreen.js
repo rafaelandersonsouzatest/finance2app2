@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { useState, useCallback } from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+// Rolagem do gesture-handler: quando o arrastar de um módulo começa, a rolagem
+// desiste (components/GradeModulos.js).
+import { ScrollView } from 'react-native-gesture-handler';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
@@ -13,6 +17,7 @@ import AlertaModal from '../components/AlertaModal';
 import { useAuth } from '../auth/useAuth';
 import { recursoLiberado } from '../config/recursosEmTeste';
 import SeloTestador from '../components/SeloTestador';
+import GradeModulos from '../components/GradeModulos';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
 // 2026-10-20): Finanças é o primeiro módulo; Mercado, o segundo (2026-10-26). Saúde e Hábitos aparecem
@@ -25,6 +30,8 @@ import SeloTestador from '../components/SeloTestador';
 // dados que mostra (useProximosEventos — a mesma busca da Central de Avisos);
 // os atalhos só pedem para a tela de Finanças abrir o formulário dela
 // (hooks/useAtalhoCriacao.js), sem duplicar a criação.
+// Organizar (2026-11-15): segurar um módulo liga o modo de organizar e arrasta
+// (components/GradeModulos.js); a ordem fica no perfil (`ordemModulos`).
 // Módulos funcionando além de Finanças. Em teste (config/recursosEmTeste.js):
 // só o testador vê. Mercado (2026-10-26) aparece para os demais como "em breve";
 // Limpeza e Malas (2026-10-27) ficam invisíveis para eles até serem lançados.
@@ -72,12 +79,96 @@ export default function InicioScreen({ navigation }) {
   const { eventosDoMes, loading } = useProximosEventos();
 
   const mes = resumoDoMes(eventosDoMes);
-  const { profile } = useAuth();
+  const { profile, atualizarPerfil } = useAuth();
   const modulosAtivos = MODULOS_ATIVOS.filter((m) => recursoLiberado(m.chave, profile));
   const mercadoLiberado = recursoLiberado('mercado', profile);
   const modulosEmBreve = mercadoLiberado ? MODULOS_EM_BREVE : [MERCADO_EM_BREVE, ...MODULOS_EM_BREVE];
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
   const [previa, setPrevia] = useState(null);
+  // Modo de organizar os módulos (segurar um módulo liga; "Pronto" desliga).
+  const [organizando, setOrganizando] = useState(false);
+
+  // Saiu da tela: o modo de organizar desliga.
+  useFocusEffect(useCallback(() => () => setOrganizando(false), []));
+
+  const salvarOrdem = (chaves) => {
+    atualizarPerfil({ ordemModulos: chaves }).catch((e) =>
+      console.warn('Não foi possível salvar a ordem dos módulos:', e?.message)
+    );
+  };
+
+  // Finanças e os módulos funcionando (por enquanto, além de Finanças, só para
+  // testador) — todos podem mudar de lugar; o primeiro ocupa a largura toda.
+  const modulosDaGrade = [
+    {
+      chave: 'financas',
+      rotulo: 'Finanças',
+      aoTocar: () => {
+        vibrarLeve();
+        navigation.navigate('Tabs');
+      },
+      conteudo: (destaque) => (
+        <>
+          <MaterialCommunityIcons name="wallet-outline" size={destaque ? 32 : 28} color={colors.primary} />
+          <Text style={globalStyles.moduleCardTitle}>Finanças</Text>
+          {!loading && (
+            <Text style={globalStyles.moduleCardResumo} numberOfLines={2}>
+              {destaque
+                ? `A pagar no mês: ${formatValue(mes.aPagar)} · A receber: ${formatValue(mes.aReceber)}`
+                : `A pagar: ${formatValue(mes.aPagar)}`}
+            </Text>
+          )}
+        </>
+      ),
+    },
+    ...modulosAtivos.map((modulo) => ({
+      chave: modulo.chave,
+      rotulo: modulo.nome,
+      aoTocar: () => {
+        vibrarLeve();
+        navigation.navigate(modulo.rota);
+      },
+      conteudo: (destaque) => (
+        <>
+          <MaterialCommunityIcons name={modulo.icone} size={destaque ? 32 : 28} color={colors.primary} />
+          <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
+          <Text style={globalStyles.moduleCardResumo} numberOfLines={2}>{modulo.resumo}</Text>
+          <SeloTestador recurso={modulo.chave} style={{ position: 'absolute', top: 10, right: 10 }} />
+        </>
+      ),
+    })),
+  ];
+
+  // "Em breve": depois dos funcionando, parados (não mudam de lugar).
+  const cardsEmBreve = [
+    ...modulosEmBreve.map((modulo) => (
+      <TouchableOpacity
+        key={modulo.chave}
+        style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve, { width: '100%', height: '100%' }]}
+        onPress={() => {
+          if (organizando) return;
+          vibrarLeve();
+          setPrevia(modulo);
+        }}
+        activeOpacity={0.8}
+        accessibilityLabel={`${modulo.nome}, em breve`}
+      >
+        <MaterialCommunityIcons name={modulo.icone} size={28} color={colors.primary} />
+        <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
+        <Text style={globalStyles.moduleCardResumo}>Em breve</Text>
+      </TouchableOpacity>
+    )),
+    ...Array.from({ length: MODULOS_SEM_NOME }, (_, i) => (
+      <View
+        key={`em-breve-${i}`}
+        style={[globalStyles.moduleCard, globalStyles.moduleCardSoon, { width: '100%', height: '100%' }]}
+        accessibilityLabel="Módulo em breve"
+      >
+        <MaterialCommunityIcons name="clock-outline" size={28} color={colors.textSecondary} />
+        <Text style={globalStyles.moduleCardSoonText}>Em breve</Text>
+      </View>
+    )),
+  ];
 
   const abrirAtalho = (atalho) => {
     vibrarLeve();
@@ -110,75 +201,32 @@ export default function InicioScreen({ navigation }) {
           ))}
         </View>
 
-        <Text style={globalStyles.inicioSecaoTitulo}>
-          O que vamos organizar hoje?
-        </Text>
-
-        <View style={globalStyles.moduleGrid}>
-          <TouchableOpacity
-            style={[globalStyles.moduleCard, globalStyles.moduleCardFeatured]}
-            onPress={() => {
-              vibrarLeve();
-              navigation.navigate('Tabs');
-            }}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons name="wallet-outline" size={32} color={colors.primary} />
-            <Text style={globalStyles.moduleCardTitle}>Finanças</Text>
-            {!loading && (
-              <Text style={globalStyles.moduleCardResumo}>
-                A pagar no mês: {formatValue(mes.aPagar)} · A receber: {formatValue(mes.aReceber)}
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          {/* Módulos funcionando além de Finanças (por enquanto só para testador). */}
-          {modulosAtivos.map((modulo) => (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={globalStyles.inicioSecaoTitulo}>
+            {organizando ? 'Arraste para organizar' : 'O que vamos organizar hoje?'}
+          </Text>
+          {organizando && (
             <TouchableOpacity
-              key={modulo.chave}
-              style={globalStyles.moduleCard}
               onPress={() => {
                 vibrarLeve();
-                navigation.navigate(modulo.rota);
+                setOrganizando(false);
               }}
-              activeOpacity={0.8}
+              style={{ paddingVertical: 8, paddingLeft: 16, marginTop: 14 }}
+              accessibilityRole="button"
             >
-              <MaterialCommunityIcons name={modulo.icone} size={28} color={colors.primary} />
-              <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
-              <Text style={globalStyles.moduleCardResumo}>{modulo.resumo}</Text>
-              <SeloTestador recurso={modulo.chave} style={{ position: 'absolute', top: 10, right: 10 }} />
+              <Text style={globalStyles.inicioBotaoPronto}>Pronto</Text>
             </TouchableOpacity>
-          ))}
-
-          {modulosEmBreve.map((modulo) => (
-            <TouchableOpacity
-              key={modulo.chave}
-              style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve]}
-              onPress={() => {
-                vibrarLeve();
-                setPrevia(modulo);
-              }}
-              activeOpacity={0.8}
-              accessibilityLabel={`${modulo.nome}, em breve`}
-            >
-              <MaterialCommunityIcons name={modulo.icone} size={28} color={colors.primary} />
-              <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
-              <Text style={globalStyles.moduleCardResumo}>Em breve</Text>
-            </TouchableOpacity>
-          ))}
-
-          {Array.from({ length: MODULOS_SEM_NOME }, (_, i) => (
-            <View
-              key={`em-breve-${i}`}
-              style={[globalStyles.moduleCard, globalStyles.moduleCardSoon]}
-              accessibilityLabel="Módulo em breve"
-            >
-              <MaterialCommunityIcons name="clock-outline" size={28} color={colors.textSecondary} />
-              <Text style={globalStyles.moduleCardSoonText}>Em breve</Text>
-            </View>
-          ))}
+          )}
         </View>
 
+        <GradeModulos
+          modulos={modulosDaGrade}
+          ordemSalva={profile?.ordemModulos}
+          aoMudarOrdem={salvarOrdem}
+          editando={organizando}
+          aoEditar={setOrganizando}
+          extras={cardsEmBreve}
+        />
       </ScrollView>
 
       <AlertaModal

@@ -648,6 +648,12 @@ export const globalStyles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 10
   },
+  // "Pronto" ao lado do título enquanto organiza os módulos
+  inicioBotaoPronto: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '700'
+  },
   // Atalhos rápidos ("+ Gasto", "+ Entrada", "+ Compra")
   atalhosLinha: {
     flexDirection: 'row',
