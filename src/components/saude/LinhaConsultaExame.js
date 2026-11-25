@@ -19,6 +19,7 @@ export default function LinhaConsultaExame({ item, hoje, nomeMembro, aoTocar }) 
             {nomeMembro ? `${nomeMembro} · ${item.titulo}` : item.titulo}
           </Text>
           <Text style={globalStyles.listItemSubtitle} numberOfLines={2}>
+            {item.preNatal ? 'Pré-natal · ' : ''}
             {tipo.rotulo} · {detalhes}
           </Text>
         </View>

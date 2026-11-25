@@ -12,6 +12,8 @@ import { membrosAtivos } from '../utils/membros';
 import { agendaSaudeDoMes } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
+import { useVacinas } from '../hooks/useVacinas';
+import { vacinasNoMes } from '../utils/vacinas';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 import EscolherMembroModal from '../components/saude/EscolherMembroModal';
@@ -22,7 +24,9 @@ import EscolherMembroModal from '../components/saude/EscolherMembroModal';
 // (hoje em diante), ponto cinza = já passou. Filtro por pessoa no topo.
 // Tocar num item ou em "Adicionar neste dia" leva à tela do membro, que é a
 // dona do formulário e do "vira gasto" (nada duplicado aqui).
-// Cálculo: agendaSaudeDoMes (utils/saude.js). Vacinas entram aqui depois.
+// Vacinas (1.19.0): as tomadas no dia da aplicação e as previstas do SUS no
+// dia em que a pessoa completa a idade (vacinasNoMes, utils/vacinas.js).
+// Cálculo das consultas: agendaSaudeDoMes (utils/saude.js).
 
 const LEGENDA = [
   { estilo: globalStyles.limpezaLegendaPrevista, texto: 'Agendado' },
@@ -33,6 +37,7 @@ export default function AgendaSaudeScreen({ navigation }) {
   const { membros: todosMembros, loading: carregandoMembros } = useMembros();
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
   const { itens, loading } = useConsultasExames();
+  const { registros, registroDe } = useVacinas();
   const hoje = normalizarParaISO(new Date());
   const [mes, setMes] = useState(Number(hoje.slice(5, 7)));
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)));
@@ -46,10 +51,23 @@ export default function AgendaSaudeScreen({ navigation }) {
     [itens, membros, ano, mes, hoje, filtro]
   );
   const nomeDe = (membroId) => membros.find((m) => m.id === membroId)?.nome;
+  const vacinas = useMemo(
+    () =>
+      vacinasNoMes(
+        membros.filter((m) => !filtro || m.id === filtro).map((membro) => ({ membro, registro: registroDe(membro.id) })),
+        ano,
+        mes,
+        hoje
+      ),
+    [membros, filtro, ano, mes, hoje, registros]
+  );
 
   const marcados = useMemo(() => {
     const marcado = {};
-    Object.entries(dias).forEach(([data, { agendado }]) => {
+    const datas = new Set([...Object.keys(dias), ...Object.keys(vacinas)]);
+    datas.forEach((data) => {
+      // Agendado: consulta de hoje em diante ou vacina prevista.
+      const agendado = !!dias[data]?.agendado || (vacinas[data] || []).some((v) => !v.tomada);
       marcado[data] = {
         customStyles: {
           container: agendado ? globalStyles.calendarioDiaAgendado : {},
@@ -67,9 +85,10 @@ export default function AgendaSaudeScreen({ navigation }) {
       },
     };
     return marcado;
-  }, [dias, diaSelecionado]);
+  }, [dias, vacinas, diaSelecionado]);
 
   const doDia = dias[diaSelecionado]?.itens || [];
+  const vacinasDoDia = vacinas[diaSelecionado] || [];
 
   const abrirItem = (item) => {
     vibrarLeve();
@@ -171,7 +190,34 @@ export default function AgendaSaudeScreen({ navigation }) {
               )}
             </View>
 
-            {doDia.length === 0 ? (
+            {vacinasDoDia.map((v) => (
+              <TouchableOpacity
+                key={`${v.membroId}-${v.chave}`}
+                style={globalStyles.listItem}
+                onPress={() => {
+                  vibrarLeve();
+                  navigation.navigate('MembroSaude', { membroId: v.membroId, aba: 'vacinas' });
+                }}
+                activeOpacity={0.8}
+              >
+                <View style={globalStyles.listItemContent}>
+                  <MaterialCommunityIcons
+                    name={v.tomada ? 'check-circle' : 'needle'}
+                    size={24}
+                    color={v.tomada ? colors.success : colors.primary}
+                    style={globalStyles.listItemIcon}
+                  />
+                  <View style={globalStyles.listItemInfo}>
+                    <Text style={globalStyles.listItemTitle} numberOfLines={1}>
+                      {filtro ? v.titulo : `${nomeDe(v.membroId)} · ${v.titulo}`}
+                    </Text>
+                    <Text style={globalStyles.listItemSubtitle}>{v.tomada ? 'Vacina tomada' : 'Vacina prevista para a idade'}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+
+            {doDia.length === 0 && vacinasDoDia.length === 0 ? (
               <View style={globalStyles.emptyContainer}>
                 <Text style={globalStyles.noDataText}>Nada neste dia.</Text>
               </View>

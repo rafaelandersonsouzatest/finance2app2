@@ -363,7 +363,7 @@ Anotado para quando a publicação for retomada — **não iniciar sem alinhar**
 Um card por membro; dentro, tudo da saúde dele. Fases (uma entrega por vez):
 
 1. **Fase 1 — sem servidor:** consultas e exames (✅ entrega 1a, a testar — `PROJECT_STATUS.md` seção 5.5) →
-   calendário da saúde no topo (1b, ✅ 1.18.0) → vacinas → ficha (sangue, alergias, remédios contínuos, plano, contato de emergência).
+   calendário da saúde no topo (1b, ✅ 1.18.0) → vacinas (✅ 1.19.0, com gestação e pré-natal) → ficha (sangue, alergias, remédios contínuos, plano, contato de emergência).
 2. **Fase 2 — lembretes:** notificações locais (`expo-notifications` já está no APK desde a 1.11.6, sem uso), numa
    camada comum que depois sirva a Finanças (vencimentos) e Limpeza; remédios com horário.
 3. **Fase 3 — com o Blaze (decisão do usuário: depois da fase 1):** ler o cartão de vacina por foto ou PDF (Meu SUS
@@ -387,6 +387,11 @@ Decisões do usuário:
 - **Primeiro acesso (✅ 1.17.0):** pede nascimento e plano de saúde de todos ao entrar no módulo (com data =
   completo, sem = só registrar; plano pode ficar "para depois" com bolinha na Ficha). Atendimento Plano/Particular/SUS
   na consulta; coparticipação fora por ora (vem no contracheque).
+- **Vacinas — grupos especiais (radar, decisão do usuário 2026-11-25):** perguntas na Ficha (trabalha na saúde,
+  doença crônica, imunossuprimido, indígena…) liberando os esquemas especiais do SUS (gripe anual para doença
+  crônica, COVID a cada 6 meses para imunossuprimido, HPV 3 doses até 45 anos, varicela/dTpa para trabalhador da
+  saúde, VPC20 para indígenas). Fica para uma 1.19.x, depois de validar o básico. Também no radar: Dengue Butantan-DV
+  (dose única 15–59) quando virar rotina nacional.
 - **Região/país no perfil (ideia do usuário, 2026-11-25 — para adaptar depois):** perguntar no cadastro (e
   editável no perfil) o país/região onde a pessoa mora. Uso imediato: o calendário de vacinas do país (ex.: quem mora
   nos EUA vê o do CDC, não o do SUS). Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para

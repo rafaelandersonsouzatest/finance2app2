@@ -1,0 +1,257 @@
+import { useState, useMemo } from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../../styles/globalStyles';
+import { colors } from '../../styles/colors';
+import { vibrarLeve, vibrarSucesso } from '../../utils/haptics';
+import { formatarDataParaExibicao } from '../../utils/formatarData';
+import { calendarioDoPais } from '../../data/calendarioVacinal';
+import {
+  vacinasDoMembro,
+  agruparVacinas,
+  campanhaAtiva,
+  comDose,
+  semDose,
+  comNaoTomou,
+  comVariasDoses,
+  comAplicacao,
+  semAplicacao,
+  comOutra,
+  semOutra,
+  aplicacoesDe,
+  idadeEmMeses,
+} from '../../utils/vacinas';
+import VacinaDoseModal from './VacinaDoseModal';
+import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
+import OutraVacinaModal from './OutraVacinaModal';
+
+// Aba Vacinas de um membro (1.19.0, 2026-11-25). Com data de nascimento:
+// atrasadas, para agora, sem registro, próximas... (regras em utils/vacinas.js).
+// Sem data: "só registrar" — o calendário inteiro, para marcar o que tomou.
+// Quem é dono dos dados (a tela do membro) passa `registro` e
+// `aoSalvar(novoRegistro)`; aqui só se monta o registro novo.
+// `aoErro(mensagem)`: aviso de falha ao salvar.
+
+const ESTADO = {
+  atrasada: { texto: 'Atrasada', estilo: globalStyles.vacinaEstadoAtrasada, cor: colors.error, icone: 'alert-circle-outline' },
+  agora: { texto: 'Para agora', estilo: globalStyles.vacinaEstadoAgora, cor: colors.pending, icone: 'needle' },
+  paraTomar: { texto: 'Para tomar', estilo: globalStyles.vacinaEstadoAgora, cor: colors.pending, icone: 'needle' },
+  semRegistro: { texto: 'Sem registro', estilo: globalStyles.vacinaEstadoNeutro, cor: colors.textSecondary, icone: 'help-circle-outline' },
+  proxima: { texto: 'Próxima', estilo: globalStyles.vacinaEstadoProxima, cor: colors.primary, icone: 'calendar-clock' },
+  futura: { texto: '', estilo: globalStyles.vacinaEstadoNeutro, cor: colors.textSecondary, icone: 'calendar-blank-outline' },
+  recomendada: { texto: 'Recomendada (particular)', estilo: globalStyles.vacinaEstadoParticular, cor: colors.decorativePurple, icone: 'star-outline' },
+  tomada: { texto: 'Tomada', estilo: globalStyles.vacinaEstadoTomada, cor: colors.success, icone: 'check-circle' },
+  foraDaIdade: { texto: 'Passou da idade', estilo: globalStyles.vacinaEstadoNeutro, cor: colors.textSecondary, icone: 'clock-outline' },
+  naoMarcada: { texto: 'Não marcada', estilo: globalStyles.vacinaEstadoNeutro, cor: colors.textSecondary, icone: 'checkbox-blank-circle-outline' },
+};
+
+const ondeTexto = (onde) => (onde === 'sus' ? 'SUS' : onde === 'particular' ? 'Particular' : null);
+const dataTexto = (iso) => (iso ? formatarDataParaExibicao(iso).replace(/-/g, '/') : 'Data não lembrada');
+
+export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar, aoErro }) {
+  const calendario = calendarioDoPais();
+  const itens = useMemo(
+    () => vacinasDoMembro({ nascimento: membro.dataNascimento, hoje, registro, gestacao }),
+    [membro.dataNascimento, hoje, registro, gestacao]
+  );
+  const grupos = useMemo(() => agruparVacinas(itens), [itens]);
+  const [abertos, setAbertos] = useState({});
+  const [dose, setDose] = useState(null);
+  const [doseVisivel, setDoseVisivel] = useState(false);
+  const [variasVisivel, setVariasVisivel] = useState(false);
+  const [outra, setOutra] = useState(null);
+  const [outraVisivel, setOutraVisivel] = useState(false);
+
+  const campanha = calendario.campanhas.find((c) => campanhaAtiva([c], c.vacina, hoje));
+  const meses = idadeEmMeses(membro.dataNascimento, hoje);
+  const podeGestacao = meses === null || meses >= 120;
+  const outras = registro?.outras || [];
+  // Para "marcar várias": doses únicas ainda não tomadas (não as do futuro).
+  const paraMarcar = itens.filter(
+    (i) => i.tipo === 'dose' && !['tomada', 'futura', 'proxima'].includes(i.estado)
+  );
+
+  const gravar = (novo) => {
+    vibrarSucesso();
+    aoSalvar(novo).catch(() => aoErro('Não foi possível salvar a vacina. Confira a internet e tente de novo.'));
+  };
+
+  const abrirDose = (item) => {
+    vibrarLeve();
+    setDose(item);
+    setDoseVisivel(true);
+  };
+
+  const salvarDose = (dados) => {
+    setDoseVisivel(false);
+    gravar(dose.tipo === 'recorrente' ? comAplicacao(registro, dose.chave, dados) : comDose(registro, dose.chave, dados));
+  };
+
+  const linha = (item) => {
+    const e = ESTADO[item.estado];
+    const detalhes =
+      item.estado === 'tomada' && item.registro
+        ? [dataTexto(item.registro.data), ondeTexto(item.registro.onde), item.registro.variante].filter(Boolean).join(' · ')
+        : [e.texto, item.quando].filter(Boolean).join(' · ');
+    return (
+      <TouchableOpacity key={item.chave} style={globalStyles.listItem} onPress={() => abrirDose(item)} activeOpacity={0.8}>
+        <View style={globalStyles.listItemContent}>
+          <MaterialCommunityIcons name={e.icone} size={24} color={e.cor} style={globalStyles.listItemIcon} />
+          <View style={globalStyles.listItemInfo}>
+            <Text style={globalStyles.listItemTitle} numberOfLines={1}>
+              {item.vacina.nome} · {item.def.rotulo}
+            </Text>
+            <Text style={e.estilo} numberOfLines={2}>
+              {detalhes}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View>
+      {meses === null && (
+        <View style={[globalStyles.card, { marginBottom: 12 }]}>
+          <Text style={globalStyles.listItemTitle}>Só registrar</Text>
+          <Text style={globalStyles.listItemSubtitle}>
+            Sem a data de nascimento, o app não calcula o que está atrasado. Marque o que já foi tomado; para o
+            acompanhamento completo, coloque a data na Ficha.
+          </Text>
+        </View>
+      )}
+
+      {!!campanha && (
+        <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
+          <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
+          <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
+            {campanha.nome} até {dataTexto(campanha.fim)}. {campanha.onde}
+          </Text>
+        </View>
+      )}
+
+      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+        <TouchableOpacity
+          style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]}
+          onPress={() => {
+            vibrarLeve();
+            setVariasVisivel(true);
+          }}
+          disabled={paraMarcar.length === 0}
+        >
+          <MaterialCommunityIcons name="checkbox-multiple-marked-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+          <Text style={globalStyles.botaoContornoTexto}>Marcar várias</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]}
+          onPress={() => {
+            vibrarLeve();
+            setOutra(null);
+            setOutraVisivel(true);
+          }}
+        >
+          <MaterialCommunityIcons name="plus" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+          <Text style={globalStyles.botaoContornoTexto}>Outra vacina</Text>
+        </TouchableOpacity>
+      </View>
+
+      {grupos.map((g) => {
+        const aberto = abertos[g.id] ?? !g.recolhido;
+        return (
+          <View key={g.id} style={{ marginBottom: 12 }}>
+            <TouchableOpacity
+              style={[globalStyles.rowBetween, { marginBottom: 8 }]}
+              onPress={() => setAbertos((a) => ({ ...a, [g.id]: !aberto }))}
+            >
+              <Text style={globalStyles.mercadoSecaoTitulo}>
+                {g.titulo} ({g.itens.length})
+              </Text>
+              <MaterialCommunityIcons name={aberto ? 'chevron-up' : 'chevron-down'} size={22} color={colors.textSecondary} />
+            </TouchableOpacity>
+            {aberto && g.itens.map(linha)}
+          </View>
+        );
+      })}
+
+      {outras.length > 0 && (
+        <View style={{ marginBottom: 12 }}>
+          <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Outras vacinas</Text>
+          {outras.map((o) => (
+            <TouchableOpacity
+              key={o.id}
+              style={globalStyles.listItem}
+              onPress={() => {
+                vibrarLeve();
+                setOutra(o);
+                setOutraVisivel(true);
+              }}
+            >
+              <View style={globalStyles.listItemContent}>
+                <MaterialCommunityIcons name="check-circle" size={24} color={colors.success} style={globalStyles.listItemIcon} />
+                <View style={globalStyles.listItemInfo}>
+                  <Text style={globalStyles.listItemTitle}>{o.nome}</Text>
+                  <Text style={globalStyles.vacinaEstadoTomada}>
+                    {[dataTexto(o.data), ondeTexto(o.onde)].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {podeGestacao && !gestacao?.ativa && (
+        <Text style={[globalStyles.helperText, { marginBottom: 8 }]}>
+          Está grávida? Registre a gestação na Ficha para ver as vacinas da gestação.
+        </Text>
+      )}
+      <Text style={globalStyles.helperText}>
+        Segue o calendário do SUS e da SBIm (2026) e serve para organizar: não substitui a orientação do médico ou do
+        posto. Algumas pessoas (com doença crônica, trabalhadores da saúde, entre outras) têm esquemas especiais —
+        confira no posto.
+      </Text>
+
+      <VacinaDoseModal
+        visivel={doseVisivel}
+        item={dose}
+        aplicacoes={dose?.tipo === 'recorrente' ? aplicacoesDe(registro, dose.chave) : []}
+        aoSalvar={salvarDose}
+        aoDesmarcar={() => {
+          setDoseVisivel(false);
+          gravar(semDose(registro, dose.chave));
+        }}
+        aoNaoTomou={() => {
+          setDoseVisivel(false);
+          gravar(comNaoTomou(registro, dose.chave));
+        }}
+        aoRemoverAplicacao={(id) => gravar(semAplicacao(registro, id))}
+        aoFechar={() => setDoseVisivel(false)}
+      />
+
+      <MarcarVariasVacinasModal
+        visivel={variasVisivel}
+        doses={paraMarcar}
+        aoSalvar={(chaves, dados) => {
+          setVariasVisivel(false);
+          gravar(comVariasDoses(registro, chaves, dados));
+        }}
+        aoFechar={() => setVariasVisivel(false)}
+      />
+
+      <OutraVacinaModal
+        visivel={outraVisivel}
+        outra={outra}
+        aoSalvar={(dados) => {
+          setOutraVisivel(false);
+          gravar(comOutra(registro, dados));
+        }}
+        aoExcluir={() => {
+          setOutraVisivel(false);
+          gravar(semOutra(registro, outra.id));
+        }}
+        aoFechar={() => setOutraVisivel(false)}
+      />
+    </View>
+  );
+}

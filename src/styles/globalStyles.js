@@ -2076,6 +2076,33 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.textSecondary
   },
+  // Vacinas (AbaVacinas): linha de estado de cada dose, na cor do estado
+  vacinaEstadoAtrasada: {
+    fontSize: 14,
+    color: colors.error,
+    fontWeight: '600'
+  },
+  vacinaEstadoAgora: {
+    fontSize: 14,
+    color: colors.pending,
+    fontWeight: '600'
+  },
+  vacinaEstadoProxima: {
+    fontSize: 14,
+    color: colors.primary
+  },
+  vacinaEstadoParticular: {
+    fontSize: 14,
+    color: colors.decorativePurple
+  },
+  vacinaEstadoTomada: {
+    fontSize: 14,
+    color: colors.success
+  },
+  vacinaEstadoNeutro: {
+    fontSize: 14,
+    color: colors.textSecondary
+  },
   // Excluir membro (ExcluirMembroModal): o que sai e o que fica, por tipo
   excluirMembroApagar: {
     fontSize: 13,

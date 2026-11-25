@@ -2098,6 +2098,13 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Vacinas (1.19.0):** conteúdo do calendário é DADO num arquivo (`src/data/calendarioVacinal.js`, por país — `BR`;
+  muda por OTA), regras puras em `utils/vacinas.js` (estado de cada dose pela idade em meses; alterações devolvem um
+  registro novo), dados em `hooks/useVacinas.js` (`users/{uid}/vacinas/{membroId}`, gravado inteiro com `setDoc` sem
+  merge — tirar uma dose precisa apagar a chave). Ids das doses nunca mudam depois de publicados (ligam o registro à
+  dose). A aba (`AbaVacinas`) não fala com o Firestore: recebe `registro` e `aoSalvar` da `MembroSaudeScreen`.
+- **Gestação (1.19.0):** `fichasSaude/{id}.gestacao` (`dpp`, `ativa`); a ficha conta como respondida só com
+  `respondidoEm` (registrar gestação também cria o documento).
 - **Membros — arquivar e excluir (1.17.0):** arquivar = `ativo: false` (seletores e Saúde usam `membrosAtivos`; o
   resto continua achando o nome). `excluirMembro(id, {apagar})`: busca por `membroId` (sem `orderBy`, sem índice) nas
   coleções escolhidas de `DADOS_DO_MEMBRO` + `consultasExames`, apaga em lotes de 400 com `fichasSaude/{id}` e só

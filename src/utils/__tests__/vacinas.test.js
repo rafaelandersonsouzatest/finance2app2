@@ -1,0 +1,201 @@
+import {
+  idadeEmMeses,
+  dataComMeses,
+  textoIdadeDose,
+  semanasDeGestacao,
+  vacinasDoMembro,
+  agruparVacinas,
+  comDose,
+  semDose,
+  comNaoTomou,
+  comVariasDoses,
+  comAplicacao,
+  semAplicacao,
+  comOutra,
+  semOutra,
+  chaveGestacao,
+  vacinasNoMes,
+  registroVazio,
+} from '../vacinas';
+import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
+
+const HOJE = '2026-11-25';
+const estadoDe = (itens, chave) => itens.find((i) => i.chave === chave)?.estado;
+
+describe('idade e datas', () => {
+  it('meses completos, inclusive no dia exato e um dia antes', () => {
+    expect(idadeEmMeses('2026-09-25', HOJE)).toBe(2);
+    expect(idadeEmMeses('2026-09-26', HOJE)).toBe(1);
+    expect(idadeEmMeses('2026-11-25', HOJE)).toBe(0);
+    expect(idadeEmMeses(null, HOJE)).toBeNull();
+  });
+
+  it('data em que completa a idade (dia 31 → último dia do mês)', () => {
+    expect(dataComMeses('2026-01-31', 1)).toBe('2026-02-28');
+    expect(dataComMeses('2025-11-25', 15)).toBe('2027-02-25');
+  });
+
+  it('textos de idade', () => {
+    expect(textoIdadeDose(0)).toBe('Ao nascer');
+    expect(textoIdadeDose(2)).toBe('2 meses');
+    expect(textoIdadeDose(12)).toBe('1 ano');
+    expect(textoIdadeDose(15)).toBe('1 ano e 3 meses');
+    expect(textoIdadeDose(48)).toBe('4 anos');
+  });
+
+  it('semana de gestação pela data prevista do parto', () => {
+    expect(semanasDeGestacao('2027-03-03', HOJE)).toBe(26); // faltam 98 dias
+    expect(semanasDeGestacao('2026-11-25', HOJE)).toBe(40);
+  });
+});
+
+describe('estado de cada dose', () => {
+  it('bebê de 2 meses: as do 2º mês são para agora; as do 4º, próximas; BCG atrasada', () => {
+    const itens = vacinasDoMembro({ nascimento: '2026-09-25', hoje: HOJE, registro: null });
+    expect(estadoDe(itens, 'penta-1')).toBe('agora');
+    expect(estadoDe(itens, 'penta-2')).toBe('proxima');
+    expect(estadoDe(itens, 'bcg')).toBe('atrasada');
+    expect(estadoDe(itens, 'hepb-nascer')).toBe('foraDaIdade'); // passou de 30 dias
+    expect(estadoDe(itens, 'scr-1')).toBe('futura');
+  });
+
+  it('rotavírus perde o prazo: fora da idade, não atrasada', () => {
+    const itens = vacinasDoMembro({ nascimento: '2025-08-01', hoje: HOJE, registro: null }); // 15 meses
+    expect(estadoDe(itens, 'rota-1')).toBe('foraDaIdade');
+    expect(estadoDe(itens, 'vip-reforco-1')).toBe('agora');
+  });
+
+  it('tomada vale para o SUS e para o particular (uma dose só)', () => {
+    const registro = comDose(null, 'penta-1', { data: '2026-11-20', variante: 'Hexa', onde: 'particular' });
+    const penta = vacinasDoMembro({ nascimento: '2026-09-25', hoje: HOJE, registro }).find((i) => i.chave === 'penta-1');
+    expect(penta.estado).toBe('tomada');
+    expect(penta.registro).toEqual({ data: '2026-11-20', variante: 'Hexa', onde: 'particular' });
+  });
+
+  it('particular: recomendada na idade, nunca atrasada; some fora da faixa', () => {
+    const bebe = vacinasDoMembro({ nascimento: '2025-11-01', hoje: HOJE, registro: null }); // 12 meses
+    expect(estadoDe(bebe, 'sbim-menb-1')).toBe('recomendada');
+    const adulto = vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: null });
+    expect(estadoDe(adulto, 'sbim-menb-1')).toBeUndefined();
+    expect(estadoDe(adulto, 'sbim-zoster-1')).toBeUndefined(); // só a partir de 50
+  });
+
+  it('adulto sem nada marcado: esquemas antigos "Sem registro", nada da infância atrasado', () => {
+    const itens = vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: null });
+    expect(estadoDe(itens, 'hepb-esquema')).toBe('semRegistro');
+    expect(estadoDe(itens, 'dt-reforco')).toBe('semRegistro');
+    expect(itens.filter((i) => i.estado === 'atrasada')).toEqual([]);
+    expect(estadoDe(itens, 'bcg')).toBe('foraDaIdade');
+    // "não tomei" vira "para tomar"
+    const r = comNaoTomou(null, 'hepb-esquema');
+    expect(estadoDe(vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: r }), 'hepb-esquema')).toBe(
+      'paraTomar'
+    );
+  });
+
+  it('dT a cada 10 anos: vencida ou em dia pela última aplicação', () => {
+    const vencida = comAplicacao(null, 'dt-reforco', { data: '2015-06-01' });
+    expect(estadoDe(vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: vencida }), 'dt-reforco')).toBe(
+      'paraTomar'
+    );
+    const emDia = comAplicacao(null, 'dt-reforco', { data: '2020-06-01' });
+    const item = vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: emDia }).find(
+      (i) => i.chave === 'dt-reforco'
+    );
+    expect(item.estado).toBe('tomada');
+    expect(item.quando).toBe('Próxima em 06/2030');
+  });
+
+  it('gripe: idoso fora da campanha = próxima campanha; tomada este ano = tomada; adulto = só particular', () => {
+    expect(estadoDe(vacinasDoMembro({ nascimento: '1950-01-01', hoje: HOJE, registro: null }), 'influenza')).toBe(
+      'proxima'
+    );
+    const naCampanha = vacinasDoMembro({ nascimento: '1950-01-01', hoje: '2026-04-10', registro: null });
+    expect(naCampanha.find((i) => i.chave === 'influenza').quando).toBe('Campanha até 30/05');
+    const tomou = comAplicacao(null, 'influenza', { data: '2026-04-12' });
+    expect(estadoDe(vacinasDoMembro({ nascimento: '1950-01-01', hoje: HOJE, registro: tomou }), 'influenza')).toBe(
+      'tomada'
+    );
+    expect(estadoDe(vacinasDoMembro({ nascimento: '1990-01-01', hoje: HOJE, registro: null }), 'influenza')).toBe(
+      'recomendada'
+    );
+  });
+
+  it('sem data de nascimento: só registrar (sem atrasadas), particular escondida', () => {
+    const itens = vacinasDoMembro({ nascimento: null, hoje: HOJE, registro: comDose(null, 'bcg', {}) });
+    expect(estadoDe(itens, 'bcg')).toBe('tomada');
+    expect(estadoDe(itens, 'penta-1')).toBe('naoMarcada');
+    expect(itens.some((i) => i.estado === 'atrasada' || i.rede === 'particular')).toBe(false);
+  });
+
+  it('gestação: dTpa a partir da 20ª semana, VSR a partir da 28ª; encerrada some', () => {
+    const gestacao = { id: 'g1', dpp: '2027-03-03', ativa: true }; // 26 semanas
+    const itens = vacinasDoMembro({ nascimento: '1995-01-01', hoje: HOJE, registro: null, gestacao });
+    expect(estadoDe(itens, chaveGestacao('dtpa', 'g1'))).toBe('agora');
+    expect(estadoDe(itens, chaveGestacao('vsr', 'g1'))).toBe('proxima');
+    const encerrada = vacinasDoMembro({
+      nascimento: '1995-01-01',
+      hoje: HOJE,
+      registro: null,
+      gestacao: { ...gestacao, ativa: false },
+    });
+    expect(encerrada.some((i) => i.tipo === 'gestacao')).toBe(false);
+  });
+
+  it('grupos na ordem, sem grupos vazios', () => {
+    const grupos = agruparVacinas(vacinasDoMembro({ nascimento: '2026-09-25', hoje: HOJE, registro: null }));
+    expect(grupos[0].id).toBe('atrasada');
+    expect(grupos.every((g) => g.itens.length > 0)).toBe(true);
+  });
+});
+
+describe('alterações no registro', () => {
+  it('marcar, desmarcar e "não tomei" se substituem', () => {
+    let r = comNaoTomou(null, 'hepb-esquema');
+    r = comDose(r, 'hepb-esquema', { onde: 'sus' });
+    expect(r.naoTomou).toEqual({});
+    expect(r.doses['hepb-esquema']).toEqual({ data: null, variante: null, onde: 'sus' });
+    r = semDose(r, 'hepb-esquema');
+    expect(r.doses).toEqual({});
+  });
+
+  it('marcar várias com a mesma data e lugar', () => {
+    const r = comVariasDoses(null, ['bcg', 'penta-1'], { data: '2020-01-01', onde: 'sus' });
+    expect(Object.keys(r.doses)).toEqual(['bcg', 'penta-1']);
+    expect(r.doses.bcg.data).toBe('2020-01-01');
+  });
+
+  it('aplicações e outras vacinas: incluir e tirar', () => {
+    let r = comAplicacao(registroVazio(), 'influenza', { data: '2026-04-01' });
+    expect(r.aplicacoes).toHaveLength(1);
+    r = semAplicacao(r, r.aplicacoes[0].id);
+    expect(r.aplicacoes).toHaveLength(0);
+    r = comOutra(r, { nome: ' Raiva ', data: null });
+    expect(r.outras[0].nome).toBe('Raiva');
+    r = comOutra(r, { ...r.outras[0], nome: 'Raiva (viagem)' });
+    expect(r.outras).toHaveLength(1);
+    r = semOutra(r, r.outras[0].id);
+    expect(r.outras).toEqual([]);
+  });
+});
+
+describe('calendário da saúde', () => {
+  it('tomadas no dia da aplicação e previstas na data em que completa a idade', () => {
+    const membro = { id: 'm1', dataNascimento: '2026-09-25' };
+    const registro = comDose(null, 'bcg', { data: '2026-09-26' });
+    const novembro = vacinasNoMes([{ membro, registro }], 2026, 11, HOJE);
+    expect(novembro['2026-11-25'].map((i) => i.chave)).toEqual(expect.arrayContaining(['penta-1', 'vip-1']));
+    expect(novembro['2026-11-25'].every((i) => !i.tomada)).toBe(true);
+    const setembro = vacinasNoMes([{ membro, registro }], 2026, 9, HOJE);
+    expect(setembro['2026-09-26']).toEqual([expect.objectContaining({ chave: 'bcg', tomada: true })]);
+  });
+});
+
+describe('arquivo do calendário', () => {
+  it('ids únicos e toda dose aponta para uma vacina existente', () => {
+    const { doses, recorrentes, gestacao } = CALENDARIOS.BR;
+    const ids = doses.map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    [...doses, ...recorrentes, ...gestacao].forEach((d) => expect(VACINAS[d.vacina]).toBeDefined());
+  });
+});

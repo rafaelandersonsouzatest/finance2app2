@@ -17,7 +17,14 @@ import {
   planoPendente,
   fichaPendente,
   textoIdade,
+  podeTerGestacao,
+  novaGestacao,
+  preNatalDaGestacao,
 } from '../utils/saude';
+import { semanasDeGestacao } from '../utils/vacinas';
+import { useVacinas } from '../hooks/useVacinas';
+import AbaVacinas from '../components/saude/AbaVacinas';
+import GestacaoModal from '../components/saude/GestacaoModal';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useFichasSaude } from '../hooks/useFichasSaude';
@@ -35,28 +42,21 @@ import ModalCriacao from '../components/ModalCriacao';
 import AlertaModal from '../components/AlertaModal';
 import AvisoDesfazer from '../components/AvisoDesfazer';
 
-// Saúde de um membro (2026-11-25). Abas: Consultas e exames (entrega 1);
-// Vacinas e Ficha já ocupam o lugar, com o conteúdo nas próximas entregas
-// (decisão do usuário). Consulta/exame salvo com valor → pergunta se vira
+// Saúde de um membro (2026-11-25). Abas: Consultas e exames; Vacinas
+// (1.19.0, components/saude/AbaVacinas.js); Ficha (nascimento, plano e
+// gestação — com gestação ativa, consultas podem ser "Pré-natal"). Consulta/exame salvo com valor → pergunta se vira
 // gasto (RegistrarGastoModal) e abre o formulário de Finanças já preenchido,
 // como o Mercado faz; o lançamento criado fica ligado à consulta
 // (`financasRef`): editar a consulta atualiza Finanças e excluir pergunta se
 // exclui os dois. Regras: utils/saude.js.
 
-const EM_BREVE = {
-  vacinas: {
-    icone: 'needle',
-    titulo: 'Vacinas: em breve',
-    texto:
-      'O calendário de vacinação do SUS e da SBIm para a idade de cada um, com o que já foi tomado, o que está atrasado e as campanhas do ano.',
-  },
-};
-
 export default function MembroSaudeScreen({ route, navigation }) {
-  const { membroId, abrirItemId, novaData } = route.params || {};
+  const { membroId, abrirItemId, novaData, aba: abaInicial } = route.params || {};
   const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
   const { fichaDe, salvarFicha, loading: carregandoFichas } = useFichasSaude();
   const ficha = fichaDe(membroId);
+  const gestacao = ficha?.gestacao?.ativa ? ficha.gestacao : null;
+  const { registroDe, salvarRegistro } = useVacinas();
   const { itens, loading, criarItem, atualizarItem, excluirItem } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
   const hoje = normalizarParaISO(new Date());
@@ -72,7 +72,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const { addCartao, updateCartao, excluirGrupoInteiro } = useCartoes(mesAtual, anoAtual);
   const { categorias } = useCategorias();
 
-  const [aba, setAba] = useState('consultas');
+  const [aba, setAba] = useState(abaInicial || 'consultas');
   const [formVisivel, setFormVisivel] = useState(false);
   // Item aberto no formulário (null = novo). Fica guardado enquanto a janela fecha.
   const [editando, setEditando] = useState(null);
@@ -86,6 +86,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [criacaoVisivel, setCriacaoVisivel] = useState(false);
   const [erro, setErro] = useState(null);
   const [fichaVisivel, setFichaVisivel] = useState(false);
+  const [gestacaoVisivel, setGestacaoVisivel] = useState(false);
+  const [encerrarVisivel, setEncerrarVisivel] = useState(false);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
@@ -211,6 +213,30 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
   };
 
+  // ---------- Gestação ----------
+  const salvarGestacao = async (dpp) => {
+    setGestacaoVisivel(false);
+    try {
+      await salvarFicha(membroId, { gestacao: gestacao ? { ...gestacao, dpp } : novaGestacao(dpp, hoje) });
+      vibrarSucesso();
+    } catch (e) {
+      console.error('Erro ao salvar a gestação:', e);
+      mostrarErro('Não foi possível salvar a gestação. Confira a internet e tente de novo.');
+    }
+  };
+
+  // Encerrar: some o que é de gestante; o histórico (pré-natal, vacinas) fica.
+  const encerrarGestacao = async () => {
+    setEncerrarVisivel(false);
+    try {
+      await salvarFicha(membroId, { gestacao: { ...gestacao, ativa: false, encerradaEm: hoje } });
+      vibrarSucesso();
+    } catch (e) {
+      console.error('Erro ao encerrar a gestação:', e);
+      mostrarErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    }
+  };
+
   // ---------- Registrar em Finanças ----------
   const escolherFinancas = (opcao) => {
     setPerguntaVisivel(false);
@@ -323,6 +349,17 @@ export default function MembroSaudeScreen({ route, navigation }) {
           )}
         </ScrollView>
 
+        <ScrollView tabKey="vacinas" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+          <AbaVacinas
+            membro={membro}
+            registro={registroDe(membroId)}
+            gestacao={gestacao}
+            hoje={hoje}
+            aoSalvar={(novo) => salvarRegistro(membroId, novo)}
+            aoErro={mostrarErro}
+          />
+        </ScrollView>
+
         <ScrollView tabKey="ficha" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
           <View style={globalStyles.card}>
             <Text style={globalStyles.fichaRotulo}>Data de nascimento</Text>
@@ -333,7 +370,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
             </Text>
 
             <Text style={[globalStyles.fichaRotulo, { marginTop: 16 }]}>Plano de saúde</Text>
-            {!ficha ? (
+            {!ficha?.respondidoEm ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
                 <View style={globalStyles.pontoPendente} />
                 <Text style={globalStyles.fichaAviso}>Falta responder se tem plano</Text>
@@ -363,20 +400,60 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <Text style={globalStyles.botaoContornoTexto}>Editar ficha</Text>
             </TouchableOpacity>
           </View>
+          {podeTerGestacao(membro.dataNascimento, hoje) && (
+            <View style={[globalStyles.card, { marginTop: 16 }]}>
+              <Text style={globalStyles.fichaRotulo}>Gestação</Text>
+              {gestacao ? (
+                <>
+                  <Text style={globalStyles.fichaValor}>
+                    {semanasDeGestacao(gestacao.dpp, hoje)}ª semana · parto previsto para{' '}
+                    {formatarDataParaExibicao(gestacao.dpp).replace(/-/g, '/')}
+                  </Text>
+                  <Text style={globalStyles.listItemSubtitle}>
+                    {(() => {
+                      const n = preNatalDaGestacao(doMembro(itens, membroId), gestacao.id).length;
+                      return n === 0
+                        ? 'Nenhuma consulta ou exame de pré-natal ainda. Marque "Pré-natal" ao anotar.'
+                        : n === 1
+                          ? '1 consulta ou exame de pré-natal.'
+                          : `${n} consultas e exames de pré-natal.`;
+                    })()}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                    <TouchableOpacity
+                      style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]}
+                      onPress={() => setGestacaoVisivel(true)}
+                    >
+                      <Text style={globalStyles.botaoContornoTexto}>Alterar data</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]}
+                      onPress={() => setEncerrarVisivel(true)}
+                    >
+                      <Text style={globalStyles.botaoContornoTexto}>Encerrar</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : (
+                <TouchableOpacity
+                  style={[globalStyles.botaoContorno, { marginTop: 12, paddingVertical: 10 }]}
+                  onPress={() => {
+                    vibrarLeve();
+                    setGestacaoVisivel(true);
+                  }}
+                >
+                  <MaterialCommunityIcons name="baby-carriage" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+                  <Text style={globalStyles.botaoContornoTexto}>Registrar gestação</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
           <Text style={[globalStyles.emptySubtext, { marginTop: 16 }]}>
             Em breve: tipo sanguíneo, alergias, remédios de uso contínuo e contato de emergência.
           </Text>
         </ScrollView>
 
-        {Object.entries(EM_BREVE).map(([chave, conteudo]) => (
-          <ScrollView key={chave} tabKey={chave} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-            <View style={globalStyles.emptyContainer}>
-              <MaterialCommunityIcons name={conteudo.icone} size={48} color={colors.textSecondary} />
-              <Text style={globalStyles.noDataText}>{conteudo.titulo}</Text>
-              <Text style={globalStyles.emptySubtext}>{conteudo.texto}</Text>
-            </View>
-          </ScrollView>
-        ))}
       </ModernTabs>
 
       <ConsultaExameModal
@@ -384,11 +461,33 @@ export default function MembroSaudeScreen({ route, navigation }) {
         item={editando}
         dataInicial={dataNova}
         ficha={ficha}
+        gestacao={gestacao}
         ocupado={salvando}
         aoSalvar={salvar}
         aoExcluir={excluir}
         aoFechar={() => setFormVisivel(false)}
         onDismiss={aoTerminarDeFechar}
+      />
+
+      <GestacaoModal
+        visivel={gestacaoVisivel}
+        dppAtual={gestacao?.dpp}
+        aoSalvar={salvarGestacao}
+        aoFechar={() => setGestacaoVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <AlertaModal
+        visible={encerrarVisivel}
+        onClose={() => setEncerrarVisivel(false)}
+        titulo="Encerrar gestação"
+        mensagem="As vacinas da gestação saem da lista. O pré-natal e as vacinas tomadas continuam no histórico."
+        icone="baby-carriage"
+        corIcone={colors.primary}
+        botoes={[
+          { texto: 'Cancelar', onPress: () => setEncerrarVisivel(false) },
+          { texto: 'Encerrar', onPress: encerrarGestacao },
+        ]}
       />
 
       <FichaSaudeModal

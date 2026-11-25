@@ -168,7 +168,7 @@ export const useMembros = () => {
       const basePath = getBasePath(user);
       const colecoes = [...DADOS_DO_MEMBRO.map((t) => t.colecao).filter((c) => apagar.includes(c)), 'consultasExames'];
       const refs = (await Promise.all(colecoes.map((c) => documentosDoMembro(c, id)))).flat().map((d) => d.ref);
-      refs.push(doc(db, `${basePath}/fichasSaude`, id));
+      refs.push(doc(db, `${basePath}/fichasSaude`, id), doc(db, `${basePath}/vacinas`, id));
       // Limite do Firestore: 500 operações por lote; fica uma folga.
       for (let i = 0; i < refs.length; i += 400) {
         const lote = writeBatch(db);

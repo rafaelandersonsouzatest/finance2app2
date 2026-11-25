@@ -111,6 +111,9 @@ export function dadosParaSalvar(form, membroId) {
     local: texto(form.local),
     observacoes: texto(form.observacoes),
     atendimento,
+    // Pré-natal (1.19.0): consulta/exame da gestação registrada na Ficha.
+    preNatal: !!form.preNatal,
+    gestacaoId: form.preNatal ? form.gestacaoId || null : null,
     // Só o particular tem valor (no plano/SUS o campo nem aparece).
     valor: atendimento === 'particular' && Number(form.valor) > 0 ? Number(form.valor) : null,
   };
@@ -185,7 +188,9 @@ export const consentiuSaude = (profile) =>
 
 // Membros ativos que ainda não passaram pelo primeiro acesso (sem ficha).
 export const membrosSemFicha = (membros, fichas) => {
-  const respondidos = new Set(fichas.map((f) => f.id));
+  // Respondeu = passou pelo primeiro acesso ou salvou a ficha (`respondidoEm`).
+  // Só existir o documento não basta: registrar a gestação também o cria.
+  const respondidos = new Set(fichas.filter((f) => f.respondidoEm).map((f) => f.id));
   return membros.filter((m) => m.ativo !== false && !respondidos.has(m.id));
 };
 
@@ -196,7 +201,7 @@ export const planoPendente = (ficha) =>
 // Bolinha na aba Ficha e no card do membro: ainda não respondeu se tem plano
 // (sem ficha — ex.: cadastrado depois do primeiro acesso) ou tem plano sem os
 // dados. Data de nascimento em branco não conta: é escolha ("só registrar").
-export const fichaPendente = (ficha) => !ficha || planoPendente(ficha);
+export const fichaPendente = (ficha) => !ficha?.respondidoEm || planoPendente(ficha);
 
 // Idade em anos completos ("2026-11-25" → número), ou null sem data.
 export function idade(dataNascimento, hoje) {
@@ -232,7 +237,7 @@ export function assinaturaPendenciasSaude(membros, fichas, consentiu) {
     .filter((m) => m.ativo !== false)
     .map((m) => {
       const ficha = fichas.find((f) => f.id === m.id) || null;
-      if (!ficha) return `${m.id}:ficha`;
+      if (!ficha?.respondidoEm) return `${m.id}:ficha`;
       return planoPendente(ficha) ? `${m.id}:plano` : null;
     })
     .filter(Boolean)
@@ -260,3 +265,22 @@ export function agendaSaudeDoMes(itens, membros, ano, mes, hoje, membroId = null
     });
   return dias;
 }
+
+// ---------- Gestação (1.19.0) ----------
+// Na ficha: `gestacao: { id, dpp (data prevista do parto), ativa, inicio,
+// encerradaEm }`. A seção aparece para quem tem 10 anos ou mais, ou não tem
+// data de nascimento (o app não guarda sexo — texto neutro).
+export const podeTerGestacao = (dataNascimento, hoje) => {
+  const anos = idade(dataNascimento, hoje);
+  return anos === null || anos >= 10;
+};
+
+export const novaGestacao = (dpp, hoje) => ({
+  id: `${Date.now().toString(36)}`,
+  dpp,
+  ativa: true,
+  inicio: hoje,
+  encerradaEm: null,
+});
+
+export const preNatalDaGestacao = (itens, gestacaoId) => itens.filter((i) => i.preNatal && i.gestacaoId === gestacaoId);

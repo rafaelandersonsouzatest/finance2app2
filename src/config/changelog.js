@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.0',
+    data: '2026-11-25',
+    texto: 'Saúde: chegaram as Vacinas. Cada pessoa tem o calendário do SUS para a idade, com o que está atrasado, o que é para agora e o que já foi tomado; as recomendadas da rede particular (SBIm) aparecem à parte. Marque cada dose com a data (ou "não lembro"), onde tomou e qual vacina, ou várias de uma vez olhando a carteirinha. Gripe, COVID e dT registram cada aplicação. Na Ficha, registre a gestação: aparecem as vacinas da gestante e as consultas podem ser marcadas como pré-natal. As vacinas também aparecem no calendário da saúde.',
+  },
+  {
     versao: '1.18.0',
     data: '2026-11-25',
     texto: 'Saúde: novo calendário (📅 no topo do módulo) com as consultas e exames do mês de toda a família. Dá para ver uma pessoa só, tocar num dia para ver o que tem e "Adicionar neste dia" já com a data escolhida.',

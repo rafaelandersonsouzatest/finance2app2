@@ -21,7 +21,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   useEffect(() => {
     if (!visivel) return;
     setData(membro?.dataNascimento ? formatarDataParaExibicao(membro.dataNascimento) : '');
-    setTemPlano(ficha ? !!ficha.temPlano : null);
+    setTemPlano(ficha?.respondidoEm ? !!ficha.temPlano : null);
     setPlano({
       operadora: ficha?.plano?.operadora || '',
       nome: ficha?.plano?.nome || '',

@@ -27,10 +27,13 @@ const formVazio = (ficha, dataInicial) => ({
   atendimento: atendimentoInicial(null, ficha),
   valor: 0,
   observacoes: '',
+  preNatal: false,
+  gestacaoId: null,
 });
 
 // `dataInicial` (ISO): data já escolhida para um item novo (calendário).
-export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
+// `gestacao`: a gestação ativa da ficha (mostra a opção "Pré-natal").
+export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, gestacao, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
   const [form, setForm] = useState(() => formVazio(ficha));
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
@@ -50,6 +53,8 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             atendimento: atendimentoInicial(item, ficha),
             valor: item.valor || 0,
             observacoes: item.observacoes || '',
+            preNatal: !!item.preNatal,
+            gestacaoId: item.gestacaoId || null,
           }
         : formVazio(ficha, dataInicial)
     );
@@ -189,6 +194,28 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
               onChange={(v) => mudar('valor', v)}
               style={{ marginTop: 14 }}
             />
+          )}
+
+          {/* Pré-natal (1.19.0): com gestação ativa na Ficha (ou item já marcado). */}
+          {(gestacao?.ativa || form.preNatal) && (
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginTop: 10 }}
+              onPress={() =>
+                setForm((f) => ({
+                  ...f,
+                  preNatal: !f.preNatal,
+                  gestacaoId: f.gestacaoId || (gestacao?.ativa ? gestacao.id : null),
+                }))
+              }
+            >
+              <MaterialCommunityIcons
+                name={form.preNatal ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={22}
+                color={form.preNatal ? colors.primary : colors.textSecondary}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={globalStyles.listItemTitle}>Pré-natal</Text>
+            </TouchableOpacity>
           )}
 
           {campo('Observações (opcional)', 'observacoes', 'Ex: levar exames anteriores, ir em jejum', {

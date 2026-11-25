@@ -153,8 +153,8 @@ export default function ExcluirMembroModal({ visivel, nome, aoContar, aoExcluir,
               )}
               <Text style={[globalStyles.helperText, { marginTop: 12 }]}>
                 {contagem.consultas > 0
-                  ? `No módulo Saúde, ${contagem.consultas === 1 ? 'a consulta ou exame' : `as ${contagem.consultas} consultas e exames`} e a ficha dele serão apagados.`
-                  : 'Os dados de saúde dele, se houver, serão apagados.'}
+                  ? `No módulo Saúde, ${contagem.consultas === 1 ? 'a consulta ou exame' : `as ${contagem.consultas} consultas e exames`} a ficha e as vacinas dele serão apagados.`
+                  : 'Os dados de saúde dele (ficha e vacinas), se houver, serão apagados.'}
               </Text>
             </>
           )}

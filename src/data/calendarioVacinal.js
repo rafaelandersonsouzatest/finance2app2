@@ -1,0 +1,197 @@
+// Calendário de vacinação usado pelo módulo Saúde (1.19.0, 2026-11-25).
+// Organizado por país (ideia do usuário: região no perfil — ROADMAP). Hoje só
+// o Brasil; o app usa 'BR' quando o perfil não tem país.
+//
+// FONTES (revisadas pelo usuário em 2026-11-25):
+//   - SUS: Instrução Normativa do Calendário Nacional de Vacinação 2026, 4ª
+//     edição (08/10/2026), e calendários técnicos 2026 do Ministério da Saúde
+//     (gov.br/saude/pt-br/vacinacao/calendario).
+//   - SBIm: calendários 2026/2027 (17/06/2026), sbim.org.br/calendarios-de-vacinacao.
+//   - Influenza 2026: 28/03 a 30/05 (Sul, Sudeste, Centro-Oeste e Nordeste);
+//     Norte no 2º semestre.
+// Decisões do usuário: pólio com 2 reforços (segue a IN); pneumocócica sem o
+// número no nome (transição VPC10 → VPC20), a pessoa registra qual tomou;
+// grupos especiais e Dengue Butantan-DV ficam de fora por ora (radar).
+// Mudou o calendário oficial? Atualizar aqui e publicar (OTA).
+//
+// Idades em MESES (12 = 1 ano). Campos de cada dose:
+//   id: chave do registro (nunca mudar um id já publicado — é o que liga o
+//       registro da pessoa à dose);
+//   vacina: chave em VACINAS; rotulo: "1ª dose", "Reforço"...;
+//   idade: idade recomendada; limite: última idade (meses completos) em que
+//       ainda se aplica (depois disso não é cobrada como atrasada);
+//   rede: 'sus' (gratuita, acompanhada) ou 'particular' (só SBIm — aparece
+//       como "Recomendada (particular)", nunca como atrasada);
+//   tipo: 'dose' (rotina com idade) ou 'semRegistro' (esquema que um
+//       adolescente/adulto pode ter feito lá atrás: o app não cobra, pergunta);
+//   nota: observação curta mostrada na tela.
+
+export const VACINAS = {
+  bcg: { nome: 'BCG', previne: 'formas graves de tuberculose' },
+  hepb: { nome: 'Hepatite B', previne: 'hepatite B' },
+  penta: {
+    nome: 'Penta',
+    previne: 'difteria, tétano, coqueluche, Hib e hepatite B',
+    variantes: ['Penta', 'Hexa'],
+  },
+  vip: { nome: 'Poliomielite (VIP)', previne: 'paralisia infantil' },
+  rota: { nome: 'Rotavírus', previne: 'diarreia grave por rotavírus', variantes: ['Monovalente', 'Pentavalente'] },
+  pneumo: {
+    nome: 'Pneumocócica',
+    previne: 'pneumonia, meningite e otite',
+    variantes: ['VPC10', 'VPC13', 'VPC15', 'VPC20', 'VPP23'],
+  },
+  menc: { nome: 'Meningocócica C', previne: 'meningite C' },
+  menacwy: { nome: 'Meningocócica ACWY', previne: 'meningite A, C, W e Y' },
+  menb: { nome: 'Meningocócica B', previne: 'meningite B' },
+  influenza: { nome: 'Gripe (Influenza)', previne: 'gripe', variantes: ['Trivalente', 'Tetravalente', 'Alta concentração'] },
+  covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19' },
+  fa: { nome: 'Febre amarela', previne: 'febre amarela' },
+  scr: { nome: 'Tríplice viral', previne: 'sarampo, caxumba e rubéola', variantes: ['Tríplice viral', 'Tetraviral'] },
+  varicela: { nome: 'Varicela', previne: 'catapora', variantes: ['Varicela', 'Tetraviral'] },
+  hepa: { nome: 'Hepatite A', previne: 'hepatite A' },
+  dtp: { nome: 'DTP (tríplice bacteriana)', previne: 'difteria, tétano e coqueluche', variantes: ['DTP', 'DTPa'] },
+  dt: { nome: 'Dupla adulto (dT)', previne: 'difteria e tétano', variantes: ['dT', 'dTpa'] },
+  dtpa: { nome: 'dTpa', previne: 'difteria, tétano e coqueluche (protege o bebê)' },
+  hpv: { nome: 'HPV', previne: 'HPV (câncer de colo do útero, ânus, pênis e garganta)', variantes: ['HPV4', 'HPV9'] },
+  dengue: { nome: 'Dengue', previne: 'dengue', variantes: ['Qdenga', 'Butantan-DV'] },
+  zoster: { nome: 'Herpes zóster', previne: 'herpes-zóster (cobreiro)' },
+  vsr: { nome: 'VSR', previne: 'bronquiolite e infecção grave pelo vírus sincicial respiratório' },
+};
+
+const ANO = 12;
+
+// ---------- Doses únicas por idade ----------
+const DOSES_BR = [
+  // SUS — criança
+  { id: 'bcg', vacina: 'bcg', rotulo: 'Dose única', idade: 0, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'hepb-nascer', vacina: 'hepb', rotulo: 'Ao nascer', idade: 0, limite: 0, rede: 'sus', nota: 'Até 30 dias de vida; depois, a Penta cobre.' },
+  { id: 'penta-1', vacina: 'penta', rotulo: '1ª dose', idade: 2, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'vip-1', vacina: 'vip', rotulo: '1ª dose', idade: 2, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'rota-1', vacina: 'rota', rotulo: '1ª dose', idade: 2, limite: 11, rede: 'sus', nota: 'A 1ª dose só pode ser dada até 11 meses e 29 dias.' },
+  { id: 'pneumo-1', vacina: 'pneumo', rotulo: '1ª dose', idade: 2, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'menc-1', vacina: 'menc', rotulo: '1ª dose', idade: 3, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'penta-2', vacina: 'penta', rotulo: '2ª dose', idade: 4, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'vip-2', vacina: 'vip', rotulo: '2ª dose', idade: 4, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'rota-2', vacina: 'rota', rotulo: '2ª dose', idade: 4, limite: 23, rede: 'sus' },
+  { id: 'pneumo-2', vacina: 'pneumo', rotulo: '2ª dose', idade: 4, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'menc-2', vacina: 'menc', rotulo: '2ª dose', idade: 5, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'penta-3', vacina: 'penta', rotulo: '3ª dose', idade: 6, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'vip-3', vacina: 'vip', rotulo: '3ª dose', idade: 6, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'covid-1', vacina: 'covid', rotulo: '1ª dose', idade: 6, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'covid-2', vacina: 'covid', rotulo: '2ª dose', idade: 7, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'covid-3', vacina: 'covid', rotulo: '3ª dose', idade: 9, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'fa-1', vacina: 'fa', rotulo: '1ª dose', idade: 9, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'pneumo-reforco', vacina: 'pneumo', rotulo: 'Reforço', idade: 12, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'menacwy-12m', vacina: 'menacwy', rotulo: 'Reforço', idade: 12, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'scr-1', vacina: 'scr', rotulo: '1ª dose', idade: 12, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'vip-reforco-1', vacina: 'vip', rotulo: '1º reforço', idade: 15, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'dtp-reforco-1', vacina: 'dtp', rotulo: '1º reforço', idade: 15, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'scr-2', vacina: 'scr', rotulo: '2ª dose', idade: 15, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'varicela-1', vacina: 'varicela', rotulo: '1ª dose', idade: 15, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'hepa-1', vacina: 'hepa', rotulo: 'Dose única', idade: 15, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'vip-reforco-2', vacina: 'vip', rotulo: '2º reforço', idade: 4 * ANO, limite: 4 * ANO + 11, rede: 'sus' },
+  { id: 'dtp-reforco-2', vacina: 'dtp', rotulo: '2º reforço', idade: 4 * ANO, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'fa-reforco', vacina: 'fa', rotulo: 'Reforço', idade: 4 * ANO, limite: 9 * ANO + 11, rede: 'sus' },
+  { id: 'varicela-2', vacina: 'varicela', rotulo: '2ª dose', idade: 4 * ANO, limite: 6 * ANO + 11, rede: 'sus' },
+  { id: 'hpv-1', vacina: 'hpv', rotulo: 'Dose única', idade: 9 * ANO, limite: 14 * ANO + 11, rede: 'sus', nota: 'Meninas e meninos.' },
+  // SUS — adolescente
+  { id: 'dengue-1', vacina: 'dengue', rotulo: '1ª dose', idade: 10 * ANO, limite: 14 * ANO + 11, rede: 'sus' },
+  { id: 'dengue-2', vacina: 'dengue', rotulo: '2ª dose', idade: 10 * ANO + 3, limite: 14 * ANO + 11, rede: 'sus', nota: '3 meses depois da 1ª.' },
+  { id: 'menacwy-11a', vacina: 'menacwy', rotulo: 'Dose dos 11 anos', idade: 11 * ANO, limite: 14 * ANO + 11, rede: 'sus' },
+  // SUS — idoso
+  { id: 'pneumo-85', vacina: 'pneumo', rotulo: 'Dose dos 85 anos', idade: 85 * ANO, rede: 'sus' },
+  // SUS — esquemas que um adolescente/adulto pode ter feito antes: o app pergunta, não cobra
+  { id: 'hepb-esquema', vacina: 'hepb', rotulo: 'Esquema completo (3 doses)', idade: 10 * ANO, rede: 'sus', tipo: 'semRegistro' },
+  { id: 'fa-adulto', vacina: 'fa', rotulo: 'Pelo menos 1 dose', idade: 10 * ANO, limite: 59 * ANO + 11, rede: 'sus', tipo: 'semRegistro' },
+  {
+    id: 'scr-adulto',
+    vacina: 'scr',
+    rotulo: 'Esquema completo',
+    idade: 10 * ANO,
+    limite: 59 * ANO + 11,
+    rede: 'sus',
+    tipo: 'semRegistro',
+    nota: '2 doses até 29 anos; 1 dose de 30 a 59 anos.',
+  },
+  { id: 'dt-esquema', vacina: 'dt', rotulo: 'Esquema básico (3 doses)', idade: 10 * ANO, rede: 'sus', tipo: 'semRegistro' },
+
+  // Rede particular (SBIm 2026/2027) — só o que o SUS não dá para a idade
+  { id: 'sbim-menb-1', vacina: 'menb', rotulo: '1ª dose', idade: 3, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-menb-2', vacina: 'menb', rotulo: '2ª dose', idade: 5, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-pneumo-6m', vacina: 'pneumo', rotulo: 'Dose extra dos 6 meses', idade: 6, limite: 4 * ANO + 11, rede: 'particular', nota: 'Esquema de 4 doses da rede particular.' },
+  { id: 'sbim-menb-reforco', vacina: 'menb', rotulo: 'Reforço', idade: 12, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-hepa-2', vacina: 'hepa', rotulo: '2ª dose', idade: 18, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-dengue-1', vacina: 'dengue', rotulo: '1ª dose (4 a 9 anos)', idade: 4 * ANO, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-dengue-2', vacina: 'dengue', rotulo: '2ª dose (4 a 9 anos)', idade: 4 * ANO + 3, limite: 9 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-menacwy-5a', vacina: 'menacwy', rotulo: 'Reforço dos 5 a 6 anos', idade: 5 * ANO, limite: 6 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-dtpa-9a', vacina: 'dtpa', rotulo: 'Reforço dos 9 a 11 anos', idade: 9 * ANO, limite: 11 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-hpv9-2', vacina: 'hpv', rotulo: '2ª dose (HPV9)', idade: 9 * ANO + 6, limite: 19 * ANO + 11, rede: 'particular', nota: 'Na rede particular, HPV9 em 2 doses.' },
+  { id: 'sbim-menb-adolescente', vacina: 'menb', rotulo: '2 doses (adolescente)', idade: 10 * ANO, limite: 19 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-dengue-adolescente', vacina: 'dengue', rotulo: '2 doses (15 a 19 anos)', idade: 15 * ANO, limite: 19 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-hepa-adulto', vacina: 'hepa', rotulo: '2 doses', idade: 20 * ANO, rede: 'particular' },
+  { id: 'sbim-varicela-adulto', vacina: 'varicela', rotulo: '2 doses (quem nunca teve catapora)', idade: 20 * ANO, rede: 'particular' },
+  { id: 'sbim-hpv-adulto', vacina: 'hpv', rotulo: '3 doses (HPV9)', idade: 20 * ANO, limite: 45 * ANO + 11, rede: 'particular' },
+  { id: 'sbim-dengue-adulto', vacina: 'dengue', rotulo: '2 doses', idade: 20 * ANO, limite: 60 * ANO, rede: 'particular' },
+  { id: 'sbim-zoster-1', vacina: 'zoster', rotulo: '1ª dose', idade: 50 * ANO, rede: 'particular' },
+  { id: 'sbim-zoster-2', vacina: 'zoster', rotulo: '2ª dose', idade: 50 * ANO + 2, rede: 'particular', nota: '2 meses depois da 1ª.' },
+  { id: 'sbim-pneumo-50', vacina: 'pneumo', rotulo: 'Dose única (VPC20)', idade: 50 * ANO, limite: 84 * ANO + 11, rede: 'particular', nota: 'No SUS, só aos 85 anos.' },
+  { id: 'sbim-vsr-70', vacina: 'vsr', rotulo: 'Dose única', idade: 70 * ANO, rede: 'particular' },
+];
+
+// ---------- Vacinas que se repetem ----------
+// A pessoa registra cada aplicação; o app olha a última.
+//   intervalo: meses até a próxima; faixas: idades (meses) em que o SUS dá;
+//   faixasParticular: idades em que só a rede particular recomenda;
+//   porCampanha: segue a campanha do ano (gripe).
+const RECORRENTES_BR = [
+  {
+    id: 'influenza',
+    vacina: 'influenza',
+    rotulo: 'Todo ano',
+    porCampanha: true,
+    faixas: [
+      [6, 5 * ANO + 11],
+      [60 * ANO, null],
+    ],
+    faixasParticular: [[6, null]],
+  },
+  { id: 'covid-60', vacina: 'covid', rotulo: 'A cada 6 meses', intervalo: 6, faixas: [[60 * ANO, null]] },
+  {
+    id: 'dt-reforco',
+    vacina: 'dt',
+    rotulo: 'Reforço a cada 10 anos',
+    intervalo: 10 * ANO,
+    faixas: [[14 * ANO, null]],
+    nota: 'Na rede particular, a dTpa no lugar da dT. Com ferimento, o reforço pode ser antes.',
+  },
+];
+
+// ---------- Gestação (vale para cada gestação registrada) ----------
+//   semana: a partir de qual semana de gestação.
+const GESTACAO_BR = [
+  { id: 'dtpa', vacina: 'dtpa', rotulo: 'Dose da gestação', semana: 20, nota: 'Em toda gestação, a partir da 20ª semana.' },
+  { id: 'vsr', vacina: 'vsr', rotulo: 'Dose da gestação', semana: 28, nota: 'Protege o bebê nos primeiros meses. A partir da 28ª semana.' },
+  { id: 'influenza', vacina: 'influenza', rotulo: 'Dose da gestação', semana: 0, nota: 'Em qualquer fase da gestação.' },
+  { id: 'covid', vacina: 'covid', rotulo: 'Dose da gestação', semana: 0, nota: 'Em qualquer fase da gestação.' },
+];
+
+// ---------- Campanhas ----------
+// Atualizar a cada ano (decisão do usuário: no arquivo, publicado por OTA).
+const CAMPANHAS_BR = [
+  {
+    id: 'influenza-2026',
+    vacina: 'influenza',
+    nome: 'Campanha da gripe 2026',
+    inicio: '2026-03-28',
+    fim: '2026-05-30',
+    onde: 'Sul, Sudeste, Centro-Oeste e Nordeste. No Norte, a campanha é no 2º semestre.',
+  },
+];
+
+export const CALENDARIOS = {
+  BR: { doses: DOSES_BR, recorrentes: RECORRENTES_BR, gestacao: GESTACAO_BR, campanhas: CAMPANHAS_BR },
+};
+
+// País do perfil (quando existir); sem país, Brasil.
+export const calendarioDoPais = (pais) => CALENDARIOS[pais] || CALENDARIOS.BR;

@@ -313,7 +313,20 @@ Conforme `git status` no momento desta análise:
   passou; filtro por pessoa (Todos · cada um); tocar no item abre na tela do membro; "Adicionar neste dia" → "Para
   quem?" (`EscolherMembroModal`; pula se há filtro ou um membro só) → tela do membro com `novaData`, que abre o
   formulário já na data (a tela do membro continua dona do formulário e do "vira gasto").
-- **Próximas entregas:** vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
+- **Vacinas** (1.19.0, aba Vacinas — `components/saude/AbaVacinas.js`): calendário em `src/data/calendarioVacinal.js`
+  (por país, só `BR`; fontes no topo: IN do Calendário Nacional 4ª ed. 08/10/2026 e SBIm 2026/2027 — revisado pelo
+  usuário), regras em `utils/vacinas.js` (testado). Estados: atrasada (rotina do SUS no prazo), para agora, sem registro
+  (esquemas que adolescente/adulto pode ter feito — não cobra; "Não tomei" vira "para tomar"), próxima, recomendada
+  (particular, nunca atrasada), tomada, passou da idade (só marcar), "só registrar" sem data de nascimento. Marcar dose:
+  data ou "não lembro", onde (SUS/particular), qual (variantes — pneumo 10/13/15/20...); uma dose vale para os dois
+  calendários. Gripe, COVID 60+ e dT a cada 10 anos registram cada aplicação. "Marcar várias" e "Outra vacina".
+  Campanhas no arquivo (gripe 2026). Dados: `users/{uid}/vacinas/{membroId}` (sai com o membro e com a conta).
+- **Gestação** (1.19.0, Ficha, para 10+ anos ou sem data): data prevista do parto → semanas; vacinas da gestante (dTpa
+  a partir da 20ª, VSR a partir da 28ª, gripe e COVID); consulta/exame com "Pré-natal" (`preNatal`, `gestacaoId`);
+  encerrar mantém o histórico. Ficha "respondida" passou a ser `respondidoEm` (registrar gestação cria a ficha).
+- **Calendário da saúde** mostra as vacinas: tomadas no dia e previstas do SUS no dia em que a pessoa completa a idade.
+- **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
+- **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
   por foto/PDF e anexos. Ver `ROADMAP.md`.
 

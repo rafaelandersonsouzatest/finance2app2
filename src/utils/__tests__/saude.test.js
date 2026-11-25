@@ -20,6 +20,8 @@ import {
   assinaturaPendenciasSaude,
   avisoSaudeNovo,
   agendaSaudeDoMes,
+  podeTerGestacao,
+  preNatalDaGestacao,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -101,6 +103,8 @@ describe('saude', () => {
       local: null,
       observacoes: null,
       atendimento: 'particular',
+      preNatal: false,
+      gestacaoId: null,
       valor: null,
     });
     expect(Object.values(dados)).not.toContain(undefined);
@@ -168,7 +172,7 @@ describe('atendimento, ficha e primeiro acesso', () => {
 
   it('primeiro acesso: só membros ativos ainda sem ficha', () => {
     const membros = [{ id: 'a' }, { id: 'b', ativo: false }, { id: 'c' }];
-    expect(membrosSemFicha(membros, [{ id: 'a' }]).map((m) => m.id)).toEqual(['c']);
+    expect(membrosSemFicha(membros, [{ id: 'a', respondidoEm: '2026-11-25' }, { id: 'c', gestacao: {} }]).map((m) => m.id)).toEqual(['c']); // só a gestação não conta
   });
 
   it('plano pendente: tem plano e falta a operadora', () => {
@@ -179,9 +183,10 @@ describe('atendimento, ficha e primeiro acesso', () => {
 
   it('ficha pendente: sem ficha (não respondeu) ou plano sem dados', () => {
     expect(fichaPendente(null)).toBe(true);
-    expect(fichaPendente({ temPlano: false })).toBe(false);
-    expect(fichaPendente({ temPlano: true, plano: null })).toBe(true);
-    expect(fichaPendente({ temPlano: true, plano: { operadora: 'Unimed' } })).toBe(false);
+    expect(fichaPendente({ temPlano: false, respondidoEm: 'x' })).toBe(false);
+    expect(fichaPendente({ gestacao: { ativa: true } })).toBe(true); // registrou gestação, não respondeu o plano
+    expect(fichaPendente({ temPlano: true, plano: null, respondidoEm: 'x' })).toBe(true);
+    expect(fichaPendente({ temPlano: true, plano: { operadora: 'Unimed' }, respondidoEm: 'x' })).toBe(false);
   });
 
   it('idade em anos completos', () => {
@@ -211,8 +216,8 @@ describe('bolinha da tela inicial', () => {
   const membros = [{ id: 'b' }, { id: 'a' }, { id: 'x', ativo: false }];
   it('assinatura: sem consentimento; senão, quem falta (sem ficha ou plano sem dados)', () => {
     expect(assinaturaPendenciasSaude(membros, [], false)).toBe('consentimento');
-    expect(assinaturaPendenciasSaude(membros, [{ id: 'a', temPlano: true }], true)).toBe('a:plano,b:ficha');
-    expect(assinaturaPendenciasSaude(membros, [{ id: 'a' }, { id: 'b' }], true)).toBe('');
+    expect(assinaturaPendenciasSaude(membros, [{ id: 'a', temPlano: true, respondidoEm: 'x' }], true)).toBe('a:plano,b:ficha');
+    expect(assinaturaPendenciasSaude(membros, [{ id: 'a', respondidoEm: 'x' }, { id: 'b', respondidoEm: 'x' }], true)).toBe('');
   });
 
   it('some depois de visto; volta só com pendência nova', () => {
@@ -251,5 +256,28 @@ describe('calendário da saúde', () => {
     const dias = agendaSaudeDoMes(itens, membros, 2026, 11, HOJE, 'm2');
     expect(Object.keys(dias)).toEqual(['2026-11-30']);
     expect(dias['2026-11-30'].itens.map((i) => i.id)).toEqual(['b']);
+  });
+});
+
+describe('gestação e pré-natal', () => {
+  it('pré-natal guarda a gestação; sem marcar, não guarda', () => {
+    const base = { titulo: 'Obstetra', data: '2026-12-03', atendimento: 'plano', gestacaoId: 'g1' };
+    expect(dadosParaSalvar({ ...base, preNatal: true }, 'm1')).toMatchObject({ preNatal: true, gestacaoId: 'g1' });
+    expect(dadosParaSalvar(base, 'm1')).toMatchObject({ preNatal: false, gestacaoId: null });
+  });
+
+  it('seção de gestação: 10 anos ou mais, ou sem data', () => {
+    expect(podeTerGestacao('2020-01-01', HOJE)).toBe(false);
+    expect(podeTerGestacao('1995-01-01', HOJE)).toBe(true);
+    expect(podeTerGestacao(null, HOJE)).toBe(true);
+  });
+
+  it('consultas e exames do pré-natal de uma gestação', () => {
+    const itens = [
+      { id: 'a', preNatal: true, gestacaoId: 'g1' },
+      { id: 'b', preNatal: false },
+      { id: 'c', preNatal: true, gestacaoId: 'g0' },
+    ];
+    expect(preNatalDaGestacao(itens, 'g1').map((i) => i.id)).toEqual(['a']);
   });
 });
