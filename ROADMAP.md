@@ -387,5 +387,10 @@ Decisões do usuário:
 - **Primeiro acesso (✅ 1.17.0):** pede nascimento e plano de saúde de todos ao entrar no módulo (com data =
   completo, sem = só registrar; plano pode ficar "para depois" com bolinha na Ficha). Atendimento Plano/Particular/SUS
   na consulta; coparticipação fora por ora (vem no contracheque).
+- **Região/país no perfil (ideia do usuário, 2026-11-25 — para adaptar depois):** perguntar no cadastro (e
+  editável no perfil) o país/região onde a pessoa mora. Uso imediato: o calendário de vacinas do país (ex.: quem mora
+  nos EUA vê o do CDC, não o do SUS). Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para
+  preparar: o arquivo de calendário fica organizado por país (`BR` primeiro) e o app usa `BR` quando o perfil não tem
+  país. Serve também, mais tarde, para moeda, formato de data e idioma — decidir junto com a publicação fora do Brasil.
 - **Membros (✅ 1.17.0):** ordem dono → mais velho → mais novo → sem data na ordem de cadastro, em todo o app;
   arquivar (filha que casou: sai das listas, nada é apagado) e excluir escolhendo o que fica em Finanças.
