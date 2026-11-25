@@ -14,13 +14,14 @@ import { planoParaSalvar } from '../../utils/saude';
 // dataNascimento, temPlano, plano })`; quem chama grava cada um no lugar.
 export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = false, aoSalvar, aoFechar, onDismiss }) {
   const [data, setData] = useState('');
-  const [temPlano, setTemPlano] = useState(false);
+  // null = ainda não respondeu (membro sem ficha): precisa escolher Sim ou Não.
+  const [temPlano, setTemPlano] = useState(null);
   const [plano, setPlano] = useState({ operadora: '', nome: '', carteirinha: '' });
 
   useEffect(() => {
     if (!visivel) return;
     setData(membro?.dataNascimento ? formatarDataParaExibicao(membro.dataNascimento) : '');
-    setTemPlano(!!ficha?.temPlano);
+    setTemPlano(ficha ? !!ficha.temPlano : null);
     setPlano({
       operadora: ficha?.plano?.operadora || '',
       nome: ficha?.plano?.nome || '',
@@ -31,7 +32,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const salvar = () =>
     aoSalvar({
       dataNascimento: data ? normalizarParaISO(data) : null,
-      temPlano,
+      temPlano: !!temPlano,
       plano: temPlano ? planoParaSalvar(plano) : null,
     });
 
@@ -67,9 +68,9 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
                   <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[globalStyles.saveButton, ocupado && globalStyles.botaoDesabilitado]}
+                  style={[globalStyles.saveButton, (ocupado || temPlano === null) && globalStyles.botaoDesabilitado]}
                   onPress={salvar}
-                  disabled={ocupado}
+                  disabled={ocupado || temPlano === null}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
                 </TouchableOpacity>

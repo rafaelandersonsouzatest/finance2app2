@@ -12,6 +12,7 @@ import {
   atendimentoInicial,
   membrosSemFicha,
   planoPendente,
+  fichaPendente,
   idade,
   textoIdade,
   planoParaSalvar,
@@ -171,6 +172,13 @@ describe('atendimento, ficha e primeiro acesso', () => {
     expect(planoPendente({ temPlano: true, plano: null })).toBe(true);
     expect(planoPendente({ temPlano: true, plano: { operadora: 'Unimed' } })).toBe(false);
     expect(planoPendente({ temPlano: false })).toBe(false);
+  });
+
+  it('ficha pendente: sem ficha (não respondeu) ou plano sem dados', () => {
+    expect(fichaPendente(null)).toBe(true);
+    expect(fichaPendente({ temPlano: false })).toBe(false);
+    expect(fichaPendente({ temPlano: true, plano: null })).toBe(true);
+    expect(fichaPendente({ temPlano: true, plano: { operadora: 'Unimed' } })).toBe(false);
   });
 
   it('idade em anos completos', () => {

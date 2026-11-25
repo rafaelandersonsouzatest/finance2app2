@@ -172,7 +172,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
             <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text style={globalStyles.saudeEtapaTitulo}>Antes de começar</Text>
             <Text style={globalStyles.saudeEtapaTexto}>
-              Na Saúde você vai guardar informações de saúde da família: consultas, exames, vacinas, data de nascimento
+              No módulo Saúde você vai guardar informações de saúde da família: consultas, exames, vacinas, data de nascimento
               e plano de saúde. Pela Lei Geral de Proteção de Dados (LGPD), esses são dados sensíveis, então precisamos
               da sua autorização.
             </Text>
@@ -197,7 +197,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
             <Text style={globalStyles.saudeEtapaTexto}>
               Com a data, o app mostra as vacinas certas para a idade de cada um (calendário do SUS e da SBIm) e o que
               está atrasado. Sem ela, você ainda registra consultas, exames e vacinas, só não recebe o acompanhamento.
-              Pode deixar em branco e colocar depois em Membros.
+              Pode deixar em branco e preencher depois na Ficha de cada um ou no Menu → Membros.
             </Text>
             {pendentes.map((m) => (
               <View key={m.id} style={[globalStyles.card, { marginBottom: 12 }]}>

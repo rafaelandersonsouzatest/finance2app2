@@ -155,7 +155,7 @@ export default function EditarMembroModal({
                 onChangeText={salvarNascimento}
               />
               <Text style={globalStyles.helperText}>
-                Coloca a família em ordem (do mais velho ao mais novo) e, na Saúde, mostra as vacinas para a idade.
+                Coloca a família em ordem (do mais velho ao mais novo) e, no módulo Saúde, mostra as vacinas para a idade.
               </Text>
               {!!membro.dataNascimento && (
                 <TouchableOpacity onPress={() => salvarNascimento(null)} style={{ marginTop: 8 }}>

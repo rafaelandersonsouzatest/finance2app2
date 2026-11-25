@@ -213,7 +213,7 @@ export default function ConsultaExameModal({ visivel, item, ficha, ocupado = fal
             ligadoAFinancas
               ? [
                   { texto: 'Cancelar', onPress: () => setConfirmarExclusao(false) },
-                  { texto: 'Só na Saúde', onPress: () => excluir(false) },
+                  { texto: 'Só aqui', onPress: () => excluir(false) },
                   { texto: 'Os dois', style: 'destructive', onPress: () => excluir(true) },
                 ]
               : [

@@ -18,7 +18,7 @@ const OPCOES = [
     titulo: 'Cartão de crédito',
     descricao: 'Vira uma compra no cartão, à vista ou parcelada.',
   },
-  { id: 'nao', icone: 'close-circle-outline', titulo: 'Não registrar em Finanças', descricao: 'Fica só aqui na Saúde.' },
+  { id: 'nao', icone: 'close-circle-outline', titulo: 'Não registrar em Finanças', descricao: 'Fica só aqui, no módulo Saúde.' },
 ];
 
 export default function RegistrarGastoModal({ visivel, item, aoEscolher, aoFechar, onDismiss }) {

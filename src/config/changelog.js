@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.17.1',
+    data: '2026-11-25',
+    texto: 'Saúde: a bolinha da Ficha agora também aparece para quem ainda não respondeu se tem plano de saúde (por exemplo, um membro cadastrado depois), na aba e no card. Textos ajustados para "módulo Saúde".',
+  },
+  {
     versao: '1.17.0',
     data: '2026-11-25',
     texto: 'Saúde: ao entrar pela primeira vez, o app pede sua autorização para guardar dados de saúde (LGPD), a data de nascimento de cada um e quem tem plano de saúde. A aba Ficha mostra a idade e o plano, com uma bolinha quando falta preencher. Nas consultas, escolha Plano, Particular ou SUS (o valor só aparece no particular). A hora é escolhida numa roleta. Ao registrar em Finanças, o "Pago" vem desmarcado; mudou a consulta, Finanças muda junto, e ao excluir o app pergunta se exclui o lançamento também. Membros: você sempre em primeiro e o resto do mais velho para o mais novo; agora dá para arquivar um membro (sai das listas sem apagar nada) ou, ao excluir, escolher o que fica e o que sai de Finanças.',

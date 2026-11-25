@@ -12,7 +12,7 @@ import {
   resumoDoMembro,
   consentiuSaude,
   membrosSemFicha,
-  planoPendente,
+  fichaPendente,
 } from '../utils/saude';
 import { membrosAtivos } from '../utils/membros';
 import { useAuth } from '../auth/useAuth';
@@ -67,7 +67,7 @@ export default function SaudeScreen({ navigation }) {
       <SafeAreaView style={globalStyles.container} edges={['bottom']}>
         <View style={globalStyles.emptyContainer}>
           <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.primary} />
-          <Text style={globalStyles.noDataText}>Vamos preparar a Saúde</Text>
+          <Text style={globalStyles.noDataText}>Vamos configurar o módulo Saúde</Text>
           <Text style={[globalStyles.emptySubtext, { marginBottom: 20 }]}>
             Antes de guardar dados de saúde da família, precisamos da sua autorização (LGPD). Leva um minutinho.
           </Text>
@@ -139,7 +139,7 @@ export default function SaudeScreen({ navigation }) {
               onPress={() => abrirMembro(membro.id)}
               activeOpacity={0.8}
             >
-              {planoPendente(fichaDe(membro.id)) && <View style={globalStyles.pontoPendenteCard} />}
+              {fichaPendente(fichaDe(membro.id)) && <View style={globalStyles.pontoPendenteCard} />}
               <AvatarRenderer avatar={membro.avatar} nome={membro.nome} tamanho={44} />
               <Text style={globalStyles.moduleCardTitle} numberOfLines={1}>
                 {membro.nome}

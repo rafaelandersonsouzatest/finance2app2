@@ -15,6 +15,7 @@ import {
   descricaoDoGasto,
   mudancasParaFinancas,
   planoPendente,
+  fichaPendente,
   textoIdade,
 } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
@@ -275,7 +276,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         tabs={[
           { key: 'consultas', label: 'Consultas', icon: 'stethoscope' },
           { key: 'vacinas', label: 'Vacinas', icon: 'needle' },
-          { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline', pendente: planoPendente(ficha) },
+          { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline', pendente: fichaPendente(ficha) },
         ]}
         activeTab={aba}
         setActiveTab={setAba}
@@ -318,7 +319,12 @@ export default function MembroSaudeScreen({ route, navigation }) {
             </Text>
 
             <Text style={[globalStyles.fichaRotulo, { marginTop: 16 }]}>Plano de saúde</Text>
-            {!ficha?.temPlano ? (
+            {!ficha ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <View style={globalStyles.pontoPendente} />
+                <Text style={globalStyles.fichaAviso}>Falta responder se tem plano</Text>
+              </View>
+            ) : !ficha.temPlano ? (
               <Text style={globalStyles.fichaValor}>Não tem (consultas vêm como SUS)</Text>
             ) : planoPendente(ficha) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>

@@ -291,6 +291,8 @@ Conforme `git status` no momento desta análise:
   (`VERSAO_CONSENTIMENTO_SAUDE`; sem ele a tela Saúde não mostra dado nenhum); (2) **data de nascimento** de quem ainda
   não tem ficha (opcional: com data = acompanhamento completo, sem = só registrar); (3) **plano de saúde**: quem tem e
   operadora/plano/carteirinha ("usar este plano para todos"), ou "preencher depois" → bolinha na aba Ficha e no card.
+  Bolinha (`fichaPendente`, 1.17.1): sem ficha (não respondeu — ex.: cadastrado depois) ou plano sem dados; data em
+  branco não conta (é escolha).
 - **Ficha** (aba): nascimento + idade e plano; editar pela `FichaSaudeModal`. Dados: `dataNascimento` no membro (usado
   no app todo — ordem) e `users/{uid}/fichasSaude/{membroId}` (`temPlano`, `plano`, `respondidoEm`; existir = já
   respondeu). Em breve: tipo sanguíneo, alergias, remédios, contato de emergência.

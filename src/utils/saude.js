@@ -189,9 +189,14 @@ export const membrosSemFicha = (membros, fichas) => {
   return membros.filter((m) => m.ativo !== false && !respondidos.has(m.id));
 };
 
-// Tem plano mas os dados dele ainda não foram preenchidos → bolinha na Ficha.
+// Tem plano mas os dados dele ainda não foram preenchidos.
 export const planoPendente = (ficha) =>
   !!ficha?.temPlano && !(ficha.plano?.operadora || '').trim();
+
+// Bolinha na aba Ficha e no card do membro: ainda não respondeu se tem plano
+// (sem ficha — ex.: cadastrado depois do primeiro acesso) ou tem plano sem os
+// dados. Data de nascimento em branco não conta: é escolha ("só registrar").
+export const fichaPendente = (ficha) => !ficha || planoPendente(ficha);
 
 // Idade em anos completos ("2026-11-25" → número), ou null sem data.
 export function idade(dataNascimento, hoje) {
