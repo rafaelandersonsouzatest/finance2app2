@@ -5,10 +5,15 @@
 // listar toda mudança interna/técnica).
 //
 // 🔹 `versao` (MAIOR.MENOR.CORREÇÃO) é o número que o usuário vê no Sobre —
-// a cada publicação, uma entrada nova com o número seguinte:
-//   - CORREÇÃO (1.10.0 → 1.10.1): só conserto de bug;
-//   - MENOR (1.10.1 → 1.11.0): funcionalidade nova;
-//   - MAIOR (1.x → 2.0.0): mudança grande no app.
+// a cada publicação, uma entrada nova com o número seguinte. Regra do usuário
+// (desde 2026-11-25, depois da 1.18.0):
+//   - ÚLTIMO (1.18.0 → 1.18.1): melhorias, ajustes e consertos dentro de um
+//     módulo que já existe (ex.: ficha, calendário, bolinhas) — depois de
+//     1.18.9 vem 1.18.10;
+//   - MEIO (1.18.x → 1.19.0): módulo novo, ou uma mudança grande num módulo
+//     (ex.: Saúde chegando, Vacinas);
+//   - PRIMEIRO (1.x → 2.0.0): mudança grande no app inteiro.
+// Antes dessa data, o número do meio subia a cada funcionalidade nova.
 // A versão interna do app (`version` no app.json) NÃO acompanha: mudá-la
 // muda a "etiqueta" de compatibilidade e o APK instalado para de receber
 // atualizações. Ela só é igualada a este número quando sai um build novo

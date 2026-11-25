@@ -240,8 +240,10 @@ Resumo rápido — regras práticas para não reintroduzir um bug já corrigido:
 - **Teste de teclado/modal no Expo Go não garante o APK** — já enganou uma vez (ver
   `PROJECT_STATUS.md` seção 24). Mudança de layout com teclado se valida no APK.
 - **Número de versão:** o que o usuário vê no Sobre é o `versao` da primeira entrada de
-  `src/config/changelog.js` (MAIOR.MENOR.CORREÇÃO) — a cada publicação, entrada nova com o número
-  seguinte. O `version` do `app.json` é igualado a ele a cada build novo (APK/loja); ele não entra na
+  `src/config/changelog.js` — a cada publicação, entrada nova com o número seguinte. Regra do usuário
+  (desde 2026-11-25): **último número** para melhorias/ajustes/consertos dentro de um módulo que já existe
+  (1.18.9 → 1.18.10); **número do meio** só para módulo novo ou mudança grande num módulo (ex.: Vacinas);
+  **primeiro** para mudança grande no app inteiro. Detalhes no topo do `changelog.js`. O `version` do `app.json` é igualado a ele a cada build novo (APK/loja); ele não entra na
   etiqueta do `meu-app` (padrão do Expo desde o SDK 58 — conferido em 2026-10-26).
 - O ambiente `meu-app` (APK) usa `runtimeVersion: {policy: "fingerprint"}` (`app.config.js`); os
   demais usam `sdkVersion` (exigido pelo Expo Go). Entrou biblioteca com parte nativa → a
