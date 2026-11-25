@@ -17,6 +17,8 @@ import {
   textoIdade,
   planoParaSalvar,
   consentiuSaude,
+  assinaturaPendenciasSaude,
+  avisoSaudeNovo,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -201,5 +203,21 @@ describe('atendimento, ficha e primeiro acesso', () => {
   it('consentimento: só vale a versão atual', () => {
     expect(consentiuSaude(null)).toBe(false);
     expect(consentiuSaude({ consentimentoSaude: { versao: 1 } })).toBe(true);
+  });
+});
+
+describe('bolinha da tela inicial', () => {
+  const membros = [{ id: 'b' }, { id: 'a' }, { id: 'x', ativo: false }];
+  it('assinatura: sem consentimento; senão, quem falta (sem ficha ou plano sem dados)', () => {
+    expect(assinaturaPendenciasSaude(membros, [], false)).toBe('consentimento');
+    expect(assinaturaPendenciasSaude(membros, [{ id: 'a', temPlano: true }], true)).toBe('a:plano,b:ficha');
+    expect(assinaturaPendenciasSaude(membros, [{ id: 'a' }, { id: 'b' }], true)).toBe('');
+  });
+
+  it('some depois de visto; volta só com pendência nova', () => {
+    expect(avisoSaudeNovo('b:ficha', {})).toBe(true);
+    expect(avisoSaudeNovo('b:ficha', { saudeAvisoVisto: 'b:ficha' })).toBe(false);
+    expect(avisoSaudeNovo('b:ficha,c:ficha', { saudeAvisoVisto: 'b:ficha' })).toBe(true);
+    expect(avisoSaudeNovo('', { saudeAvisoVisto: 'b:ficha' })).toBe(false);
   });
 });

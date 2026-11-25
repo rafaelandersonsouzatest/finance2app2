@@ -2024,6 +2024,17 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.pending
   },
+  // Na tela inicial: no canto do ícone do módulo, como um selo de aviso (à
+  // direita do card fica o selo de teste)
+  pontoPendenteInicio: {
+    position: 'absolute',
+    top: 12,
+    left: 38,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.pending
+  },
   pontoPendente: {
     width: 8,
     height: 8,

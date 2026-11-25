@@ -17,7 +17,7 @@ export const CHANGELOG = [
   {
     versao: '1.17.1',
     data: '2026-11-25',
-    texto: 'Saúde: a bolinha da Ficha agora também aparece para quem ainda não respondeu se tem plano de saúde (por exemplo, um membro cadastrado depois), na aba e no card. Textos ajustados para "módulo Saúde".',
+    texto: 'Saúde: a bolinha da Ficha agora também aparece para quem ainda não respondeu se tem plano de saúde (por exemplo, um membro cadastrado depois), na aba e no card. O card Saúde da tela inicial também ganha a bolinha quando há algo novo para preencher; ela some ao entrar no módulo e só volta se aparecer outra pendência. Textos ajustados para "módulo Saúde".',
   },
   {
     versao: '1.17.0',

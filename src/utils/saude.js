@@ -219,3 +219,25 @@ export function planoParaSalvar(plano) {
   const limpo = { operadora: texto(plano?.operadora), nome: texto(plano?.nome), carteirinha: texto(plano?.carteirinha) };
   return limpo.operadora || limpo.nome || limpo.carteirinha ? limpo : null;
 }
+
+// Bolinha no card Saúde da tela inicial (2026-11-25, decisão do usuário: não
+// pode virar aviso eterno). "Assinatura" das pendências de agora: sem
+// consentimento, membro sem ficha, plano sem dados. Entrar no módulo guarda a
+// assinatura no perfil (`saudeAvisoVisto`) e a bolinha da tela inicial some;
+// ela só volta se surgir pendência NOVA (ex.: membro cadastrado depois).
+// Dentro do módulo (card do membro, aba Ficha), a bolinha fica até preencher.
+export function assinaturaPendenciasSaude(membros, fichas, consentiu) {
+  if (!consentiu) return 'consentimento';
+  return membros
+    .filter((m) => m.ativo !== false)
+    .map((m) => {
+      const ficha = fichas.find((f) => f.id === m.id) || null;
+      if (!ficha) return `${m.id}:ficha`;
+      return planoPendente(ficha) ? `${m.id}:plano` : null;
+    })
+    .filter(Boolean)
+    .sort()
+    .join(',');
+}
+
+export const avisoSaudeNovo = (assinatura, profile) => !!assinatura && assinatura !== (profile?.saudeAvisoVisto || '');

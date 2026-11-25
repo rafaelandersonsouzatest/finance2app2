@@ -18,6 +18,9 @@ import { useAuth } from '../auth/useAuth';
 import { recursoLiberado } from '../config/recursosEmTeste';
 import SeloTestador from '../components/SeloTestador';
 import GradeModulos from '../components/GradeModulos';
+import { useMembros } from '../hooks/useMembros';
+import { useFichasSaude } from '../hooks/useFichasSaude';
+import { assinaturaPendenciasSaude, avisoSaudeNovo, consentiuSaude } from '../utils/saude';
 import { dicaPendente, comDicaVista, DICA_ORGANIZAR_MODULOS } from '../utils/dicas';
 
 // Tela inicial ("casa") do app de organização pessoal com módulos (ROADMAP.md,
@@ -74,6 +77,14 @@ export default function InicioScreen({ navigation }) {
   const mes = resumoDoMes(eventosDoMes);
   const { profile, atualizarPerfil } = useAuth();
   const modulosAtivos = MODULOS_ATIVOS.filter((m) => recursoLiberado(m.chave, profile));
+  // Bolinha no card Saúde: pendência nova desde a última visita ao módulo
+  // (regra em utils/saude.js — assinaturaPendenciasSaude).
+  const { membros, loading: carregandoMembros } = useMembros();
+  const { fichas, loading: carregandoFichas } = useFichasSaude();
+  const pontoSaude =
+    !carregandoMembros &&
+    !carregandoFichas &&
+    avisoSaudeNovo(assinaturaPendenciasSaude(membros, fichas, consentiuSaude(profile)), profile);
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
   const [previa, setPrevia] = useState(null);
   // Modo de organizar os módulos (segurar um módulo liga; "Pronto" desliga).
@@ -150,6 +161,7 @@ export default function InicioScreen({ navigation }) {
           <MaterialCommunityIcons name={modulo.icone} size={destaque ? 32 : 28} color={colors.primary} />
           <Text style={globalStyles.moduleCardTitle}>{modulo.nome}</Text>
           <Text style={globalStyles.moduleCardResumo} numberOfLines={2}>{modulo.resumo}</Text>
+          {modulo.chave === 'saude' && pontoSaude && <View style={globalStyles.pontoPendenteInicio} />}
           <SeloTestador recurso={modulo.chave} style={{ position: 'absolute', top: 10, right: 10 }} />
         </>
       ),

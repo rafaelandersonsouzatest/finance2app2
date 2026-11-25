@@ -13,6 +13,7 @@ import {
   consentiuSaude,
   membrosSemFicha,
   fichaPendente,
+  assinaturaPendenciasSaude,
 } from '../utils/saude';
 import { membrosAtivos } from '../utils/membros';
 import { useAuth } from '../auth/useAuth';
@@ -35,7 +36,7 @@ import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 const MAXIMO_PROXIMOS = 5;
 
 export default function SaudeScreen({ navigation }) {
-  const { profile } = useAuth();
+  const { profile, atualizarPerfil } = useAuth();
   const { membros: todosMembros, loading: carregandoMembros } = useMembros();
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
   const { itens, loading } = useConsultasExames();
@@ -47,6 +48,16 @@ export default function SaudeScreen({ navigation }) {
   const existentes = useMemo(() => deMembrosExistentes(itens, membros), [itens, membros]);
   const { proximos } = useMemo(() => separarProximosEHistorico(existentes, hoje), [existentes, hoje]);
   const nomeDe = (membroId) => membros.find((m) => m.id === membroId)?.nome;
+
+  // Entrou no módulo: as pendências de agora contam como vistas e a bolinha
+  // do card na tela inicial some (volta só com pendência nova).
+  useEffect(() => {
+    if (carregandoMembros || carregandoFichas) return;
+    const assinatura = assinaturaPendenciasSaude(membros, fichas, consentiu);
+    if (assinatura !== (profile?.saudeAvisoVisto || '')) {
+      atualizarPerfil({ saudeAvisoVisto: assinatura }).catch((e) => console.warn('Aviso da Saúde não marcado:', e?.message));
+    }
+  }, [carregandoMembros, carregandoFichas, membros, fichas, consentiu]);
 
   // Abre o primeiro acesso sozinho, uma vez por visita à tela.
   const jaAbriu = useRef(false);
