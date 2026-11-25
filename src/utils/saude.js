@@ -72,12 +72,6 @@ export function resumoDoMembro(itens, membroId, hoje) {
 // "Hoje"/"Amanhã" em minúscula no meio da frase; data fica como está.
 const minusculaNoMeio = (texto) => (/^[A-Z][a-z]/.test(texto) ? texto.toLowerCase() : texto);
 
-// Campo de hora: só números, vira "HH:MM" enquanto digita ("143" → "14:3").
-export function mascararHora(texto) {
-  const numeros = (texto || '').replace(/\D/g, '').slice(0, 4);
-  return numeros.length <= 2 ? numeros : `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
-}
-
 // Hora completa e possível (00:00 a 23:59).
 export function horaValida(hora) {
   const m = /^(\d{2}):(\d{2})$/.exec(hora || '');
@@ -108,3 +102,47 @@ export const devePerguntarGasto = (item) => Number(item?.valor) > 0 && !item?.fi
 // Descrição do lançamento em Finanças: "Consulta Pediatra - Léo".
 export const descricaoDoGasto = (item, nomeMembro) =>
   `${tipoSaude(item.tipo).rotulo} ${item.titulo}${nomeMembro ? ` - ${nomeMembro}` : ''}`;
+
+// Vínculo com o lançamento criado em Finanças (2026-11-25), guardado na
+// consulta em `financasRef`:
+//   gasto:  { tipo: 'gasto', id }
+//   cartão: { tipo: 'cartao', idCompra, parcelaId, parcelas }
+// Consultas registradas antes disso só têm `financas` (sem vínculo) e não
+// sincronizam.
+//
+// Editou a consulta → o que muda no lançamento. Só o que mudou na consulta é
+// levado (não sobrescreve à toa o que a pessoa ajustou em Finanças):
+//   - nome/tipo → descrição (gasto e cartão, todas as parcelas);
+//   - valor → gasto e cartão à vista (1x); parcelado fica em `pendente`;
+//   - data → vencimento do gasto (e o mês dele); no cartão fica em `pendente`
+//     (mudar a data da compra mexe na fatura de cada parcela).
+// Valor apagado (vazio) não zera o lançamento.
+// Retorna null se não há vínculo ou nada a levar.
+export function mudancasParaFinancas(antes, depois, nomeMembro) {
+  const ref = antes?.financasRef;
+  if (!ref) return null;
+  const campos = {};
+  const pendente = [];
+  if (antes.titulo !== depois.titulo || antes.tipo !== depois.tipo) {
+    campos.descricao = descricaoDoGasto(depois, nomeMembro);
+  }
+  const valorMudou = Number(depois.valor) > 0 && Number(depois.valor) !== Number(antes.valor);
+  const dataMudou = !!depois.data && depois.data !== antes.data;
+
+  if (ref.tipo === 'gasto') {
+    if (valorMudou) campos.valor = Number(depois.valor);
+    if (dataMudou) {
+      const [ano, mes] = depois.data.split('-').map(Number);
+      Object.assign(campos, { dataVencimento: depois.data, mes, ano });
+    }
+  } else {
+    if (valorMudou) {
+      if ((ref.parcelas || 1) === 1) campos.valor = Number(depois.valor);
+      else pendente.push('valor');
+    }
+    if (dataMudou) pendente.push('data');
+  }
+
+  if (Object.keys(campos).length === 0 && pendente.length === 0) return null;
+  return { ref, campos, pendente };
+}

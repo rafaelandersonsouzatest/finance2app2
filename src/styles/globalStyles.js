@@ -1978,4 +1978,22 @@ export const globalStyles = StyleSheet.create({
     minHeight: 80,
     textAlignVertical: 'top'
   },
+  // Roleta de hora (SeletorHora): título, ":" entre as rodas e o "Sem hora"
+  // no lugar do valor (mesmo botão do SeletorData)
+  seletorHoraTitulo: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: 10
+  },
+  seletorHoraSeparador: {
+    fontSize: 25,
+    fontWeight: '600',
+    color: colors.primary
+  },
+  dataValueVazio: {
+    fontSize: 16,
+    color: colors.textSecondary
+  },
 });

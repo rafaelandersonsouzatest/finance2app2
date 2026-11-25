@@ -247,9 +247,10 @@ export const useCartoes = (month, year) => {
       });
 
       const batch = writeBatch(db);
-      loteParcelas.forEach((p) => {
+      const idsParcelas = loteParcelas.map((p) => {
         const docRef = doc(collection(db, `${basePath}/cartoes`));
         batch.set(docRef, removerIndefinidos(p));
+        return docRef.id;
       });
       await batch.commit();
 
@@ -264,6 +265,9 @@ export const useCartoes = (month, year) => {
         origem: { agente: 'usuario', canal: 'criacao' },
         usuarioId: user.uid,
       });
+      // 🔹 O que foi criado — a Saúde guarda para manter a consulta e a
+      // compra iguais ao editar (2026-11-25).
+      return { idCompra, parcelaId: idsParcelas[0], parcelas };
     } catch (err) {
       console.error('❌ Erro ao adicionar compra parcelada:', err);
       setError(err.message);
@@ -437,6 +441,10 @@ export const useCartoes = (month, year) => {
         removerIndefinidos({
           ...dadosAtualizados,
           valor: novoValor,
+          // 🔹 Compra à vista (1 parcela): o total É o valor da parcela.
+          // Antes o total ficava com o valor antigo ao editar o valor
+          // (2026-11-25). No parcelado, o total é refeito logo abaixo.
+          ...(!pertenceAUmGrupo && valorMudou ? { valorTotal: novoValor } : {}),
           atualizadoEm: serverTimestamp(),
         })
       );

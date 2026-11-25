@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.16.1',
+    data: '2026-11-25',
+    texto: 'Saúde: a hora agora é escolhida numa roleta, como a data, e os dois campos ficam alinhados. Ao registrar uma consulta em Finanças, o "Pago" vem desmarcado para você confirmar. Mudou o nome, o valor ou a data da consulta? Finanças é atualizado junto; ao excluir, o app pergunta se exclui o lançamento também. Membros aparecem sempre com você em primeiro, em todo o app.',
+  },
+  {
     versao: '1.16.0',
     data: '2026-11-25',
     texto: 'Novo módulo Saúde, em teste: um card para cada pessoa da família, com as consultas e exames marcados e o histórico. Ao anotar o valor de uma consulta ou exame, o app pergunta se ele entra como gasto em Finanças. Vacinas e Ficha chegam nas próximas versões.',

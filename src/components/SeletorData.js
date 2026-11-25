@@ -35,7 +35,7 @@ const vibrarSelecao = () => {
 // (initialScrollIndex), sem a roda "correr" do primeiro item até a data.
 // Só a rolagem do dedo (e o deslize logo depois dele) muda o valor — a
 // rolagem do próprio app (abrir na data, levar até um item tocado) não.
-function Roda({ itens, indice, onMudar }) {
+export function Roda({ itens, indice, onMudar }) {
   const ref = useRef(null);
   const indiceNaTela = useRef(indice);
   const doUsuario = useRef(false);

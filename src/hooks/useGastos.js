@@ -266,6 +266,9 @@ export const useGastos = (mes, ano) => {
         origem: { agente: "usuario", canal: "criacao" },
         usuarioId: user.uid,
       });
+      // 🔹 Id do gasto criado — a Saúde guarda para manter a consulta e o
+      // gasto iguais ao editar (2026-11-25).
+      return docRef.id;
     } catch (err) {
       console.error("Erro ao adicionar gasto:", err);
       setError(err.message);

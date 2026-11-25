@@ -13,6 +13,7 @@ import {
   dadosParaSalvar,
   devePerguntarGasto,
   descricaoDoGasto,
+  mudancasParaFinancas,
 } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
@@ -20,18 +21,22 @@ import { useGastos } from '../hooks/useGastos';
 import { useCartoes } from '../hooks/useCartoes';
 import { useCategorias } from '../hooks/useCategorias';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useAvisoDesfazer } from '../hooks/useAvisoDesfazer';
 import ModernTabs from '../components/ModernTabs';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 import ConsultaExameModal from '../components/saude/ConsultaExameModal';
 import RegistrarGastoModal from '../components/saude/RegistrarGastoModal';
 import ModalCriacao from '../components/ModalCriacao';
 import AlertaModal from '../components/AlertaModal';
+import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Saúde de um membro (2026-11-25). Abas: Consultas e exames (entrega 1);
 // Vacinas e Ficha já ocupam o lugar, com o conteúdo nas próximas entregas
 // (decisão do usuário). Consulta/exame salvo com valor → pergunta se vira
 // gasto (RegistrarGastoModal) e abre o formulário de Finanças já preenchido,
-// como o Mercado faz. Regras: utils/saude.js.
+// como o Mercado faz; o lançamento criado fica ligado à consulta
+// (`financasRef`): editar a consulta atualiza Finanças e excluir pergunta se
+// exclui os dois. Regras: utils/saude.js.
 
 const EM_BREVE = {
   vacinas: {
@@ -62,8 +67,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
   // Finanças: o lançamento entra pelo formulário de Finanças, já preenchido.
   const mesAtual = new Date().getMonth() + 1;
   const anoAtual = new Date().getFullYear();
-  const { addGasto } = useGastos(mesAtual, anoAtual);
-  const { addCartao } = useCartoes(mesAtual, anoAtual);
+  const { addGasto, updateGasto, deleteGasto } = useGastos(mesAtual, anoAtual);
+  const { addCartao, updateCartao, excluirGrupoInteiro } = useCartoes(mesAtual, anoAtual);
   const { categorias } = useCategorias();
 
   const [aba, setAba] = useState('consultas');
@@ -79,6 +84,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [erro, setErro] = useState(null);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
+  const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
 
   useEffect(() => {
     if (membro) navigation.setOptions({ title: membro.nome });
@@ -108,6 +114,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
       if (editando) {
         await atualizarItem(editando.id, dados);
         salvo = { ...editando, ...dados };
+        levarParaFinancas(editando, salvo);
       } else {
         const id = await criarItem(dados);
         salvo = { id, ...dados };
@@ -127,13 +134,47 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
   };
 
-  const excluir = async () => {
+  // Consulta ligada a um lançamento: o que mudou vai junto para Finanças.
+  // Falhar aqui não desfaz a consulta (já salva) — só avisa.
+  const levarParaFinancas = async (antes, depois) => {
+    const mudancas = mudancasParaFinancas(antes, depois, membro?.nome);
+    if (!mudancas) return;
+    const { ref, campos, pendente } = mudancas;
+    try {
+      if (Object.keys(campos).length > 0) {
+        if (ref.tipo === 'gasto') await updateGasto(ref.id, campos);
+        else await updateCartao(ref.parcelaId, campos);
+      }
+      mostrarAviso(
+        pendente.length > 0
+          ? `No cartão, ${pendente.join(' e ')} não mudam sozinhos: ajuste a compra em Finanças.`
+          : 'Atualizado também em Finanças.'
+      );
+    } catch (e) {
+      console.error('Erro ao atualizar Finanças pela consulta:', e);
+      mostrarAviso('Não foi possível atualizar Finanças. Confira lá e ajuste à mão.');
+    }
+  };
+
+  // `comFinancas`: exclui também o lançamento ligado (a pessoa escolheu).
+  const excluir = async (comFinancas = false) => {
     setFormVisivel(false);
+    const ref = editando.financasRef;
     try {
       await excluirItem(editando.id);
     } catch (e) {
       console.error('Erro ao excluir consulta/exame:', e);
       mostrarErro('Não foi possível excluir. Confira a internet e tente de novo.');
+      return;
+    }
+    if (!comFinancas || !ref) return;
+    try {
+      if (ref.tipo === 'gasto') await deleteGasto(ref.id);
+      else await excluirGrupoInteiro(ref.idCompra);
+      mostrarAviso('Excluído também de Finanças.');
+    } catch (e) {
+      console.error('Erro ao excluir o lançamento ligado:', e);
+      mostrarErro('A consulta foi excluída, mas o lançamento continua em Finanças. Exclua por lá.');
     }
   };
 
@@ -151,14 +192,14 @@ export default function MembroSaudeScreen({ route, navigation }) {
       descricao: descricaoDoGasto(item, membro?.nome),
       categoria: categoriaSaude ? { id: categoriaSaude.id, nome: categoriaSaude.nome } : null,
     };
-    // Já aconteceu (ou é hoje): entra como pago nesse dia. Futura: a pagar.
-    const jaFoi = item.data <= hoje;
+    // "Pago" vem sempre desmarcado: a pessoa confirma no formulário se já
+    // pagou (antes, data passada entrava como paga — 2026-11-25).
     setCriacao({
       tipo: opcao,
       item,
       valoresIniciais:
         opcao === 'gasto'
-          ? { ...comuns, valor: item.valor, dataVencimento: data, ...(jaFoi ? { pago: true, dataPagamento: item.data } : {}) }
+          ? { ...comuns, valor: item.valor, dataVencimento: data }
           : { ...comuns, valorTotal: item.valor, dataCompra: data },
     });
     abrirDepoisDeFechar(() => setCriacaoVisivel(true));
@@ -169,15 +210,21 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const salvarLancamento = async (valores) => {
     setCriacaoVisivel(false);
     const [ano, mes] = criacao.item.data.split('-').map(Number);
+    let financasRef;
     try {
-      if (criacao.tipo === 'gasto') await addGasto({ ...valores, mes, ano });
-      else await addCartao({ ...valores, mes, ano });
+      if (criacao.tipo === 'gasto') {
+        const id = await addGasto({ ...valores, mes, ano });
+        financasRef = { tipo: 'gasto', id };
+      } else {
+        const criado = await addCartao({ ...valores, mes, ano });
+        financasRef = { tipo: 'cartao', ...criado };
+      }
     } catch (e) {
       console.error('Erro ao registrar em Finanças:', e);
       mostrarErro('Não foi possível registrar em Finanças. Tente de novo editando a consulta.');
       return;
     }
-    atualizarItem(criacao.item.id, { financas: criacao.tipo }).catch((e) =>
+    atualizarItem(criacao.item.id, { financas: criacao.tipo, financasRef }).catch((e) =>
       console.warn('Registro em Finanças não marcado na consulta:', e?.message)
     );
   };
@@ -283,6 +330,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
       />
 
       <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
+      <AvisoDesfazer aviso={aviso} aoFechar={fecharAviso} />
     </SafeAreaView>
   );
 }

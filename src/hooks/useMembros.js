@@ -13,7 +13,7 @@ import {
 import { db } from '../config/firebase';
 import { useAuth } from '../auth/useAuth';
 import { getBasePath } from '../utils/firestorePaths';
-import { isMembroProprietario } from '../utils/membros';
+import { isMembroProprietario, ordenarMembros } from '../utils/membros';
 import { gerarAvatarPadrao } from '../utils/avatar';
 
 // =========================================================
@@ -54,8 +54,12 @@ export const useMembros = () => {
           // usuário no Modo Família).
           ehProprietario: d.data().ehProprietario || false,
           uid: d.data().uid || null,
+          // 🔹 Data de nascimento (ISO, opcional — Saúde, 2026-11-25): define
+          // a ordem dos membros em todo o app (ver ordenarMembros).
+          dataNascimento: d.data().dataNascimento || null,
         }));
-        setMembros(lista);
+        // Dono primeiro, depois do mais velho ao mais novo — ver ordenarMembros.
+        setMembros(ordenarMembros(lista));
         setLoading(false);
       },
       (err) => {

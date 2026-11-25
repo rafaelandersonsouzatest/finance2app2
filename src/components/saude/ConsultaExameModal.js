@@ -4,12 +4,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
+import SeletorHora from '../SeletorHora';
 import CampoMonetario from '../CampoMonetario';
 import AlertaModal from '../AlertaModal';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { TIPOS_SAUDE, tipoSaude, mascararHora, horaValida } from '../../utils/saude';
+import { TIPOS_SAUDE, tipoSaude } from '../../utils/saude';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
@@ -50,9 +51,16 @@ export default function ConsultaExameModal({ visivel, item, ocupado = false, aoS
   }, [visivel]);
 
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
-  const horaIncompleta = !!form.hora && !horaValida(form.hora);
-  const pronto = !!form.titulo.trim() && !!form.data && !horaIncompleta && !ocupado;
+  const pronto = !!form.titulo.trim() && !!form.data && !ocupado;
   const tipo = tipoSaude(form.tipo);
+  // Ligada a um lançamento (financasRef): pergunta se exclui os dois.
+  // Registrada antes do vínculo existir: só avisa que fica lá.
+  const ligadoAFinancas = !!item?.financasRef;
+  const registradoSemLigacao = !ligadoAFinancas && (item?.financas === 'gasto' || item?.financas === 'cartao');
+  const excluir = (comFinancas) => {
+    setConfirmarExclusao(false);
+    aoExcluir(comFinancas);
+  };
 
   const campo = (rotulo, chave, placeholder, extra = {}) => (
     <>
@@ -140,18 +148,9 @@ export default function ConsultaExameModal({ visivel, item, ocupado = false, aoS
             </View>
             <View style={{ flex: 2 }}>
               <Text style={[globalStyles.label, { marginTop: 14 }]}>Hora (opcional)</Text>
-              <TextInput
-                style={globalStyles.input}
-                value={form.hora}
-                onChangeText={(v) => mudar('hora', mascararHora(v))}
-                placeholder="14:30"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="number-pad"
-                maxLength={5}
-              />
+              <SeletorHora value={form.hora} onChange={(v) => mudar('hora', v)} />
             </View>
           </View>
-          {horaIncompleta && <Text style={globalStyles.errorText}>Hora incompleta ou inválida (ex: 09:15).</Text>}
 
           {campo(form.tipo === 'exame' ? 'Laboratório ou clínica (opcional)' : 'Profissional (opcional)', 'profissional', form.tipo === 'exame' ? 'Ex: Laboratório São Lucas' : 'Ex: Dra. Ana')}
           {campo('Local (opcional)', 'local', 'Ex: Clínica Centro, sala 12')}
@@ -174,23 +173,26 @@ export default function ConsultaExameModal({ visivel, item, ocupado = false, aoS
           onClose={() => setConfirmarExclusao(false)}
           titulo={`Excluir ${tipo.rotulo.toLowerCase()}`}
           mensagem={`Deseja realmente excluir "${item?.titulo || ''}"?${
-            item?.financas === 'gasto' || item?.financas === 'cartao'
-              ? '\n\nO que foi registrado em Finanças continua lá.'
-              : ''
+            ligadoAFinancas
+              ? '\n\nTambém foi registrado em Finanças. Excluir o lançamento de lá junto?'
+              : registradoSemLigacao
+                ? '\n\nO que foi registrado em Finanças continua lá.'
+                : ''
           }`}
           icone="trash-can-outline"
           corIcone={colors.error}
-          botoes={[
-            { texto: 'Cancelar', onPress: () => setConfirmarExclusao(false) },
-            {
-              texto: 'Excluir',
-              style: 'destructive',
-              onPress: () => {
-                setConfirmarExclusao(false);
-                aoExcluir();
-              },
-            },
-          ]}
+          botoes={
+            ligadoAFinancas
+              ? [
+                  { texto: 'Cancelar', onPress: () => setConfirmarExclusao(false) },
+                  { texto: 'Só na Saúde', onPress: () => excluir(false) },
+                  { texto: 'Os dois', style: 'destructive', onPress: () => excluir(true) },
+                ]
+              : [
+                  { texto: 'Cancelar', onPress: () => setConfirmarExclusao(false) },
+                  { texto: 'Excluir', style: 'destructive', onPress: () => excluir(false) },
+                ]
+          }
         />
       </View>
     </JanelaModal>

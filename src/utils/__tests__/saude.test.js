@@ -4,11 +4,11 @@ import {
   deMembrosExistentes,
   textoQuando,
   resumoDoMembro,
-  mascararHora,
   horaValida,
   dadosParaSalvar,
   devePerguntarGasto,
   descricaoDoGasto,
+  mudancasParaFinancas,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -67,11 +67,7 @@ describe('saude', () => {
     expect(resumoDoMembro(itens, 'outro', HOJE)).toBe('Nada agendado');
   });
 
-  it('campo de hora: só números, vira HH:MM; só aceita hora possível', () => {
-    expect(mascararHora('1')).toBe('1');
-    expect(mascararHora('143')).toBe('14:3');
-    expect(mascararHora('14:30')).toBe('14:30');
-    expect(mascararHora('143099')).toBe('14:30');
+  it('hora: só aceita hora possível', () => {
     expect(horaValida('14:30')).toBe(true);
     expect(horaValida('00:00')).toBe(true);
     expect(horaValida('24:00')).toBe(false);
@@ -110,5 +106,34 @@ describe('saude', () => {
     expect(devePerguntarGasto({ valor: 150, financas: 'gasto' })).toBe(false);
     expect(descricaoDoGasto({ tipo: 'consulta', titulo: 'Pediatra' }, 'Léo')).toBe('Consulta Pediatra - Léo');
     expect(descricaoDoGasto({ tipo: 'exame', titulo: 'Hemograma' }, '')).toBe('Exame Hemograma');
+  });
+});
+
+describe('mudancasParaFinancas', () => {
+  const base = { tipo: 'consulta', titulo: 'Pediatra', data: '2026-12-03', valor: 300 };
+  const gasto = { ...base, financasRef: { tipo: 'gasto', id: 'g1' } };
+  const cartao1x = { ...base, financasRef: { tipo: 'cartao', idCompra: 'c', parcelaId: 'p1', parcelas: 1 } };
+  const cartao3x = { ...base, financasRef: { tipo: 'cartao', idCompra: 'c', parcelaId: 'p1', parcelas: 3 } };
+
+  it('sem vínculo ou sem mudança: nada a fazer', () => {
+    expect(mudancasParaFinancas(base, { ...base, valor: 400 }, 'Léo')).toBeNull();
+    expect(mudancasParaFinancas(gasto, { ...base, observacoes: 'jejum' }, 'Léo')).toBeNull();
+  });
+
+  it('gasto: leva nome, valor e data (com o mês)', () => {
+    const r = mudancasParaFinancas(gasto, { ...base, titulo: 'Dentista', valor: 350, data: '2027-01-10' }, 'Léo');
+    expect(r.campos).toEqual({ descricao: 'Consulta Dentista - Léo', valor: 350, dataVencimento: '2027-01-10', mes: 1, ano: 2027 });
+    expect(r.pendente).toEqual([]);
+  });
+
+  it('valor apagado não zera o lançamento', () => {
+    expect(mudancasParaFinancas(gasto, { ...base, valor: null }, 'Léo')).toBeNull();
+  });
+
+  it('cartão: 1x leva o valor; parcelado e data ficam para ajustar em Finanças', () => {
+    expect(mudancasParaFinancas(cartao1x, { ...base, valor: 320 }, 'Léo').campos).toEqual({ valor: 320 });
+    const r = mudancasParaFinancas(cartao3x, { ...base, titulo: 'Dentista', valor: 320, data: '2026-12-05' }, 'Léo');
+    expect(r.campos).toEqual({ descricao: 'Consulta Dentista - Léo' });
+    expect(r.pendente).toEqual(['valor', 'data']);
   });
 });

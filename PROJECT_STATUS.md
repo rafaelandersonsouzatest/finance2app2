@@ -270,16 +270,26 @@ Conforme `git status` no momento desta análise:
   com "em breve" (decisão do usuário). Consultas: **Agendados** (de hoje em diante) e **Histórico** — a data passou,
   vai sozinha para o histórico (regra do usuário; o dia de hoje inteiro ainda é "agendado").
 - **Formulário** (`components/saude/ConsultaExameModal.js`): consulta ou exame, o quê, data (roleta), hora opcional
-  (campo com máscara HH:MM), profissional/laboratório, local, **valor** e observações (opcionais).
+  (roleta `SeletorHora`, minutos de 5 em 5, "Sem hora" — desde a 1.16.1; antes era digitada e "14"/"930" davam
+  inválida), profissional/laboratório, local, **valor** e observações (opcionais).
 - **Valor → Finanças** (regra do usuário): salvo com valor e ainda sem resposta, pergunta "Registrar em Finanças?"
   (`RegistrarGastoModal`: à vista / cartão / não registrar) e abre o formulário de Finanças já preenchido (descrição
-  "Consulta Pediatra - Léo", categoria Saúde, data da consulta; já aconteceu = gasto pago naquele dia), como o Mercado.
+  "Consulta Pediatra - Léo", categoria Saúde, data da consulta; "Pago" sempre desmarcado — a pessoa confirma, desde a 1.16.1), como o Mercado.
   A resposta fica em `financas` ('gasto' | 'cartao' | 'nao') e não pergunta de novo; cancelar o formulário de Finanças
   não marca nada (pergunta na próxima edição).
+- **Consulta ligada ao lançamento** (1.16.1): o lançamento criado fica em `financasRef` (`{tipo:'gasto', id}` ou
+  `{tipo:'cartao', idCompra, parcelaId, parcelas}`; `addGasto`/`addCartao` passaram a devolver o que criaram). Editar a
+  consulta leva só o que mudou (`mudancasParaFinancas`): nome → descrição; valor → gasto e cartão 1x; data → vencimento
+  do gasto. Cartão parcelado (valor) e data da compra no cartão não mudam sozinhos — aviso para ajustar em Finanças.
+  Excluir a consulta pergunta "Só na Saúde" / "Os dois". Consultas registradas antes da 1.16.1 não têm vínculo.
+  De quebra: editar o valor de uma compra 1x no cartão agora atualiza também o `valorTotal` (antes ficava o antigo).
+- **Ordem dos membros em todo o app** (1.16.1, regra do usuário — `ordenarMembros` em `utils/membros.js`, aplicada no
+  `useMembros`): dono primeiro; depois quem tem `dataNascimento`, do mais velho ao mais novo; depois quem não tem, na
+  ordem de cadastro.
 - **Excluir membro** (regra do usuário, opção "a"): a confirmação avisa quantas consultas/exames ele tem e apaga tudo
   junto num lote só (`useMembros.excluirMembro(id, documentosJuntos)`).
 - **Dados:** `users/{uid}/consultasExames` (`membroId`, `tipo`, `titulo`, `data`, `hora`, `profissional`, `local`,
-  `observacoes`, `valor`, `financas`) — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
+  `observacoes`, `valor`, `financas`, `financasRef`) — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
   conta. Regras: `utils/saude.js` (testado, `saude.test.js`); dados: `hooks/useConsultasExames.js`.
 - **Próximas entregas:** 1b calendário da saúde (📅 no topo); vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
