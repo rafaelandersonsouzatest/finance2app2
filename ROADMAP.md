@@ -363,7 +363,7 @@ Anotado para quando a publicação for retomada — **não iniciar sem alinhar**
 Um card por membro; dentro, tudo da saúde dele. Fases (uma entrega por vez):
 
 1. **Fase 1 — sem servidor:** consultas e exames (✅ entrega 1a, a testar — `PROJECT_STATUS.md` seção 5.5) →
-   calendário da saúde no topo (1b) → vacinas → ficha (sangue, alergias, remédios contínuos, plano, contato de emergência).
+   calendário da saúde no topo (1b, ✅ 1.18.0) → vacinas → ficha (sangue, alergias, remédios contínuos, plano, contato de emergência).
 2. **Fase 2 — lembretes:** notificações locais (`expo-notifications` já está no APK desde a 1.11.6, sem uso), numa
    camada comum que depois sirva a Finanças (vencimentos) e Limpeza; remédios com horário.
 3. **Fase 3 — com o Blaze (decisão do usuário: depois da fase 1):** ler o cartão de vacina por foto ou PDF (Meu SUS

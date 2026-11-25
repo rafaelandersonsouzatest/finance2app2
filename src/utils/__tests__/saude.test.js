@@ -19,6 +19,7 @@ import {
   consentiuSaude,
   assinaturaPendenciasSaude,
   avisoSaudeNovo,
+  agendaSaudeDoMes,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -219,5 +220,36 @@ describe('bolinha da tela inicial', () => {
     expect(avisoSaudeNovo('b:ficha', { saudeAvisoVisto: 'b:ficha' })).toBe(false);
     expect(avisoSaudeNovo('b:ficha,c:ficha', { saudeAvisoVisto: 'b:ficha' })).toBe(true);
     expect(avisoSaudeNovo('', { saudeAvisoVisto: 'b:ficha' })).toBe(false);
+  });
+});
+
+describe('calendário da saúde', () => {
+  const membros = [{ id: 'm1' }, { id: 'm2' }, { id: 'arq', ativo: false }];
+  const itens = [
+    { id: 'a', membroId: 'm1', titulo: 'Pediatra', data: '2026-11-30', hora: '14:00' },
+    { id: 'b', membroId: 'm2', titulo: 'Dentista', data: '2026-11-30', hora: '09:00' },
+    { id: 'c', membroId: 'm1', titulo: 'Hemograma', data: '2026-11-10', hora: null },
+    { id: 'd', membroId: 'arq', titulo: 'Arquivado', data: '2026-11-12', hora: null },
+    { id: 'e', membroId: 'sumiu', titulo: 'Excluído', data: '2026-11-13', hora: null },
+    { id: 'f', membroId: 'm1', titulo: 'Outro mês', data: '2026-12-01', hora: null },
+  ];
+
+  it('agrupa por dia, só do mês e de membros ativos; ordena pela hora', () => {
+    const dias = agendaSaudeDoMes(itens, membros, 2026, 11, HOJE);
+    expect(Object.keys(dias).sort()).toEqual(['2026-11-10', '2026-11-30']);
+    expect(dias['2026-11-30'].itens.map((i) => i.id)).toEqual(['b', 'a']);
+  });
+
+  it('agendado = hoje em diante; antes de hoje = já passou', () => {
+    const dias = agendaSaudeDoMes([...itens, { id: 'h', membroId: 'm2', titulo: 'Hoje', data: HOJE }], membros, 2026, 11, HOJE);
+    expect(dias['2026-11-30'].agendado).toBe(true);
+    expect(dias[HOJE].agendado).toBe(true);
+    expect(dias['2026-11-10'].agendado).toBe(false);
+  });
+
+  it('filtro por pessoa', () => {
+    const dias = agendaSaudeDoMes(itens, membros, 2026, 11, HOJE, 'm2');
+    expect(Object.keys(dias)).toEqual(['2026-11-30']);
+    expect(dias['2026-11-30'].itens.map((i) => i.id)).toEqual(['b']);
   });
 });

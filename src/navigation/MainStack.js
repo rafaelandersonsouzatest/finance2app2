@@ -33,6 +33,7 @@ import MalaScreen from '../screens/MalaScreen';
 import SaudeScreen from '../screens/SaudeScreen';
 import MembroSaudeScreen from '../screens/MembroSaudeScreen';
 import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
+import AgendaSaudeScreen from '../screens/AgendaSaudeScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -121,9 +122,28 @@ export default function MainStack() {
       <Stack.Screen
         name="Saude"
         component={SaudeScreen}
-        options={{ title: 'Saúde', headerRight: () => <SeloTestador recurso="saude" /> }}
+        options={({ navigation }) => ({
+          title: 'Saúde',
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <SeloTestador recurso="saude" />
+              {/* Calendário da saúde (1b): mesmo botão do 📅 da Limpeza. */}
+              <TouchableOpacity
+                onPress={() => {
+                  vibrarLeve();
+                  navigation.navigate('AgendaSaude');
+                }}
+                style={globalStyles.cabecalhoBotao}
+                accessibilityLabel="Calendário da saúde"
+              >
+                <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          ),
+        })}
       />
       <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
+      <Stack.Screen name="AgendaSaude" component={AgendaSaudeScreen} options={{ title: 'Calendário da saúde' }} />
       <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Configurar módulo Saúde' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen

@@ -17,10 +17,10 @@ import { TIPOS_SAUDE, tipoSaude, ATENDIMENTOS, atendimentoInicial } from '../../
 // roleta, dd-mm-aaaa); quem chama converte com dadosParaSalvar (utils/saude.js).
 // `ficha`: a ficha do membro — define o atendimento já marcado numa consulta
 // nova (Plano para quem tem plano, SUS para quem não tem). Valor só no particular.
-const formVazio = (ficha) => ({
+const formVazio = (ficha, dataInicial) => ({
   tipo: 'consulta',
   titulo: '',
-  data: formatarDataParaExibicao(normalizarParaISO(new Date())),
+  data: formatarDataParaExibicao(dataInicial || normalizarParaISO(new Date())),
   hora: '',
   profissional: '',
   local: '',
@@ -29,7 +29,8 @@ const formVazio = (ficha) => ({
   observacoes: '',
 });
 
-export default function ConsultaExameModal({ visivel, item, ficha, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
+// `dataInicial` (ISO): data já escolhida para um item novo (calendário).
+export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
   const [form, setForm] = useState(() => formVazio(ficha));
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
@@ -50,7 +51,7 @@ export default function ConsultaExameModal({ visivel, item, ficha, ocupado = fal
             valor: item.valor || 0,
             observacoes: item.observacoes || '',
           }
-        : formVazio(ficha)
+        : formVazio(ficha, dataInicial)
     );
   }, [visivel]);
 

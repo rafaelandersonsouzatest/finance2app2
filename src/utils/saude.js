@@ -241,3 +241,22 @@ export function assinaturaPendenciasSaude(membros, fichas, consentiu) {
 }
 
 export const avisoSaudeNovo = (assinatura, profile) => !!assinatura && assinatura !== (profile?.saudeAvisoVisto || '');
+
+// ---------- Calendário da saúde (1b, 2026-11-25) ----------
+// Consultas e exames de um mês, por dia: { 'yyyy-mm-dd': { itens, agendado } }.
+// Só de membros ativos (arquivados e excluídos ficam de fora); `membroId`
+// filtra uma pessoa só (null = todos). `agendado`: o dia é hoje ou depois
+// (fundo azul); senão, já passou (ponto cinza). Dentro do dia: hora → nome.
+export function agendaSaudeDoMes(itens, membros, ano, mes, hoje, membroId = null) {
+  const ativos = new Set(membros.filter((m) => m.ativo !== false).map((m) => m.id));
+  const prefixo = `${ano}-${String(mes).padStart(2, '0')}-`;
+  const dias = {};
+  itens
+    .filter((i) => i.data?.startsWith(prefixo) && ativos.has(i.membroId) && (!membroId || i.membroId === membroId))
+    .sort(compararCrescente)
+    .forEach((i) => {
+      if (!dias[i.data]) dias[i.data] = { itens: [], agendado: i.data >= hoje };
+      dias[i.data].itens.push(i);
+    });
+  return dias;
+}

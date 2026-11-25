@@ -53,9 +53,9 @@ const EM_BREVE = {
 };
 
 export default function MembroSaudeScreen({ route, navigation }) {
-  const { membroId, abrirItemId } = route.params || {};
+  const { membroId, abrirItemId, novaData } = route.params || {};
   const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
-  const { fichaDe, salvarFicha } = useFichasSaude();
+  const { fichaDe, salvarFicha, loading: carregandoFichas } = useFichasSaude();
   const ficha = fichaDe(membroId);
   const { itens, loading, criarItem, atualizarItem, excluirItem } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
@@ -76,6 +76,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [formVisivel, setFormVisivel] = useState(false);
   // Item aberto no formulário (null = novo). Fica guardado enquanto a janela fecha.
   const [editando, setEditando] = useState(null);
+  // Data já escolhida para um item novo (veio do calendário; null = hoje).
+  const [dataNova, setDataNova] = useState(null);
   const [salvando, setSalvando] = useState(false);
   // Pergunta "Registrar em Finanças?" sobre este item (já salvo, com id).
   const [perguntaItem, setPerguntaItem] = useState(null);
@@ -100,11 +102,23 @@ export default function MembroSaudeScreen({ route, navigation }) {
     if (alvo) abrir(alvo);
   }, [abrirItemId, loading]);
 
+  // Veio do calendário em "Adicionar neste dia": formulário novo já na data.
+  // Espera a ficha e o membro: o atendimento já marcado depende do plano.
+  useEffect(() => {
+    if (!novaData || carregandoFichas || !membro) return;
+    navigation.setParams({ novaData: undefined });
+    vibrarLeve();
+    setEditando(null);
+    setDataNova(novaData);
+    setFormVisivel(true);
+  }, [novaData, carregandoFichas, !!membro]);
+
   const mostrarErro = (mensagem) => abrirDepoisDeFechar(() => setErro(mensagem));
 
   const abrir = (item) => {
     vibrarLeve();
     setEditando(item);
+    setDataNova(null);
     setFormVisivel(true);
   };
 
@@ -368,6 +382,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
       <ConsultaExameModal
         visivel={formVisivel}
         item={editando}
+        dataInicial={dataNova}
         ficha={ficha}
         ocupado={salvando}
         aoSalvar={salvar}

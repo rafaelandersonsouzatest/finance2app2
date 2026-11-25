@@ -307,7 +307,12 @@ Conforme `git status` no momento desta análise:
 - **Dados:** `users/{uid}/consultasExames` (`membroId`, `tipo`, `titulo`, `data`, `hora`, `profissional`, `local`,
   `observacoes`, `atendimento`, `valor`, `financas`, `financasRef`) e `fichasSaude` — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
   conta. Regras: `utils/saude.js` (testado, `saude.test.js`); dados: `hooks/useConsultasExames.js`.
-- **Próximas entregas:** 1b calendário da saúde (📅 no topo); vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
+- **Calendário da saúde** (1b, 1.18.0, `AgendaSaudeScreen`, 📅 no topo do módulo): mês com consultas/exames dos membros
+  ativos (`agendaSaudeDoMes`), marcação igual para todos (decisão do usuário): fundo azul = agendado, ponto cinza = já
+  passou; filtro por pessoa (Todos · cada um); tocar no item abre na tela do membro; "Adicionar neste dia" → "Para
+  quem?" (`EscolherMembroModal`; pula se há filtro ou um membro só) → tela do membro com `novaData`, que abre o
+  formulário já na data (a tela do membro continua dona do formulário e do "vira gasto").
+- **Próximas entregas:** vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
   por foto/PDF e anexos. Ver `ROADMAP.md`.
 

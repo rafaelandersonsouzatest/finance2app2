@@ -2056,6 +2056,26 @@ export const globalStyles = StyleSheet.create({
     color: colors.pending,
     fontWeight: '600'
   },
+  // Calendário da saúde (AgendaSaudeScreen): dia agendado (fundo azul), dia
+  // escolhido (borda) e o ponto cinza da legenda ("já passou")
+  calendarioDiaAgendado: {
+    backgroundColor: colors.primary + '18',
+    borderRadius: 6
+  },
+  calendarioDiaSelecionado: {
+    borderWidth: 2,
+    borderColor: colors.primary,
+    borderRadius: 6
+  },
+  calendarioDiaTexto: {
+    color: colors.textPrimary
+  },
+  saudeLegendaPassado: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.textSecondary
+  },
   // Excluir membro (ExcluirMembroModal): o que sai e o que fica, por tipo
   excluirMembroApagar: {
     fontSize: 13,

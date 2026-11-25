@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.18.0',
+    data: '2026-11-25',
+    texto: 'Saúde: novo calendário (📅 no topo do módulo) com as consultas e exames do mês de toda a família. Dá para ver uma pessoa só, tocar num dia para ver o que tem e "Adicionar neste dia" já com a data escolhida.',
+  },
+  {
     versao: '1.17.1',
     data: '2026-11-25',
     texto: 'Saúde: a bolinha da Ficha agora também aparece para quem ainda não respondeu se tem plano de saúde (por exemplo, um membro cadastrado depois), na aba e no card. O card Saúde da tela inicial também ganha a bolinha quando há algo novo para preencher; ela some ao entrar no módulo e só volta se aparecer outra pendência. Textos ajustados para "módulo Saúde".',
