@@ -1,0 +1,29 @@
+import { View, Text, TouchableOpacity } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../../styles/globalStyles';
+import { colors } from '../../styles/colors';
+import { formatarBRL } from '../../utils/formatarValor';
+import { tipoSaude, textoQuando } from '../../utils/saude';
+
+// Uma consulta ou exame numa lista da Saúde. `nomeMembro`: mostrado na tela
+// Saúde (lista de todos); na tela do membro, não.
+export default function LinhaConsultaExame({ item, hoje, nomeMembro, aoTocar }) {
+  const tipo = tipoSaude(item.tipo);
+  const detalhes = [textoQuando(item, hoje), item.profissional, item.local].filter(Boolean).join(' · ');
+  return (
+    <TouchableOpacity style={globalStyles.listItem} onPress={aoTocar} activeOpacity={0.8}>
+      <View style={globalStyles.listItemContent}>
+        <MaterialCommunityIcons name={tipo.icone} size={24} color={colors.primary} style={globalStyles.listItemIcon} />
+        <View style={globalStyles.listItemInfo}>
+          <Text style={globalStyles.listItemTitle} numberOfLines={1}>
+            {nomeMembro ? `${nomeMembro} · ${item.titulo}` : item.titulo}
+          </Text>
+          <Text style={globalStyles.listItemSubtitle} numberOfLines={2}>
+            {tipo.rotulo} · {detalhes}
+          </Text>
+        </View>
+        {!!item.valor && <Text style={globalStyles.listItemSubtitle}>{formatarBRL(item.valor)}</Text>}
+      </View>
+    </TouchableOpacity>
+  );
+}

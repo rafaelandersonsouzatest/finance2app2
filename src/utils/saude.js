@@ -1,0 +1,110 @@
+import { normalizarParaISO } from './formatarData';
+
+// Módulo Saúde (2026-11-25) — entrega 1: consultas e exames de cada membro.
+// Regras do usuário: data passada vai sozinha para o histórico (o dia de hoje
+// inteiro ainda conta como "próximo"); valor é opcional e, informado, o app
+// pergunta se vira gasto em Finanças. Dados: hooks/useConsultasExames.js.
+
+export const TIPOS_SAUDE = {
+  consulta: { id: 'consulta', rotulo: 'Consulta', icone: 'stethoscope', exemplo: 'Ex: Pediatra, Dentista' },
+  exame: { id: 'exame', rotulo: 'Exame', icone: 'test-tube', exemplo: 'Ex: Hemograma, Raio-X' },
+};
+
+export const tipoSaude = (id) => TIPOS_SAUDE[id] || TIPOS_SAUDE.consulta;
+
+// Dias de `hoje` até `data` (ISO yyyy-mm-dd); negativo = passou. Em UTC só
+// para a conta não sofrer com horário de verão — as datas já são do celular.
+export function diasAte(data, hoje) {
+  const emDias = (iso) => {
+    const [a, m, d] = iso.split('-').map(Number);
+    return Date.UTC(a, m - 1, d) / 86400000;
+  };
+  return Math.round(emDias(data) - emDias(hoje));
+}
+
+// Data, depois hora (sem hora fica por último no dia), depois nome.
+function compararCrescente(a, b) {
+  if (a.data !== b.data) return a.data < b.data ? -1 : 1;
+  const ha = a.hora || '99:99';
+  const hb = b.hora || '99:99';
+  if (ha !== hb) return ha < hb ? -1 : 1;
+  return (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR');
+}
+
+// Próximos (de hoje em diante, o mais perto em cima) e histórico (o mais
+// recente em cima).
+export function separarProximosEHistorico(itens, hoje) {
+  const ordenados = [...itens].filter((i) => i.data).sort(compararCrescente);
+  return {
+    proximos: ordenados.filter((i) => i.data >= hoje),
+    historico: ordenados.filter((i) => i.data < hoje).reverse(),
+  };
+}
+
+// Só os de membros que existem (o de um membro excluído não aparece).
+export const deMembrosExistentes = (itens, membros) => {
+  const ids = new Set(membros.map((m) => m.id));
+  return itens.filter((i) => ids.has(i.membroId));
+};
+
+export const doMembro = (itens, membroId) => itens.filter((i) => i.membroId === membroId);
+
+// "Hoje às 14:30", "Amanhã", "03/12", "03/12/2027" (outro ano).
+export function textoQuando(item, hoje) {
+  const dias = diasAte(item.data, hoje);
+  const [a, m, d] = item.data.split('-');
+  let texto;
+  if (dias === 0) texto = 'Hoje';
+  else if (dias === 1) texto = 'Amanhã';
+  else if (dias === -1) texto = 'Ontem';
+  else texto = a === hoje.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${a}`;
+  return item.hora ? `${texto} às ${item.hora}` : texto;
+}
+
+// Linha do card do membro na tela Saúde.
+export function resumoDoMembro(itens, membroId, hoje) {
+  const { proximos } = separarProximosEHistorico(doMembro(itens, membroId), hoje);
+  if (proximos.length === 0) return 'Nada agendado';
+  const proximo = proximos[0];
+  const quando = textoQuando({ ...proximo, hora: null }, hoje);
+  return `Próximo: ${proximo.titulo} · ${minusculaNoMeio(quando)}`;
+}
+// "Hoje"/"Amanhã" em minúscula no meio da frase; data fica como está.
+const minusculaNoMeio = (texto) => (/^[A-Z][a-z]/.test(texto) ? texto.toLowerCase() : texto);
+
+// Campo de hora: só números, vira "HH:MM" enquanto digita ("143" → "14:3").
+export function mascararHora(texto) {
+  const numeros = (texto || '').replace(/\D/g, '').slice(0, 4);
+  return numeros.length <= 2 ? numeros : `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
+}
+
+// Hora completa e possível (00:00 a 23:59).
+export function horaValida(hora) {
+  const m = /^(\d{2}):(\d{2})$/.exec(hora || '');
+  return !!m && Number(m[1]) < 24 && Number(m[2]) < 60;
+}
+
+// O que vai para o Firestore a partir do formulário (data dd-mm-aaaa da
+// roleta → ISO; campos vazios viram null, nunca undefined).
+export function dadosParaSalvar(form, membroId) {
+  const texto = (v) => (v || '').trim() || null;
+  return {
+    membroId,
+    tipo: tipoSaude(form.tipo).id,
+    titulo: (form.titulo || '').trim(),
+    data: normalizarParaISO(form.data),
+    hora: horaValida(form.hora) ? form.hora : null,
+    profissional: texto(form.profissional),
+    local: texto(form.local),
+    observacoes: texto(form.observacoes),
+    valor: Number(form.valor) > 0 ? Number(form.valor) : null,
+  };
+}
+
+// Valor informado e ainda sem resposta sobre Finanças → perguntar.
+// (`financas`: 'gasto' | 'cartao' | 'nao' depois que a pessoa respondeu.)
+export const devePerguntarGasto = (item) => Number(item?.valor) > 0 && !item?.financas;
+
+// Descrição do lançamento em Finanças: "Consulta Pediatra - Léo".
+export const descricaoDoGasto = (item, nomeMembro) =>
+  `${tipoSaude(item.tipo).rotulo} ${item.titulo}${nomeMembro ? ` - ${nomeMembro}` : ''}`;

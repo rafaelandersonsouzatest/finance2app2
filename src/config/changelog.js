@@ -15,6 +15,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.16.0',
+    data: '2026-11-25',
+    texto: 'Novo módulo Saúde, em teste: um card para cada pessoa da família, com as consultas e exames marcados e o histórico. Ao anotar o valor de uma consulta ou exame, o app pergunta se ele entra como gasto em Finanças. Vacinas e Ficha chegam nas próximas versões.',
+  },
+  {
     versao: '1.15.0',
     data: '2026-11-15',
     texto: 'Mercado, Limpeza e Malas agora estão liberados para todos. Limpeza: ao marcar uma tarefa ou um cômodo inteiro, aparece "Desfazer" embaixo da tela por alguns segundos; segure o círculo para desmarcar a última vez. Mercado: um campo só para adicionar e procurar — enquanto você digita, a lista mostra o que já tem com aquele nome.',

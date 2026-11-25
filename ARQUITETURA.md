@@ -2080,3 +2080,18 @@ não aplicou o padding — medido no aparelho). A casca faz a conta: nos eventos
 `measureInWindow`, compara com `altura da tela − altura do teclado` e aplica a diferença como
 `paddingBottom`. Funciona porque o modal é translúcido (coordenadas = tela inteira). Da
 biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`App.js`).
+
+## 23. Módulo Saúde (🚧 2026-11-25)
+
+- **Coleções:** `users/{uid}/consultasExames` — um documento por consulta/exame, com o `membroId` (não fica dentro do
+  membro: `membros` é compartilhado com Finanças e a Saúde vai crescer). Vacinas e ficha virão em
+  `users/{uid}/saude/{membroId}` (um documento por membro, lista dentro, como os cômodos). No Modo Família, trocam
+  para `getBasePath(user, true)` como as demais.
+- **Camadas:** regras puras em `utils/saude.js` (separar próximos/histórico, ordem data → hora → nome, textos, máscara
+  de hora, `dadosParaSalvar` sem `undefined`); dados em `hooks/useConsultasExames.js` (sobre `useColecaoDoUsuario`);
+  telas `SaudeScreen` (dona de membros + itens) e `MembroSaudeScreen` (dona também de `useGastos`/`useCartoes`/
+  `useCategorias`, só para o "vira gasto" — mesmo desenho do `ListaComprasScreen`).
+- **Vira gasto:** `RegistrarGastoModal` → `ModalCriacao` de Finanças preenchido → `addGasto`/`addCartao` com `mes`/`ano`
+  da data da consulta → grava `financas` na consulta. Trocas de janela com `useTrocaDeModal`.
+- **Excluir membro:** `useMembros.excluirMembro(id, documentosJuntos)` apaga membro + documentos dele num `writeBatch`
+  (tudo ou nada); a `MembrosScreen` monta a lista e o aviso.

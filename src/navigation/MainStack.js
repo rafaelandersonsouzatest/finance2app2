@@ -30,6 +30,8 @@ import ComodoScreen from '../screens/ComodoScreen';
 import AgendaLimpezaScreen from '../screens/AgendaLimpezaScreen';
 import MalasScreen from '../screens/MalasScreen';
 import MalaScreen from '../screens/MalaScreen';
+import SaudeScreen from '../screens/SaudeScreen';
+import MembroSaudeScreen from '../screens/MembroSaudeScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -114,6 +116,13 @@ export default function MainStack() {
         options={{ title: 'Malas', headerRight: () => <SeloTestador recurso="malas" /> }}
       />
       <Stack.Screen name="Mala" component={MalaScreen} options={{ title: 'Mala' }} />
+      {/* Módulo Saúde (2026-11-25): consultas e exames de cada membro. */}
+      <Stack.Screen
+        name="Saude"
+        component={SaudeScreen}
+        options={{ title: 'Saúde', headerRight: () => <SeloTestador recurso="saude" /> }}
+      />
+      <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen
         name="AlterarSenha"

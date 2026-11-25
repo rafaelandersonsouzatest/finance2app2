@@ -12,7 +12,8 @@
 // Uso: `recursoLiberado('mercado', profile)`, com o `profile` do useAuth().
 // Histórico: 'mercado' (2026-10-26), 'limpeza' e 'malas' (2026-10-27) ficaram
 // em teste até a 1.15.0 (2026-11-15), quando foram lançados para todos.
-const EM_TESTE = [];
+// 'saude' (2026-11-25): entrega 1, consultas e exames.
+const EM_TESTE = ['saude'];
 
 export function recursoLiberado(recurso, profile, emTeste = EM_TESTE) {
   if (!emTeste.includes(recurso)) return true;

@@ -1972,4 +1972,10 @@ export const globalStyles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600'
   },
+  // ── 17. Saúde ───────────────────────────────────────────────────────
+  // Campo de observações (várias linhas) do formulário de consulta/exame
+  inputObservacoes: {
+    minHeight: 80,
+    textAlignVertical: 'top'
+  },
 });

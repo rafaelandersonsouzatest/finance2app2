@@ -4,11 +4,11 @@ import {
   doc,
   setDoc,
   updateDoc,
-  deleteDoc,
   onSnapshot,
   query,
   orderBy,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../auth/useAuth';
@@ -109,7 +109,10 @@ export const useMembros = () => {
     }
   };
 
-  const excluirMembro = async (id) => {
+  // `documentosJuntos`: caminhos (a partir do basePath, ex.
+  // 'consultasExames/abc') de dados do membro que saem junto, no mesmo lote —
+  // ou sai tudo, ou nada (Saúde, 2026-11-25).
+  const excluirMembro = async (id, documentosJuntos = []) => {
     if (!user?.uid) throw new Error('Usuário não autenticado.');
 
     // 🔹 O membro-espelho do dono da conta não pode ser excluído aqui —
@@ -121,7 +124,10 @@ export const useMembros = () => {
 
     try {
       const basePath = getBasePath(user);
-      await deleteDoc(doc(db, `${basePath}/membros`, id));
+      const lote = writeBatch(db);
+      lote.delete(doc(db, `${basePath}/membros`, id));
+      documentosJuntos.forEach((caminho) => lote.delete(doc(db, `${basePath}/${caminho}`)));
+      await lote.commit();
     } catch (err) {
       console.error('Erro ao excluir membro:', err);
       setError(err.message);

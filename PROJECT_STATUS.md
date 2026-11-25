@@ -261,6 +261,30 @@ Conforme `git status` no momento desta análise:
   (criar/renomear pelo nome, com sugestões). Liberação em `config/recursosEmTeste.js`; quem não é testador não vê os
   dois módulos (nem como "em breve"). Coleções cobertas pela regra de subcoleções e incluídas na exclusão de conta.
 
+## 5.5 Módulo Saúde — entrega 1a: consultas e exames (🚧 2026-11-25, só testador, a testar)
+
+- **Tela Saúde** (`SaudeScreen`): "Próximos" (até 5, de todos os membros; tocar abre o item na tela do membro) e
+  "Família" — um card por membro (avatar, "Próximo: Pediatra · amanhã" / "Nada agendado") + "Cadastrar membro" (leva a
+  Membros). Na tela inicial, o card Saúde fica ativo para testador e continua "Em breve" para os demais.
+- **Tela do membro** (`MembroSaudeScreen`): abas **Consultas | Vacinas | Ficha** — Vacinas e Ficha já ocupam o lugar
+  com "em breve" (decisão do usuário). Consultas: **Agendados** (de hoje em diante) e **Histórico** — a data passou,
+  vai sozinha para o histórico (regra do usuário; o dia de hoje inteiro ainda é "agendado").
+- **Formulário** (`components/saude/ConsultaExameModal.js`): consulta ou exame, o quê, data (roleta), hora opcional
+  (campo com máscara HH:MM), profissional/laboratório, local, **valor** e observações (opcionais).
+- **Valor → Finanças** (regra do usuário): salvo com valor e ainda sem resposta, pergunta "Registrar em Finanças?"
+  (`RegistrarGastoModal`: à vista / cartão / não registrar) e abre o formulário de Finanças já preenchido (descrição
+  "Consulta Pediatra - Léo", categoria Saúde, data da consulta; já aconteceu = gasto pago naquele dia), como o Mercado.
+  A resposta fica em `financas` ('gasto' | 'cartao' | 'nao') e não pergunta de novo; cancelar o formulário de Finanças
+  não marca nada (pergunta na próxima edição).
+- **Excluir membro** (regra do usuário, opção "a"): a confirmação avisa quantas consultas/exames ele tem e apaga tudo
+  junto num lote só (`useMembros.excluirMembro(id, documentosJuntos)`).
+- **Dados:** `users/{uid}/consultasExames` (`membroId`, `tipo`, `titulo`, `data`, `hora`, `profissional`, `local`,
+  `observacoes`, `valor`, `financas`) — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
+  conta. Regras: `utils/saude.js` (testado, `saude.test.js`); dados: `hooks/useConsultasExames.js`.
+- **Próximas entregas:** 1b calendário da saúde (📅 no topo); vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
+  completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
+  por foto/PDF e anexos. Ver `ROADMAP.md`.
+
 ## 6. Pendências técnicas (arquitetura/dívida)
 
 Ver `ARQUITETURA.md` para o mapeamento completo de pastas/fluxos. Resumo das maiores dívidas:

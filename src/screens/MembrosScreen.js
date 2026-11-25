@@ -24,6 +24,8 @@ import { globalStyles } from "../styles/globalStyles";
 import AlertaModal from "../components/AlertaModal";
 import { vibrarLeve, vibrarSucesso } from "../utils/haptics";
 import { useMembros } from "../hooks/useMembros";
+import { useConsultasExames } from "../hooks/useConsultasExames";
+import { doMembro } from "../utils/saude";
 import { useAuth } from "../auth/useAuth";
 import { isMembroProprietario } from "../utils/membros";
 import AvatarRenderer from "../components/AvatarRenderer";
@@ -35,6 +37,9 @@ export default function MembrosScreen() {
   const [novoNome, setNovoNome] = useState("");
   const [membroEditandoId, setMembroEditandoId] = useState(null);
   const membroEditando = membros.find((m) => m.id === membroEditandoId) || null;
+  // Saúde (2026-11-25): consultas e exames do membro saem junto com ele.
+  const { itens: itensSaude } = useConsultasExames();
+  const saudeDoEditado = membroEditando ? doMembro(itensSaude, membroEditando.id) : [];
   const [alerta, setAlerta] = useState({
     visivel: false,
     titulo: "",
@@ -163,7 +168,19 @@ export default function MembrosScreen() {
             ? atualizarPerfil({ avatarUrl: novoAvatar })
             : atualizarMembro(membroEditando.id, { avatar: novoAvatar })
         }
-        aoExcluir={() => excluirMembro(membroEditando.id)}
+        aoExcluir={() =>
+          excluirMembro(
+            membroEditando.id,
+            saudeDoEditado.map((item) => `consultasExames/${item.id}`)
+          )
+        }
+        avisoExclusao={
+          saudeDoEditado.length === 0
+            ? null
+            : saudeDoEditado.length === 1
+              ? "A consulta ou exame registrado na Saúde também será apagado."
+              : `As ${saudeDoEditado.length} consultas e exames registrados na Saúde também serão apagados.`
+        }
       />
     </KeyboardAvoidingView>
   );

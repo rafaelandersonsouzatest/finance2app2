@@ -26,6 +26,9 @@ export default function EditarMembroModal({
   aoRenomear,
   aoSalvarAvatar,
   aoExcluir,
+  // Frase extra na confirmação de exclusão (ex.: "As 3 consultas e exames
+  // dele também serão apagados.").
+  avisoExclusao,
 }) {
   const [novoNome, setNovoNome] = useState("");
   const [salvandoNome, setSalvandoNome] = useState(false);
@@ -131,7 +134,7 @@ export default function EditarMembroModal({
           visible={confirmarExclusao}
           onClose={() => setConfirmarExclusao(false)}
           titulo="Excluir membro"
-          mensagem={`Deseja realmente excluir "${membro.nome}"?`}
+          mensagem={`Deseja realmente excluir "${membro.nome}"?${avisoExclusao ? `\n\n${avisoExclusao}` : ""}`}
           icone="trash-can-outline"
           corIcone={colors.error}
           botoes={[

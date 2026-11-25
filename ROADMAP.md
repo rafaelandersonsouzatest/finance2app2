@@ -357,3 +357,30 @@ Anotado para quando a publicação for retomada — **não iniciar sem alinhar**
     `users/{uid}/**` e as reservas de CPF. Cuidados: pessoa com conta nos dois bancos (escolher ou
     juntar), conflito de reserva de CPF, e fazer **uma vez só, perto da publicação**, com o ambiente de
     teste congelado.
+
+## Módulo Saúde — proposta aprovada (2026-11-25)
+
+Um card por membro; dentro, tudo da saúde dele. Fases (uma entrega por vez):
+
+1. **Fase 1 — sem servidor:** consultas e exames (✅ entrega 1a, a testar — `PROJECT_STATUS.md` seção 5.5) →
+   calendário da saúde no topo (1b) → vacinas → ficha (sangue, alergias, remédios contínuos, plano, contato de emergência).
+2. **Fase 2 — lembretes:** notificações locais (`expo-notifications` já está no APK desde a 1.11.6, sem uso), numa
+   camada comum que depois sirva a Finanças (vencimentos) e Limpeza; remédios com horário.
+3. **Fase 3 — com o Blaze (decisão do usuário: depois da fase 1):** ler o cartão de vacina por foto ou PDF (Meu SUS
+   Digital) com IA, num servidor nosso (a chave não pode ficar no app), sempre com conferência antes de salvar;
+   anexos (receita, pedido e resultado de exame — o Storage também exige o Blaze). O Blaze destrava também as Conexões
+   e a nota fiscal do Mercado: decidir uma vez para os três.
+
+Decisões do usuário:
+- **Vacinas:** calendário do **SUS e da SBIm** (rede particular), mais "outra vacina" livre. Marcar em lote, data
+  opcional ("tomei", sem lembrar quando).
+- **Nascimento não é obrigatório:** o app explica por que pede e a pessoa escolhe, por membro, **acompanhamento
+  completo** (com nascimento: o app calcula atrasadas/próximas) ou **só registrar** (sem cálculo).
+- **Campanhas** (gripe, COVID): vacina recorrente ("tomei a de 2026"); datas e público de cada campanha num documento
+  de configuração no Firestore, editado pelo console (sem publicar versão) — faixa "campanha aberta" e pendência para
+  quem é do público.
+- **Vacina nova no calendário:** não há fonte oficial legível por programa; atualizar o arquivo e publicar por OTA
+  (1–2 vezes por ano). Na fase de IA, no máximo um aviso de "parece que mudou" para aprovação — nunca automático.
+- **Valor da consulta/exame:** opcional; informado, o app pergunta se vira gasto (✅ na entrega 1a).
+- **LGPD:** dado de saúde é sensível — antes da loja, consentimento no primeiro acesso ao módulo e linha na política
+  de privacidade; PIN/biometria ganha importância.

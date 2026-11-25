@@ -40,6 +40,7 @@ const MODULOS_ATIVOS = [
   { chave: 'mercado', nome: 'Mercado', icone: 'cart-outline', resumo: 'Listas de compras', rota: 'Mercado' },
   { chave: 'limpeza', nome: 'Limpeza', icone: 'broom', resumo: 'Cômodos e tarefas da casa', rota: 'Limpeza' },
   { chave: 'malas', nome: 'Malas', icone: 'bag-suitcase-outline', resumo: 'O que levar na viagem', rota: 'Malas' },
+  { chave: 'saude', nome: 'Saúde', icone: 'heart-pulse', resumo: 'Consultas e exames da família', rota: 'Saude' },
 ];
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [
@@ -157,7 +158,8 @@ export default function InicioScreen({ navigation }) {
 
   // "Em breve": depois dos funcionando, parados (não mudam de lugar).
   const cardsEmBreve = [
-    ...MODULOS_EM_BREVE.map((modulo) => (
+    // Módulo em teste (ex.: Saúde) continua "Em breve" para quem não é testador.
+    ...MODULOS_EM_BREVE.filter((m) => !modulosAtivos.some((a) => a.chave === m.chave)).map((modulo) => (
       <TouchableOpacity
         key={modulo.chave}
         style={[globalStyles.moduleCard, globalStyles.moduleCardEmBreve, { width: '100%', height: '100%' }]}
