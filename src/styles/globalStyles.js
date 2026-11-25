@@ -1996,4 +1996,83 @@ export const globalStyles = StyleSheet.create({
     fontSize: 16,
     color: colors.textSecondary
   },
+  // Primeiro acesso da Saúde (ConfigurarSaudeScreen)
+  saudeEtapaPasso: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 4
+  },
+  saudeEtapaTitulo: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    marginBottom: 8
+  },
+  saudeEtapaTexto: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.textSecondary,
+    marginBottom: 16
+  },
+  // Bolinha de "falta preencher" (plano de saúde): no card do membro e na aba Ficha
+  pontoPendenteCard: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.pending
+  },
+  pontoPendente: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.pending
+  },
+  // Ficha de saúde: rótulo e valor de cada linha
+  fichaRotulo: {
+    fontSize: 13,
+    color: colors.textSecondary
+  },
+  fichaValor: {
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginTop: 2
+  },
+  fichaAviso: {
+    fontSize: 14,
+    color: colors.pending,
+    fontWeight: '600'
+  },
+  // Excluir membro (ExcluirMembroModal): o que sai e o que fica, por tipo
+  excluirMembroApagar: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.error
+  },
+  excluirMembroFica: {
+    fontSize: 13,
+    color: colors.textSecondary
+  },
+  // Editar membro: botão de arquivar/reativar (contorno, sem fundo)
+  botaoContorno: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  botaoContornoTexto: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  // Etiqueta "Arquivado" ao lado do nome do membro
+  etiquetaArquivado: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontStyle: 'italic'
+  },
 });

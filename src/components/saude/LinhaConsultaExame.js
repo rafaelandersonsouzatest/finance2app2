@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarBRL } from '../../utils/formatarValor';
-import { tipoSaude, textoQuando } from '../../utils/saude';
+import { tipoSaude, textoQuando, ATENDIMENTOS } from '../../utils/saude';
 
 // Uma consulta ou exame numa lista da Saúde. `nomeMembro`: mostrado na tela
 // Saúde (lista de todos); na tela do membro, não.
@@ -22,7 +22,15 @@ export default function LinhaConsultaExame({ item, hoje, nomeMembro, aoTocar }) 
             {tipo.rotulo} · {detalhes}
           </Text>
         </View>
-        {!!item.valor && <Text style={globalStyles.listItemSubtitle}>{formatarBRL(item.valor)}</Text>}
+        {/* Particular com valor: o valor; plano/SUS: de onde foi. */}
+        {item.valor ? (
+          <Text style={globalStyles.listItemSubtitle}>{formatarBRL(item.valor)}</Text>
+        ) : (
+          ATENDIMENTOS[item.atendimento] &&
+          item.atendimento !== 'particular' && (
+            <Text style={globalStyles.listItemSubtitle}>{ATENDIMENTOS[item.atendimento].rotulo}</Text>
+          )
+        )}
       </View>
     </TouchableOpacity>
   );

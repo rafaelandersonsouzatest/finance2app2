@@ -10,24 +10,27 @@ import AlertaModal from '../AlertaModal';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { TIPOS_SAUDE, tipoSaude } from '../../utils/saude';
+import { TIPOS_SAUDE, tipoSaude, ATENDIMENTOS, atendimentoInicial } from '../../utils/saude';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
 // roleta, dd-mm-aaaa); quem chama converte com dadosParaSalvar (utils/saude.js).
-const formVazio = () => ({
+// `ficha`: a ficha do membro — define o atendimento já marcado numa consulta
+// nova (Plano para quem tem plano, SUS para quem não tem). Valor só no particular.
+const formVazio = (ficha) => ({
   tipo: 'consulta',
   titulo: '',
   data: formatarDataParaExibicao(normalizarParaISO(new Date())),
   hora: '',
   profissional: '',
   local: '',
+  atendimento: atendimentoInicial(null, ficha),
   valor: 0,
   observacoes: '',
 });
 
-export default function ConsultaExameModal({ visivel, item, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
-  const [form, setForm] = useState(formVazio);
+export default function ConsultaExameModal({ visivel, item, ficha, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
+  const [form, setForm] = useState(() => formVazio(ficha));
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
   // Só recarrega ao abrir (não a cada mudança do item na lista).
@@ -43,10 +46,11 @@ export default function ConsultaExameModal({ visivel, item, ocupado = false, aoS
             hora: item.hora || '',
             profissional: item.profissional || '',
             local: item.local || '',
+            atendimento: atendimentoInicial(item, ficha),
             valor: item.valor || 0,
             observacoes: item.observacoes || '',
           }
-        : formVazio()
+        : formVazio(ficha)
     );
   }, [visivel]);
 
@@ -155,12 +159,36 @@ export default function ConsultaExameModal({ visivel, item, ocupado = false, aoS
           {campo(form.tipo === 'exame' ? 'Laboratório ou clínica (opcional)' : 'Profissional (opcional)', 'profissional', form.tipo === 'exame' ? 'Ex: Laboratório São Lucas' : 'Ex: Dra. Ana')}
           {campo('Local (opcional)', 'local', 'Ex: Clínica Centro, sala 12')}
 
-          <CampoMonetario
-            label="Valor (opcional)"
-            valor={form.valor}
-            onChange={(v) => mudar('valor', v)}
-            style={{ marginTop: 14 }}
-          />
+          <Text style={[globalStyles.label, { marginTop: 14 }]}>Atendimento</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {Object.values(ATENDIMENTOS).map((opcao) => {
+              const ativo = form.atendimento === opcao.id;
+              return (
+                <TouchableOpacity
+                  key={opcao.id}
+                  style={[
+                    globalStyles.mercadoChip,
+                    { flex: 1, alignItems: 'center', paddingVertical: 10 },
+                    ativo && globalStyles.mercadoChipAtivo,
+                  ]}
+                  onPress={() => mudar('atendimento', opcao.id)}
+                >
+                  <Text style={[globalStyles.modalOptionText, ativo && globalStyles.modalOptionTextSelected]}>
+                    {opcao.rotulo}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {form.atendimento === 'particular' && (
+            <CampoMonetario
+              label="Valor (opcional)"
+              valor={form.valor}
+              onChange={(v) => mudar('valor', v)}
+              style={{ marginTop: 14 }}
+            />
+          )}
 
           {campo('Observações (opcional)', 'observacoes', 'Ex: levar exames anteriores, ir em jejum', {
             multiline: true,

@@ -32,6 +32,7 @@ import MalasScreen from '../screens/MalasScreen';
 import MalaScreen from '../screens/MalaScreen';
 import SaudeScreen from '../screens/SaudeScreen';
 import MembroSaudeScreen from '../screens/MembroSaudeScreen';
+import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -123,6 +124,7 @@ export default function MainStack() {
         options={{ title: 'Saúde', headerRight: () => <SeloTestador recurso="saude" /> }}
       />
       <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
+      <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Preparar a Saúde' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen
         name="AlterarSenha"

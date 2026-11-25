@@ -24,22 +24,18 @@ import { globalStyles } from "../styles/globalStyles";
 import AlertaModal from "../components/AlertaModal";
 import { vibrarLeve, vibrarSucesso } from "../utils/haptics";
 import { useMembros } from "../hooks/useMembros";
-import { useConsultasExames } from "../hooks/useConsultasExames";
-import { doMembro } from "../utils/saude";
 import { useAuth } from "../auth/useAuth";
-import { isMembroProprietario } from "../utils/membros";
+import { isMembroProprietario, membrosAtivos } from "../utils/membros";
 import AvatarRenderer from "../components/AvatarRenderer";
-import EditarMembroModal from "../components/EditarMembroModal";
+import EditarMembroModal, { acoesDoMembro } from "../components/EditarMembroModal";
 
 export default function MembrosScreen() {
-  const { membros, loading, adicionarMembro, atualizarMembro, excluirMembro } = useMembros();
+  const apiMembros = useMembros();
+  const { membros, loading, adicionarMembro } = apiMembros;
   const { atualizarPerfil } = useAuth();
   const [novoNome, setNovoNome] = useState("");
   const [membroEditandoId, setMembroEditandoId] = useState(null);
   const membroEditando = membros.find((m) => m.id === membroEditandoId) || null;
-  // Saúde (2026-11-25): consultas e exames do membro saem junto com ele.
-  const { itens: itensSaude } = useConsultasExames();
-  const saudeDoEditado = membroEditando ? doMembro(itensSaude, membroEditando.id) : [];
   const [alerta, setAlerta] = useState({
     visivel: false,
     titulo: "",
@@ -88,6 +84,7 @@ export default function MembrosScreen() {
         <AvatarRenderer avatar={item.avatar} nome={item.nome} variante="mini" />
         <Text style={[globalStyles.listItemTitle, { marginLeft: 8 }]}>
           {item.nome}{isMembroProprietario(item) ? " (você)" : ""}
+          {item.ativo === false && <Text style={globalStyles.etiquetaArquivado}> · arquivado</Text>}
         </Text>
       </View>
       <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
@@ -135,7 +132,7 @@ export default function MembrosScreen() {
       </View>
 
       <FlatList
-        data={membros}
+        data={[...membrosAtivos(membros), ...membros.filter((m) => m.ativo === false)]}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         ListEmptyComponent={
@@ -158,29 +155,7 @@ export default function MembrosScreen() {
         onFechar={() => setMembroEditandoId(null)}
         membro={membroEditando}
         seedPadraoAvatar={membroEditando?.id}
-        aoRenomear={(novoNome) =>
-          isMembroProprietario(membroEditando)
-            ? atualizarPerfil({ apelido: novoNome })
-            : atualizarMembro(membroEditando.id, { nome: novoNome })
-        }
-        aoSalvarAvatar={(novoAvatar) =>
-          isMembroProprietario(membroEditando)
-            ? atualizarPerfil({ avatarUrl: novoAvatar })
-            : atualizarMembro(membroEditando.id, { avatar: novoAvatar })
-        }
-        aoExcluir={() =>
-          excluirMembro(
-            membroEditando.id,
-            saudeDoEditado.map((item) => `consultasExames/${item.id}`)
-          )
-        }
-        avisoExclusao={
-          saudeDoEditado.length === 0
-            ? null
-            : saudeDoEditado.length === 1
-              ? "A consulta ou exame registrado na Saúde também será apagado."
-              : `As ${saudeDoEditado.length} consultas e exames registrados na Saúde também serão apagados.`
-        }
+        {...acoesDoMembro(membroEditando, apiMembros, atualizarPerfil)}
       />
     </KeyboardAvoidingView>
   );

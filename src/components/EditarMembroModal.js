@@ -17,6 +17,9 @@ import AvatarRenderer from "./AvatarRenderer";
 import AvatarEditor from "./AvatarEditor";
 import AlertaModal from "./AlertaModal";
 import AreaFormulario from "./AreaFormulario";
+import SeletorData from "./SeletorData";
+import ExcluirMembroModal from "./ExcluirMembroModal";
+import { formatarDataParaExibicao, normalizarParaISO } from "../utils/formatarData";
 
 export default function EditarMembroModal({
   visivel,
@@ -25,18 +28,24 @@ export default function EditarMembroModal({
   seedPadraoAvatar,
   aoRenomear,
   aoSalvarAvatar,
+  // Data de nascimento (ISO ou null) — opcional; define a ordem dos membros
+  // e, na Saúde, as vacinas pela idade (2026-11-25).
+  aoSalvarNascimento,
+  // Arquivar/reativar (2026-11-25): sai das listas sem apagar nada.
+  aoArquivar,
+  aoReativar,
+  // Excluir com escolha (ExcluirMembroModal): `aoContarDados()` e
+  // `aoExcluir(colecoesParaApagar)`.
+  aoContarDados,
   aoExcluir,
-  // Frase extra na confirmação de exclusão (ex.: "As 3 consultas e exames
-  // dele também serão apagados.").
-  avisoExclusao,
 }) {
   const [novoNome, setNovoNome] = useState("");
   const [salvandoNome, setSalvandoNome] = useState(false);
   const [erroNome, setErroNome] = useState(null);
   const [editorAvatarVisivel, setEditorAvatarVisivel] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
-  const [excluindo, setExcluindo] = useState(false);
   const [erroExclusao, setErroExclusao] = useState(null);
+  const [arquivando, setArquivando] = useState(false);
 
   // 🔹 Só recarrega ao abrir — mesmo princípio já usado em ModalEdicao.js e
   // AvatarEditor.js ("atualiza só ao abrir, não a cada re-render").
@@ -45,11 +54,32 @@ export default function EditarMembroModal({
     setNovoNome(membro?.nome || "");
     setErroNome(null);
     setErroExclusao(null);
+    setConfirmarExclusao(false);
   }, [visivel]);
 
   if (!membro) return null;
 
   const proprietario = isMembroProprietario(membro);
+  const arquivado = membro.ativo === false;
+
+  const salvarNascimento = (dataDaRoleta) =>
+    aoSalvarNascimento?.(dataDaRoleta ? normalizarParaISO(dataDaRoleta) : null).catch((err) =>
+      setErroNome(err?.message || "Não foi possível salvar a data. Tente novamente.")
+    );
+
+  const arquivarOuReativar = async () => {
+    if (arquivando) return;
+    try {
+      setArquivando(true);
+      await (arquivado ? aoReativar() : aoArquivar());
+      setConfirmarExclusao(false);
+      onFechar();
+    } catch (err) {
+      setErroExclusao(err?.message || "Não foi possível salvar. Tente novamente.");
+    } finally {
+      setArquivando(false);
+    }
+  };
 
   const salvarNome = async () => {
     const nomeLimpo = novoNome.trim();
@@ -117,8 +147,50 @@ export default function EditarMembroModal({
             )}
           </TouchableOpacity>
 
+          {!!aoSalvarNascimento && (
+            <>
+              <Text style={[globalStyles.label, { marginTop: 20 }]}>Data de nascimento (opcional)</Text>
+              <SeletorData
+                value={membro.dataNascimento ? formatarDataParaExibicao(membro.dataNascimento) : ""}
+                onChangeText={salvarNascimento}
+              />
+              <Text style={globalStyles.helperText}>
+                Coloca a família em ordem (do mais velho ao mais novo) e, na Saúde, mostra as vacinas para a idade.
+              </Text>
+              {!!membro.dataNascimento && (
+                <TouchableOpacity onPress={() => salvarNascimento(null)} style={{ marginTop: 8 }}>
+                  <Text style={globalStyles.cancelButtonText}>Tirar a data</Text>
+                </TouchableOpacity>
+              )}
+            </>
+          )}
+
           {/* 🔹 O proprietário da conta não pode ser excluído aqui — excluir
               a conta em si é um fluxo à parte (ver ContaScreen.js). */}
+          {!proprietario && !!aoArquivar && (
+            <TouchableOpacity
+              style={[globalStyles.botaoContorno, { marginTop: 24, paddingVertical: 12 }]}
+              onPress={arquivarOuReativar}
+              disabled={arquivando}
+            >
+              {arquivando ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <>
+                  <MaterialIcons name={arquivado ? "unarchive" : "archive"} size={20} color={colors.primary} style={{ marginRight: 8 }} />
+                  <Text style={globalStyles.botaoContornoTexto}>{arquivado ? "Reativar membro" : "Arquivar membro"}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+          {!proprietario && !!aoArquivar && (
+            <Text style={globalStyles.helperText}>
+              {arquivado
+                ? "Arquivado: não aparece nas listas, mas tudo dele continua guardado."
+                : "Arquivar tira das listas sem apagar nada. Dá para reativar depois."}
+            </Text>
+          )}
+
           {!proprietario && (
             <TouchableOpacity
               style={[globalStyles.modalBotaoAdd, { marginTop: 24, backgroundColor: colors.error }]}
@@ -130,34 +202,17 @@ export default function EditarMembroModal({
           )}
         </AreaFormulario>
 
-        <AlertaModal
-          visible={confirmarExclusao}
-          onClose={() => setConfirmarExclusao(false)}
-          titulo="Excluir membro"
-          mensagem={`Deseja realmente excluir "${membro.nome}"?${avisoExclusao ? `\n\n${avisoExclusao}` : ""}`}
-          icone="trash-can-outline"
-          corIcone={colors.error}
-          botoes={[
-            { texto: "Cancelar", onPress: () => setConfirmarExclusao(false) },
-            {
-              texto: "Excluir",
-              style: "destructive",
-              onPress: async () => {
-                if (excluindo) return;
-                try {
-                  setExcluindo(true);
-                  await aoExcluir();
-                  setConfirmarExclusao(false);
-                  onFechar();
-                } catch (err) {
-                  setConfirmarExclusao(false);
-                  setErroExclusao(err?.message || "Não foi possível excluir. Tente novamente.");
-                } finally {
-                  setExcluindo(false);
-                }
-              },
-            },
-          ]}
+        <ExcluirMembroModal
+          visivel={confirmarExclusao}
+          nome={membro.nome}
+          aoContar={aoContarDados}
+          aoArquivar={!arquivado && aoArquivar ? arquivarOuReativar : undefined}
+          aoFechar={() => setConfirmarExclusao(false)}
+          aoExcluir={async (apagar) => {
+            await aoExcluir(apagar);
+            setConfirmarExclusao(false);
+            onFechar();
+          }}
         />
 
         <AlertaModal
@@ -180,4 +235,24 @@ export default function EditarMembroModal({
       </View>
     </JanelaModal>
   );
+}
+
+// Ações da EditarMembroModal ligadas ao Firestore — as duas telas que a abrem
+// (MembrosScreen e GerenciarMembrosModal) usam esta mesma ligação.
+// `api`: o retorno do useMembros. O proprietário edita nome/avatar pelo
+// perfil (sincroniza o membro-espelho — ver useAuth.js); o resto grava
+// direto no membro.
+export function acoesDoMembro(membro, api, atualizarPerfil) {
+  if (!membro) return {};
+  const dono = isMembroProprietario(membro);
+  return {
+    aoRenomear: (nome) => (dono ? atualizarPerfil({ apelido: nome }) : api.atualizarMembro(membro.id, { nome })),
+    aoSalvarAvatar: (avatar) =>
+      dono ? atualizarPerfil({ avatarUrl: avatar }) : api.atualizarMembro(membro.id, { avatar }),
+    aoSalvarNascimento: (dataNascimento) => api.atualizarMembro(membro.id, { dataNascimento }),
+    aoArquivar: () => api.arquivarMembro(membro.id),
+    aoReativar: () => api.reativarMembro(membro.id),
+    aoContarDados: () => api.contarDadosDoMembro(membro.id),
+    aoExcluir: (apagar) => api.excluirMembro(membro.id, { apagar }),
+  };
 }

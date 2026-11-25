@@ -261,7 +261,7 @@ Conforme `git status` no momento desta análise:
   (criar/renomear pelo nome, com sugestões). Liberação em `config/recursosEmTeste.js`; quem não é testador não vê os
   dois módulos (nem como "em breve"). Coleções cobertas pela regra de subcoleções e incluídas na exclusão de conta.
 
-## 5.5 Módulo Saúde — entrega 1a: consultas e exames (🚧 2026-11-25, só testador, a testar)
+## 5.5 Módulo Saúde — entrega 1a: consultas e exames + primeiro acesso e ficha (🚧 2026-11-25, só testador, a testar 1.17.0)
 
 - **Tela Saúde** (`SaudeScreen`): "Próximos" (até 5, de todos os membros; tocar abre o item na tela do membro) e
   "Família" — um card por membro (avatar, "Próximo: Pediatra · amanhã" / "Nada agendado") + "Cadastrar membro" (leva a
@@ -286,10 +286,23 @@ Conforme `git status` no momento desta análise:
 - **Ordem dos membros em todo o app** (1.16.1, regra do usuário — `ordenarMembros` em `utils/membros.js`, aplicada no
   `useMembros`): dono primeiro; depois quem tem `dataNascimento`, do mais velho ao mais novo; depois quem não tem, na
   ordem de cadastro.
-- **Excluir membro** (regra do usuário, opção "a"): a confirmação avisa quantas consultas/exames ele tem e apaga tudo
-  junto num lote só (`useMembros.excluirMembro(id, documentosJuntos)`).
+- **Primeiro acesso** (1.17.0, `ConfigurarSaudeScreen`, abre sozinho uma vez por visita se falta algo; senão um card
+  na tela Saúde leva de volta): (1) **consentimento LGPD** — `consentimentoSaude: {versao, aceitoEm}` no perfil
+  (`VERSAO_CONSENTIMENTO_SAUDE`; sem ele a tela Saúde não mostra dado nenhum); (2) **data de nascimento** de quem ainda
+  não tem ficha (opcional: com data = acompanhamento completo, sem = só registrar); (3) **plano de saúde**: quem tem e
+  operadora/plano/carteirinha ("usar este plano para todos"), ou "preencher depois" → bolinha na aba Ficha e no card.
+- **Ficha** (aba): nascimento + idade e plano; editar pela `FichaSaudeModal`. Dados: `dataNascimento` no membro (usado
+  no app todo — ordem) e `users/{uid}/fichasSaude/{membroId}` (`temPlano`, `plano`, `respondidoEm`; existir = já
+  respondeu). Em breve: tipo sanguíneo, alergias, remédios, contato de emergência.
+- **Atendimento** na consulta (1.17.0): Plano / Particular / SUS; nova vem com Plano (tem plano) ou SUS; valor (e a
+  pergunta de Finanças) só no particular. Coparticipação fora por ora (decisão do usuário: vem no contracheque).
+- **Arquivar membro** (1.17.0, `ativo: false`): sai dos seletores (`MembroSelect`) e da Saúde, tudo dele fica;
+  reativa em Membros. **Excluir com escolha** (`ExcluirMembroModal`): mostra o que há em Finanças no nome dele
+  (entradas, compras no cartão, modelos de entrada — `DADOS_DO_MEMBRO`) e oferece manter tudo / apagar tudo /
+  escolher; a Saúde (consultas, exames, ficha) sai sempre. O membro é apagado por último. Limitações: entradas antigas
+  sem `membroId` (só o nome) não são contadas; gastos não têm membro; a exclusão não gera evento na linha do tempo.
 - **Dados:** `users/{uid}/consultasExames` (`membroId`, `tipo`, `titulo`, `data`, `hora`, `profissional`, `local`,
-  `observacoes`, `valor`, `financas`, `financasRef`) — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
+  `observacoes`, `atendimento`, `valor`, `financas`, `financasRef`) e `fichasSaude` — coberta pela regra de subcoleções (nada a publicar) e incluída na exclusão de
   conta. Regras: `utils/saude.js` (testado, `saude.test.js`); dados: `hooks/useConsultasExames.js`.
 - **Próximas entregas:** 1b calendário da saúde (📅 no topo); vacinas (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina

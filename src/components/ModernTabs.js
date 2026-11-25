@@ -77,6 +77,8 @@ export default function ModernTabs({
                 >
                   {tab.label}
                 </Text>
+                {/* `pendente`: bolinha de "falta preencher" (ex.: Ficha da Saúde) */}
+                {!!tab.pendente && <View style={globalStyles.pontoPendente} />}
               </Animated.View>
             </TouchableOpacity>
           );

@@ -9,6 +9,13 @@ import {
   devePerguntarGasto,
   descricaoDoGasto,
   mudancasParaFinancas,
+  atendimentoInicial,
+  membrosSemFicha,
+  planoPendente,
+  idade,
+  textoIdade,
+  planoParaSalvar,
+  consentiuSaude,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -89,6 +96,7 @@ describe('saude', () => {
       profissional: null,
       local: null,
       observacoes: null,
+      atendimento: 'particular',
       valor: null,
     });
     expect(Object.values(dados)).not.toContain(undefined);
@@ -135,5 +143,55 @@ describe('mudancasParaFinancas', () => {
     const r = mudancasParaFinancas(cartao3x, { ...base, titulo: 'Dentista', valor: 320, data: '2026-12-05' }, 'Léo');
     expect(r.campos).toEqual({ descricao: 'Consulta Dentista - Léo' });
     expect(r.pendente).toEqual(['valor', 'data']);
+  });
+});
+
+describe('atendimento, ficha e primeiro acesso', () => {
+  it('plano e SUS não guardam valor; particular guarda', () => {
+    const base = { titulo: 'X', data: '2026-12-03', valor: 300 };
+    expect(dadosParaSalvar({ ...base, atendimento: 'plano' }, 'm1').valor).toBeNull();
+    expect(dadosParaSalvar({ ...base, atendimento: 'sus' }, 'm1').valor).toBeNull();
+    expect(dadosParaSalvar({ ...base, atendimento: 'particular' }, 'm1').valor).toBe(300);
+  });
+
+  it('atendimento já marcado: o salvo; antiga com valor = particular; nova = plano se tem, senão SUS', () => {
+    expect(atendimentoInicial({ atendimento: 'sus', valor: 100 }, { temPlano: true })).toBe('sus');
+    expect(atendimentoInicial({ valor: 100 }, { temPlano: true })).toBe('particular');
+    expect(atendimentoInicial(null, { temPlano: true })).toBe('plano');
+    expect(atendimentoInicial(null, { temPlano: false })).toBe('sus');
+    expect(atendimentoInicial(null, undefined)).toBe('sus');
+  });
+
+  it('primeiro acesso: só membros ativos ainda sem ficha', () => {
+    const membros = [{ id: 'a' }, { id: 'b', ativo: false }, { id: 'c' }];
+    expect(membrosSemFicha(membros, [{ id: 'a' }]).map((m) => m.id)).toEqual(['c']);
+  });
+
+  it('plano pendente: tem plano e falta a operadora', () => {
+    expect(planoPendente({ temPlano: true, plano: null })).toBe(true);
+    expect(planoPendente({ temPlano: true, plano: { operadora: 'Unimed' } })).toBe(false);
+    expect(planoPendente({ temPlano: false })).toBe(false);
+  });
+
+  it('idade em anos completos', () => {
+    expect(idade('2000-11-26', HOJE)).toBe(25);
+    expect(idade('2000-11-25', HOJE)).toBe(26);
+    expect(idade(null, HOJE)).toBeNull();
+    expect(textoIdade('2026-05-01', HOJE)).toBe('Menos de 1 ano');
+    expect(textoIdade('2025-11-25', HOJE)).toBe('1 ano');
+  });
+
+  it('plano para salvar: vazios viram null; tudo vazio = sem plano preenchido', () => {
+    expect(planoParaSalvar({ operadora: ' Unimed ', nome: '', carteirinha: '123' })).toEqual({
+      operadora: 'Unimed',
+      nome: null,
+      carteirinha: '123',
+    });
+    expect(planoParaSalvar({ operadora: ' ' })).toBeNull();
+  });
+
+  it('consentimento: só vale a versão atual', () => {
+    expect(consentiuSaude(null)).toBe(false);
+    expect(consentiuSaude({ consentimentoSaude: { versao: 1 } })).toBe(true);
   });
 });

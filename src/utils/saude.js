@@ -12,6 +12,24 @@ export const TIPOS_SAUDE = {
 
 export const tipoSaude = (id) => TIPOS_SAUDE[id] || TIPOS_SAUDE.consulta;
 
+// Como foi o atendimento (2026-11-25). Só o particular tem valor (e pode virar
+// gasto); coparticipação do plano fica de fora — normalmente já vem
+// descontada no contracheque (decisão do usuário).
+export const ATENDIMENTOS = {
+  plano: { id: 'plano', rotulo: 'Plano' },
+  particular: { id: 'particular', rotulo: 'Particular' },
+  sus: { id: 'sus', rotulo: 'SUS' },
+};
+
+// Atendimento que o formulário já traz marcado: o que está salvo; numa
+// consulta antiga (antes do campo), particular se tem valor; numa nova,
+// Plano para quem tem plano e SUS para quem não tem (regra do usuário).
+export function atendimentoInicial(item, ficha) {
+  if (item?.atendimento && ATENDIMENTOS[item.atendimento]) return item.atendimento;
+  if (item && Number(item.valor) > 0) return 'particular';
+  return ficha?.temPlano ? 'plano' : 'sus';
+}
+
 // Dias de `hoje` até `data` (ISO yyyy-mm-dd); negativo = passou. Em UTC só
 // para a conta não sofrer com horário de verão — as datas já são do celular.
 export function diasAte(data, hoje) {
@@ -82,6 +100,7 @@ export function horaValida(hora) {
 // roleta → ISO; campos vazios viram null, nunca undefined).
 export function dadosParaSalvar(form, membroId) {
   const texto = (v) => (v || '').trim() || null;
+  const atendimento = ATENDIMENTOS[form.atendimento] ? form.atendimento : 'particular';
   return {
     membroId,
     tipo: tipoSaude(form.tipo).id,
@@ -91,7 +110,9 @@ export function dadosParaSalvar(form, membroId) {
     profissional: texto(form.profissional),
     local: texto(form.local),
     observacoes: texto(form.observacoes),
-    valor: Number(form.valor) > 0 ? Number(form.valor) : null,
+    atendimento,
+    // Só o particular tem valor (no plano/SUS o campo nem aparece).
+    valor: atendimento === 'particular' && Number(form.valor) > 0 ? Number(form.valor) : null,
   };
 }
 
@@ -145,4 +166,51 @@ export function mudancasParaFinancas(antes, depois, nomeMembro) {
 
   if (Object.keys(campos).length === 0 && pendente.length === 0) return null;
   return { ref, campos, pendente };
+}
+
+// ---------- Ficha e primeiro acesso (2026-11-25) ----------
+// users/{uid}/fichasSaude/{membroId} — id do documento = id do membro.
+//   temPlano: boolean; plano: { operadora, nome, carteirinha } | null;
+//   respondidoEm: quando passou pelo primeiro acesso.
+// A data de nascimento fica no próprio membro (`dataNascimento`, ISO), porque
+// define a ordem dos membros no app todo. Com data = acompanhamento completo
+// (vacinas pela idade); sem data = só registrar (escolha do usuário).
+
+// Versão do texto de consentimento: mudou o texto, sobe o número e todos
+// confirmam de novo.
+export const VERSAO_CONSENTIMENTO_SAUDE = 1;
+
+export const consentiuSaude = (profile) =>
+  (profile?.consentimentoSaude?.versao || 0) >= VERSAO_CONSENTIMENTO_SAUDE;
+
+// Membros ativos que ainda não passaram pelo primeiro acesso (sem ficha).
+export const membrosSemFicha = (membros, fichas) => {
+  const respondidos = new Set(fichas.map((f) => f.id));
+  return membros.filter((m) => m.ativo !== false && !respondidos.has(m.id));
+};
+
+// Tem plano mas os dados dele ainda não foram preenchidos → bolinha na Ficha.
+export const planoPendente = (ficha) =>
+  !!ficha?.temPlano && !(ficha.plano?.operadora || '').trim();
+
+// Idade em anos completos ("2026-11-25" → número), ou null sem data.
+export function idade(dataNascimento, hoje) {
+  if (!dataNascimento) return null;
+  const [a, m, d] = dataNascimento.split('-').map(Number);
+  const [ha, hm, hd] = hoje.split('-').map(Number);
+  return ha - a - (hm < m || (hm === m && hd < d) ? 1 : 0);
+}
+
+export function textoIdade(dataNascimento, hoje) {
+  const anos = idade(dataNascimento, hoje);
+  if (anos === null) return null;
+  if (anos < 1) return 'Menos de 1 ano';
+  return anos === 1 ? '1 ano' : `${anos} anos`;
+}
+
+// Plano limpo para salvar (campos vazios viram null; sem operadora = null).
+export function planoParaSalvar(plano) {
+  const texto = (v) => (v || '').trim() || null;
+  const limpo = { operadora: texto(plano?.operadora), nome: texto(plano?.nome), carteirinha: texto(plano?.carteirinha) };
+  return limpo.operadora || limpo.nome || limpo.carteirinha ? limpo : null;
 }

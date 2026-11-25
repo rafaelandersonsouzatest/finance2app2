@@ -1,0 +1,315 @@
+import { useState, useEffect, useMemo } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../styles/globalStyles';
+import { colors } from '../styles/colors';
+import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
+import { normalizarParaISO, formatarDataParaExibicao } from '../utils/formatarData';
+import { membrosAtivos } from '../utils/membros';
+import {
+  VERSAO_CONSENTIMENTO_SAUDE,
+  consentiuSaude,
+  membrosSemFicha,
+  planoParaSalvar,
+} from '../utils/saude';
+import { useAuth } from '../auth/useAuth';
+import { useMembros } from '../hooks/useMembros';
+import { useFichasSaude } from '../hooks/useFichasSaude';
+import AvatarRenderer from '../components/AvatarRenderer';
+import SeletorData from '../components/SeletorData';
+import AlertaModal from '../components/AlertaModal';
+
+// Primeiro acesso da Saúde (2026-11-25, decisões do usuário):
+//   1. consentimento (LGPD — dado de saúde é sensível), uma vez por conta;
+//   2. data de nascimento de quem ainda não respondeu (opcional: com data =
+//      acompanhamento completo, vacinas pela idade; sem = só registrar);
+//   3. plano de saúde: quem tem e os dados (ou "preencher depois" → bolinha
+//      na Ficha). Quem tem plano já vem com "Plano" marcado nas consultas.
+// Só aparecem os membros sem ficha — quem for cadastrado depois passa por
+// aqui na próxima vez. Regras: utils/saude.js.
+
+const planoVazio = { operadora: '', nome: '', carteirinha: '' };
+
+export default function ConfigurarSaudeScreen({ navigation }) {
+  const { profile, atualizarPerfil } = useAuth();
+  const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
+  const { fichas, loading: carregandoFichas, salvarFicha } = useFichasSaude();
+  const consentiu = consentiuSaude(profile);
+
+  // A lista de quem responde é fixada ao abrir (senão, ao salvar a primeira
+  // ficha, a pessoa sumiria da tela no meio do caminho).
+  const [pendentes, setPendentes] = useState(null);
+  useEffect(() => {
+    if (pendentes || carregandoMembros || carregandoFichas) return;
+    setPendentes(membrosSemFicha(membrosAtivos(membros), fichas));
+  }, [carregandoMembros, carregandoFichas]);
+
+  const [etapa, setEtapa] = useState(consentiu ? 'nascimento' : 'consentimento');
+  // Já autorizou e não falta ninguém: nada a fazer aqui.
+  useEffect(() => {
+    if (pendentes && consentiu && pendentes.length === 0) navigation.goBack();
+  }, [pendentes]);
+  const [aceito, setAceito] = useState(false);
+  // Data escolhida por membro (dd-mm-aaaa da roleta, '' = sem data).
+  const [datas, setDatas] = useState({});
+  const [temPlano, setTemPlano] = useState(null);
+  const [comPlano, setComPlano] = useState([]);
+  const [planos, setPlanos] = useState({});
+  const [depois, setDepois] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState(null);
+
+  const dataDe = (m) =>
+    datas[m.id] !== undefined ? datas[m.id] : m.dataNascimento ? formatarDataParaExibicao(m.dataNascimento) : '';
+  const marcadosComPlano = useMemo(
+    () => (pendentes || []).filter((m) => comPlano.includes(m.id)),
+    [pendentes, comPlano]
+  );
+
+  const aceitar = async () => {
+    setSalvando(true);
+    try {
+      await atualizarPerfil({
+        consentimentoSaude: { versao: VERSAO_CONSENTIMENTO_SAUDE, aceitoEm: new Date().toISOString() },
+      });
+      vibrarSucesso();
+      if (pendentes && pendentes.length === 0) navigation.goBack();
+      else setEtapa('nascimento');
+    } catch (e) {
+      console.error('Erro ao guardar o consentimento:', e);
+      setErro('Não foi possível continuar. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const mudarPlano = (membroId, campo, valor) =>
+    setPlanos((p) => ({ ...p, [membroId]: { ...planoVazio, ...p[membroId], [campo]: valor } }));
+
+  // Copia operadora e plano do primeiro marcado para os outros (família no
+  // mesmo plano); a carteirinha é de cada um.
+  const usarMesmoPlano = () => {
+    vibrarLeve();
+    const base = planos[marcadosComPlano[0]?.id] || planoVazio;
+    setPlanos((p) => {
+      const novo = { ...p };
+      marcadosComPlano.slice(1).forEach((m) => {
+        novo[m.id] = { ...planoVazio, ...p[m.id], operadora: base.operadora, nome: base.nome };
+      });
+      return novo;
+    });
+  };
+
+  const concluir = async () => {
+    setSalvando(true);
+    try {
+      const hoje = normalizarParaISO(new Date());
+      await Promise.all(
+        pendentes.map(async (m) => {
+          const escolhida = dataDe(m) ? normalizarParaISO(dataDe(m)) : null;
+          if (escolhida !== (m.dataNascimento || null)) {
+            await atualizarMembro(m.id, { dataNascimento: escolhida });
+          }
+          const tem = temPlano === true && comPlano.includes(m.id);
+          await salvarFicha(m.id, {
+            temPlano: tem,
+            plano: tem && !depois ? planoParaSalvar(planos[m.id]) : null,
+            respondidoEm: hoje,
+          });
+        })
+      );
+      vibrarSucesso();
+      navigation.goBack();
+    } catch (e) {
+      console.error('Erro ao salvar o primeiro acesso da Saúde:', e);
+      setErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (!pendentes) {
+    return (
+      <View style={globalStyles.loadingContainer}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  const botao = (texto, aoTocar, habilitado = true) => (
+    <TouchableOpacity
+      style={[globalStyles.botaoPrimarioLargo, (!habilitado || salvando) && globalStyles.botaoDesabilitado]}
+      onPress={aoTocar}
+      disabled={!habilitado || salvando}
+    >
+      {salvando ? (
+        <ActivityIndicator color={colors.textOnColor} />
+      ) : (
+        <Text style={globalStyles.saveButtonText}>{texto}</Text>
+      )}
+    </TouchableOpacity>
+  );
+
+  const caixa = (marcado, texto, aoTocar, chave) => (
+    <TouchableOpacity key={chave} style={[globalStyles.listItem, { flexDirection: 'row', alignItems: 'center' }]} onPress={aoTocar}>
+      <MaterialCommunityIcons
+        name={marcado ? 'checkbox-marked' : 'checkbox-blank-outline'}
+        size={24}
+        color={marcado ? colors.primary : colors.textSecondary}
+        style={{ marginRight: 12 }}
+      />
+      <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>{texto}</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <SafeAreaView style={globalStyles.container} edges={['bottom']}>
+      <KeyboardAwareScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} bottomOffset={24}>
+        {etapa === 'consentimento' && (
+          <>
+            <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
+            <Text style={globalStyles.saudeEtapaTitulo}>Antes de começar</Text>
+            <Text style={globalStyles.saudeEtapaTexto}>
+              Na Saúde você vai guardar informações de saúde da família: consultas, exames, vacinas, data de nascimento
+              e plano de saúde. Pela Lei Geral de Proteção de Dados (LGPD), esses são dados sensíveis, então precisamos
+              da sua autorização.
+            </Text>
+            <Text style={globalStyles.saudeEtapaTexto}>
+              • Servem só para organizar a saúde da sua família aqui no app.{'\n'}• Ficam guardados na sua conta e só
+              você vê. Não vendemos nem compartilhamos com ninguém.{'\n'}• Você pode apagar quando quiser: excluindo o
+              registro, o membro ou a conta inteira (Menu → Conta).{'\n'}• Você confirma ter autorização das pessoas
+              que cadastrar (ou ser responsável por elas, no caso de crianças).
+            </Text>
+            {caixa(aceito, 'Li e autorizo o uso desses dados para organizar a saúde da minha família.', () => setAceito((a) => !a), 'aceito')}
+            <View style={{ marginTop: 16 }}>{botao('Continuar', aceitar, aceito)}</View>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 16, alignSelf: 'center' }}>
+              <Text style={globalStyles.cancelButtonText}>Agora não</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {etapa === 'nascimento' && (
+          <>
+            <Text style={globalStyles.saudeEtapaPasso}>Passo 1 de 2</Text>
+            <Text style={globalStyles.saudeEtapaTitulo}>Data de nascimento</Text>
+            <Text style={globalStyles.saudeEtapaTexto}>
+              Com a data, o app mostra as vacinas certas para a idade de cada um (calendário do SUS e da SBIm) e o que
+              está atrasado. Sem ela, você ainda registra consultas, exames e vacinas, só não recebe o acompanhamento.
+              Pode deixar em branco e colocar depois em Membros.
+            </Text>
+            {pendentes.map((m) => (
+              <View key={m.id} style={[globalStyles.card, { marginBottom: 12 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                  <AvatarRenderer avatar={m.avatar} nome={m.nome} variante="mini" />
+                  <Text style={[globalStyles.listItemTitle, { marginLeft: 8, flex: 1 }]}>{m.nome}</Text>
+                  {!!dataDe(m) && (
+                    <TouchableOpacity onPress={() => setDatas((d) => ({ ...d, [m.id]: '' }))}>
+                      <Text style={globalStyles.cancelButtonText}>Limpar</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <SeletorData value={dataDe(m)} onChangeText={(v) => setDatas((d) => ({ ...d, [m.id]: v }))} />
+                <Text style={globalStyles.helperText}>
+                  {dataDe(m) ? 'Acompanhamento completo' : 'Sem data: só registrar'}
+                </Text>
+              </View>
+            ))}
+            <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'))}</View>
+          </>
+        )}
+
+        {etapa === 'plano' && (
+          <>
+            <Text style={globalStyles.saudeEtapaPasso}>Passo 2 de 2</Text>
+            <Text style={globalStyles.saudeEtapaTitulo}>Plano de saúde</Text>
+            <Text style={globalStyles.saudeEtapaTexto}>
+              Alguém da família tem plano de saúde? Para quem tem, as consultas já vêm marcadas como "Plano"; para
+              quem não tem, como "SUS". Dá para trocar em cada consulta.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+              {[
+                { valor: true, rotulo: 'Sim' },
+                { valor: false, rotulo: 'Não' },
+              ].map((opcao) => (
+                <TouchableOpacity
+                  key={opcao.rotulo}
+                  style={[
+                    globalStyles.mercadoChip,
+                    { flex: 1, alignItems: 'center', paddingVertical: 12 },
+                    temPlano === opcao.valor && globalStyles.mercadoChipAtivo,
+                  ]}
+                  onPress={() => setTemPlano(opcao.valor)}
+                >
+                  <Text style={[globalStyles.modalOptionText, temPlano === opcao.valor && globalStyles.modalOptionTextSelected]}>
+                    {opcao.rotulo}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {temPlano === true && (
+              <>
+                <Text style={globalStyles.modalSectionTitle}>Quem tem?</Text>
+                {pendentes.map((m) =>
+                  caixa(
+                    comPlano.includes(m.id),
+                    m.nome,
+                    () => setComPlano((l) => (l.includes(m.id) ? l.filter((id) => id !== m.id) : [...l, m.id])),
+                    m.id
+                  )
+                )}
+
+                {marcadosComPlano.length > 0 && (
+                  <>
+                    {caixa(depois, 'Preencher os dados do plano depois', () => setDepois((d) => !d), 'depois')}
+                    {depois ? (
+                      <Text style={globalStyles.helperText}>
+                        A Ficha de cada um vai mostrar um aviso até os dados serem preenchidos.
+                      </Text>
+                    ) : (
+                      marcadosComPlano.map((m, i) => (
+                        <View key={m.id} style={[globalStyles.card, { marginTop: 12 }]}>
+                          <Text style={globalStyles.listItemTitle}>{m.nome}</Text>
+                          {[
+                            { campo: 'operadora', rotulo: 'Operadora', exemplo: 'Ex: Unimed, Amil, Bradesco Saúde' },
+                            { campo: 'nome', rotulo: 'Plano (opcional)', exemplo: 'Ex: Nacional Flex' },
+                            { campo: 'carteirinha', rotulo: 'Nº da carteirinha (opcional)', exemplo: '' },
+                          ].map((c) => (
+                            <View key={c.campo}>
+                              <Text style={globalStyles.label}>{c.rotulo}</Text>
+                              <TextInput
+                                style={globalStyles.input}
+                                value={planos[m.id]?.[c.campo] || ''}
+                                onChangeText={(v) => mudarPlano(m.id, c.campo, v)}
+                                placeholder={c.exemplo}
+                                placeholderTextColor={colors.textSecondary}
+                              />
+                            </View>
+                          ))}
+                          {i === 0 && marcadosComPlano.length > 1 && (
+                            <TouchableOpacity onPress={usarMesmoPlano} style={{ marginTop: 12 }}>
+                              <Text style={globalStyles.confirmButtonText}>Usar este plano para todos</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      ))
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
+            <View style={{ marginTop: 20 }}>{botao('Concluir', concluir, temPlano !== null)}</View>
+            <TouchableOpacity onPress={() => setEtapa('nascimento')} style={{ marginTop: 16, alignSelf: 'center' }}>
+              <Text style={globalStyles.cancelButtonText}>Voltar</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </KeyboardAwareScrollView>
+
+      <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
+    </SafeAreaView>
+  );
+}

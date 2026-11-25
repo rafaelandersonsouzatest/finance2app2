@@ -17,6 +17,7 @@ import { globalStyles } from "../styles/globalStyles";
 import { colors } from "../styles/colors";
 import AvatarRenderer from "./AvatarRenderer";
 import { GerenciarMembrosModal } from "./GerenciarMembrosModal";
+import { membrosAtivos } from "../utils/membros";
 
 const STORAGE_KEY_RECENTES = "@ultimas_pessoas";
 
@@ -186,8 +187,9 @@ export const MembroSelect = ({
             </TouchableOpacity>
           </View>
 
+          {/* Arquivados não aparecem para escolher (continuam no nome dos lançamentos antigos). */}
           <FlatList
-            data={membros}
+            data={membrosAtivos(membros)}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <TouchableOpacity

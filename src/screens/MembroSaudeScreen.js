@@ -14,9 +14,12 @@ import {
   devePerguntarGasto,
   descricaoDoGasto,
   mudancasParaFinancas,
+  planoPendente,
+  textoIdade,
 } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
+import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useGastos } from '../hooks/useGastos';
 import { useCartoes } from '../hooks/useCartoes';
 import { useCategorias } from '../hooks/useCategorias';
@@ -26,6 +29,7 @@ import ModernTabs from '../components/ModernTabs';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 import ConsultaExameModal from '../components/saude/ConsultaExameModal';
 import RegistrarGastoModal from '../components/saude/RegistrarGastoModal';
+import FichaSaudeModal from '../components/saude/FichaSaudeModal';
 import ModalCriacao from '../components/ModalCriacao';
 import AlertaModal from '../components/AlertaModal';
 import AvisoDesfazer from '../components/AvisoDesfazer';
@@ -45,17 +49,13 @@ const EM_BREVE = {
     texto:
       'O calendário de vacinação do SUS e da SBIm para a idade de cada um, com o que já foi tomado, o que está atrasado e as campanhas do ano.',
   },
-  ficha: {
-    icone: 'card-account-details-outline',
-    titulo: 'Ficha: em breve',
-    texto:
-      'Tipo sanguíneo, alergias, remédios de uso contínuo, plano de saúde e contato de emergência, fáceis de mostrar quando precisar.',
-  },
 };
 
 export default function MembroSaudeScreen({ route, navigation }) {
   const { membroId, abrirItemId } = route.params || {};
-  const { membros, loading: carregandoMembros } = useMembros();
+  const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
+  const { fichaDe, salvarFicha } = useFichasSaude();
+  const ficha = fichaDe(membroId);
   const { itens, loading, criarItem, atualizarItem, excluirItem } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
   const hoje = normalizarParaISO(new Date());
@@ -82,6 +82,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [criacao, setCriacao] = useState(null);
   const [criacaoVisivel, setCriacaoVisivel] = useState(false);
   const [erro, setErro] = useState(null);
+  const [fichaVisivel, setFichaVisivel] = useState(false);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
@@ -178,6 +179,23 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
   };
 
+  // ---------- Ficha ----------
+  const salvarFichaDoMembro = async ({ dataNascimento, temPlano, plano }) => {
+    setSalvando(true);
+    try {
+      if (dataNascimento !== (membro.dataNascimento || null)) await atualizarMembro(membroId, { dataNascimento });
+      await salvarFicha(membroId, { temPlano, plano, respondidoEm: ficha?.respondidoEm || hoje });
+      vibrarSucesso();
+      setFichaVisivel(false);
+    } catch (e) {
+      console.error('Erro ao salvar a ficha:', e);
+      setFichaVisivel(false);
+      mostrarErro('Não foi possível salvar a ficha. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   // ---------- Registrar em Finanças ----------
   const escolherFinancas = (opcao) => {
     setPerguntaVisivel(false);
@@ -257,7 +275,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         tabs={[
           { key: 'consultas', label: 'Consultas', icon: 'stethoscope' },
           { key: 'vacinas', label: 'Vacinas', icon: 'needle' },
-          { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline' },
+          { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline', pendente: planoPendente(ficha) },
         ]}
         activeTab={aba}
         setActiveTab={setAba}
@@ -290,6 +308,46 @@ export default function MembroSaudeScreen({ route, navigation }) {
           )}
         </ScrollView>
 
+        <ScrollView tabKey="ficha" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+          <View style={globalStyles.card}>
+            <Text style={globalStyles.fichaRotulo}>Data de nascimento</Text>
+            <Text style={globalStyles.fichaValor}>
+              {membro.dataNascimento
+                ? `${formatarDataParaExibicao(membro.dataNascimento).replace(/-/g, '/')} · ${textoIdade(membro.dataNascimento, hoje)}`
+                : 'Não informada (só registrar)'}
+            </Text>
+
+            <Text style={[globalStyles.fichaRotulo, { marginTop: 16 }]}>Plano de saúde</Text>
+            {!ficha?.temPlano ? (
+              <Text style={globalStyles.fichaValor}>Não tem (consultas vêm como SUS)</Text>
+            ) : planoPendente(ficha) ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <View style={globalStyles.pontoPendente} />
+                <Text style={globalStyles.fichaAviso}>Tem plano: falta preencher os dados</Text>
+              </View>
+            ) : (
+              <Text style={globalStyles.fichaValor}>
+                {[ficha.plano.operadora, ficha.plano.nome].filter(Boolean).join(' · ')}
+                {ficha.plano.carteirinha ? `\nCarteirinha ${ficha.plano.carteirinha}` : ''}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
+              onPress={() => {
+                vibrarLeve();
+                setFichaVisivel(true);
+              }}
+            >
+              <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+              <Text style={globalStyles.botaoContornoTexto}>Editar ficha</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[globalStyles.emptySubtext, { marginTop: 16 }]}>
+            Em breve: tipo sanguíneo, alergias, remédios de uso contínuo e contato de emergência.
+          </Text>
+        </ScrollView>
+
         {Object.entries(EM_BREVE).map(([chave, conteudo]) => (
           <ScrollView key={chave} tabKey={chave} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
             <View style={globalStyles.emptyContainer}>
@@ -304,10 +362,21 @@ export default function MembroSaudeScreen({ route, navigation }) {
       <ConsultaExameModal
         visivel={formVisivel}
         item={editando}
+        ficha={ficha}
         ocupado={salvando}
         aoSalvar={salvar}
         aoExcluir={excluir}
         aoFechar={() => setFormVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <FichaSaudeModal
+        visivel={fichaVisivel}
+        membro={membro}
+        ficha={ficha}
+        ocupado={salvando}
+        aoSalvar={salvarFichaDoMembro}
+        aoFechar={() => setFichaVisivel(false)}
         onDismiss={aoTerminarDeFechar}
       />
 

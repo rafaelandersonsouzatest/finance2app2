@@ -28,3 +28,29 @@ export function ordenarMembros(lista) {
     })
     .map((x) => x.membro);
 }
+
+// Membros que aparecem para escolher (seletores, cards da Saúde): os
+// arquivados (`ativo: false`) saem; continuam valendo para mostrar o nome em
+// registros antigos (2026-11-25).
+export const membrosAtivos = (lista) => lista.filter((m) => m.ativo !== false);
+
+// Dados de Finanças ligados a um membro (`membroId`) — ao excluí-lo, a
+// pessoa escolhe o que apaga e o que fica (regra do usuário, 2026-11-25). O
+// que fica continua com o nome guardado no próprio lançamento. A Saúde
+// (consultas, exames e ficha) sai sempre junto: dado de saúde de alguém que
+// não está mais no app não deve ficar para trás (LGPD).
+// `porCompra`: no cartão conta compras, não parcelas (todas as parcelas
+// de uma compra têm o mesmo `idCompra` e saem juntas).
+export const DADOS_DO_MEMBRO = [
+  { colecao: 'entradas', singular: 'entrada', plural: 'entradas' },
+  { colecao: 'cartoes', singular: 'compra no cartão', plural: 'compras no cartão', porCompra: true },
+  { colecao: 'modelosDeEntrada', singular: 'modelo de entrada', plural: 'modelos de entrada' },
+];
+
+// Quantos registros de um tipo (documentos já buscados por `membroId`).
+export function contarRegistros(tipo, documentos) {
+  if (!tipo.porCompra) return documentos.length;
+  return new Set(documentos.map((d) => d.idCompra || d.id)).size;
+}
+
+export const textoQuantidade = (tipo, n) => `${n} ${n === 1 ? tipo.singular : tipo.plural}`;

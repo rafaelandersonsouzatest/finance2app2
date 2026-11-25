@@ -382,5 +382,10 @@ Decisões do usuário:
 - **Vacina nova no calendário:** não há fonte oficial legível por programa; atualizar o arquivo e publicar por OTA
   (1–2 vezes por ano). Na fase de IA, no máximo um aviso de "parece que mudou" para aprovação — nunca automático.
 - **Valor da consulta/exame:** opcional; informado, o app pergunta se vira gasto (✅ na entrega 1a).
-- **LGPD:** dado de saúde é sensível — antes da loja, consentimento no primeiro acesso ao módulo e linha na política
-  de privacidade; PIN/biometria ganha importância.
+- **LGPD:** dado de saúde é sensível — consentimento no primeiro acesso ao módulo (✅ 1.17.0); falta a linha na
+  política de privacidade antes da loja; PIN/biometria ganha importância.
+- **Primeiro acesso (✅ 1.17.0):** pede nascimento e plano de saúde de todos ao entrar no módulo (com data =
+  completo, sem = só registrar; plano pode ficar "para depois" com bolinha na Ficha). Atendimento Plano/Particular/SUS
+  na consulta; coparticipação fora por ora (vem no contracheque).
+- **Membros (✅ 1.17.0):** ordem dono → mais velho → mais novo → sem data na ordem de cadastro, em todo o app;
+  arquivar (filha que casou: sai das listas, nada é apagado) e excluir escolhendo o que fica em Finanças.

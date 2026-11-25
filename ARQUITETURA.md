@@ -2084,14 +2084,22 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
 ## 23. Módulo Saúde (🚧 2026-11-25)
 
 - **Coleções:** `users/{uid}/consultasExames` — um documento por consulta/exame, com o `membroId` (não fica dentro do
-  membro: `membros` é compartilhado com Finanças e a Saúde vai crescer). Vacinas e ficha virão em
-  `users/{uid}/saude/{membroId}` (um documento por membro, lista dentro, como os cômodos). No Modo Família, trocam
+  membro: `membros` é compartilhado com Finanças e a Saúde vai crescer). Vacinas virão em
+  `users/{uid}/saude/{membroId}` (um documento por membro, lista dentro, como os cômodos); a ficha já existe
+  (`fichasSaude`, abaixo). No Modo Família, trocam
   para `getBasePath(user, true)` como as demais.
-- **Camadas:** regras puras em `utils/saude.js` (separar próximos/histórico, ordem data → hora → nome, textos, máscara
-  de hora, `dadosParaSalvar` sem `undefined`); dados em `hooks/useConsultasExames.js` (sobre `useColecaoDoUsuario`);
+- **Camadas:** regras puras em `utils/saude.js` (separar próximos/histórico, ordem data → hora → nome, textos, `dadosParaSalvar` sem `undefined`); dados em `hooks/useConsultasExames.js` (sobre `useColecaoDoUsuario`);
   telas `SaudeScreen` (dona de membros + itens) e `MembroSaudeScreen` (dona também de `useGastos`/`useCartoes`/
   `useCategorias`, só para o "vira gasto" — mesmo desenho do `ListaComprasScreen`).
 - **Vira gasto:** `RegistrarGastoModal` → `ModalCriacao` de Finanças preenchido → `addGasto`/`addCartao` com `mes`/`ano`
   da data da consulta → grava `financas` na consulta. Trocas de janela com `useTrocaDeModal`.
-- **Excluir membro:** `useMembros.excluirMembro(id, documentosJuntos)` apaga membro + documentos dele num `writeBatch`
-  (tudo ou nada); a `MembrosScreen` monta a lista e o aviso.
+- **Ficha:** `users/{uid}/fichasSaude/{membroId}` (`hooks/useFichasSaude.js`, id = id do membro; existir = passou pelo
+  primeiro acesso). A data de nascimento fica no **membro** (`dataNascimento`), porque ordena os membros no app todo
+  (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
+- **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
+  `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Membros — arquivar e excluir (1.17.0):** arquivar = `ativo: false` (seletores e Saúde usam `membrosAtivos`; o
+  resto continua achando o nome). `excluirMembro(id, {apagar})`: busca por `membroId` (sem `orderBy`, sem índice) nas
+  coleções escolhidas de `DADOS_DO_MEMBRO` + `consultasExames`, apaga em lotes de 400 com `fichasSaude/{id}` e só
+  então o membro (falha no meio deixa o membro na lista para tentar de novo). A ligação das ações com a
+  `EditarMembroModal` fica em `acoesDoMembro` (usada pela `MembrosScreen` e pela `GerenciarMembrosModal`).

@@ -9,11 +9,13 @@ import {
   orderBy,
   serverTimestamp,
   writeBatch,
+  getDocs,
+  where,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../auth/useAuth';
 import { getBasePath } from '../utils/firestorePaths';
-import { isMembroProprietario, ordenarMembros } from '../utils/membros';
+import { isMembroProprietario, ordenarMembros, DADOS_DO_MEMBRO, contarRegistros } from '../utils/membros';
 import { gerarAvatarPadrao } from '../utils/avatar';
 
 // =========================================================
@@ -113,10 +115,46 @@ export const useMembros = () => {
     }
   };
 
-  // `documentosJuntos`: caminhos (a partir do basePath, ex.
-  // 'consultasExames/abc') de dados do membro que saem junto, no mesmo lote —
-  // ou sai tudo, ou nada (Saúde, 2026-11-25).
-  const excluirMembro = async (id, documentosJuntos = []) => {
+  // 🔹 Arquivar (2026-11-25): o membro sai dos seletores e da Saúde, mas tudo
+  // dele continua (ex.: filha que casou e mudou de família). Reversível —
+  // mesmo padrão de arquivar cartão (useCarteira).
+  const arquivarMembro = (id) => {
+    if (isMembroProprietario(membros.find((m) => m.id === id))) {
+      throw new Error('Não é possível arquivar o proprietário da conta.');
+    }
+    return atualizarMembro(id, { ativo: false });
+  };
+  const reativarMembro = (id) => atualizarMembro(id, { ativo: true });
+
+  // Documentos do membro numa coleção (consulta por `membroId`; sem
+  // orderBy, então não precisa de índice).
+  const documentosDoMembro = async (colecao, id) => {
+    const basePath = getBasePath(user);
+    const snap = await getDocs(query(collection(db, `${basePath}/${colecao}`), where('membroId', '==', id)));
+    return snap.docs;
+  };
+
+  // Quanto há de cada tipo de Finanças no nome do membro (para a pessoa
+  // escolher o que apaga) e quantas consultas/exames (saem sempre).
+  const contarDadosDoMembro = async (id) => {
+    const [financas, saude] = await Promise.all([
+      Promise.all(
+        DADOS_DO_MEMBRO.map(async (tipo) => {
+          const docs = await documentosDoMembro(tipo.colecao, id);
+          return { ...tipo, quantidade: contarRegistros(tipo, docs.map((d) => ({ id: d.id, ...d.data() }))) };
+        })
+      ),
+      documentosDoMembro('consultasExames', id),
+    ]);
+    return { financas, consultas: saude.length };
+  };
+
+  // Exclui o membro (2026-11-25). `apagar`: coleções de Finanças
+  // (DADOS_DO_MEMBRO) cujos registros dele saem junto — o resto fica, com o
+  // nome guardado. A Saúde (consultas, exames, ficha) sai sempre. O membro é
+  // apagado por último: se algo falhar no meio, ele continua na lista e dá
+  // para tentar de novo.
+  const excluirMembro = async (id, { apagar = [] } = {}) => {
     if (!user?.uid) throw new Error('Usuário não autenticado.');
 
     // 🔹 O membro-espelho do dono da conta não pode ser excluído aqui —
@@ -128,10 +166,18 @@ export const useMembros = () => {
 
     try {
       const basePath = getBasePath(user);
-      const lote = writeBatch(db);
-      lote.delete(doc(db, `${basePath}/membros`, id));
-      documentosJuntos.forEach((caminho) => lote.delete(doc(db, `${basePath}/${caminho}`)));
-      await lote.commit();
+      const colecoes = [...DADOS_DO_MEMBRO.map((t) => t.colecao).filter((c) => apagar.includes(c)), 'consultasExames'];
+      const refs = (await Promise.all(colecoes.map((c) => documentosDoMembro(c, id)))).flat().map((d) => d.ref);
+      refs.push(doc(db, `${basePath}/fichasSaude`, id));
+      // Limite do Firestore: 500 operações por lote; fica uma folga.
+      for (let i = 0; i < refs.length; i += 400) {
+        const lote = writeBatch(db);
+        refs.slice(i, i + 400).forEach((ref) => lote.delete(ref));
+        await lote.commit();
+      }
+      const loteFinal = writeBatch(db);
+      loteFinal.delete(doc(db, `${basePath}/membros`, id));
+      await loteFinal.commit();
     } catch (err) {
       console.error('Erro ao excluir membro:', err);
       setError(err.message);
@@ -145,6 +191,9 @@ export const useMembros = () => {
     error,
     adicionarMembro,
     atualizarMembro,
+    arquivarMembro,
+    reativarMembro,
+    contarDadosDoMembro,
     excluirMembro,
   };
 };

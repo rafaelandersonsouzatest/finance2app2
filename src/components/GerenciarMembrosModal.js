@@ -17,15 +17,16 @@ import { useAuth } from "../auth/useAuth";
 import { colors } from "../styles/colors";
 import { globalStyles } from "../styles/globalStyles";
 import { vibrarLeve, vibrarSucesso } from "../utils/haptics";
-import { isMembroProprietario } from "../utils/membros";
+import { isMembroProprietario, membrosAtivos } from "../utils/membros";
 import AlertaModal from "./AlertaModal";
 import AvatarRenderer from "./AvatarRenderer";
-import EditarMembroModal from "./EditarMembroModal";
+import EditarMembroModal, { acoesDoMembro } from "./EditarMembroModal";
 
 export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
   // 🔹 Fonte única de membros (mesma usada pelo MembroSelect e pela tela de
   // administração) — este modal não acessa o Firestore diretamente.
-  const { membros, adicionarMembro, atualizarMembro, excluirMembro } = useMembros();
+  const apiMembros = useMembros();
+  const { membros, adicionarMembro } = apiMembros;
   const { atualizarPerfil } = useAuth();
   const [novoNome, setNovoNome] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -86,6 +87,7 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
         <AvatarRenderer avatar={item.avatar} nome={item.nome} variante="mini" />
         <Text style={[globalStyles.listItemTitle, { marginLeft: 8 }]}>
           {item.nome}{isMembroProprietario(item) ? " (você)" : ""}
+          {item.ativo === false && <Text style={globalStyles.etiquetaArquivado}> · arquivado</Text>}
         </Text>
       </View>
       <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
@@ -146,7 +148,7 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
           </View>
 
           <FlatList
-            data={membros}
+            data={[...membrosAtivos(membros), ...membros.filter((m) => m.ativo === false)]}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             ListEmptyComponent={
@@ -171,17 +173,7 @@ export const GerenciarMembrosModal = ({ visivel, onFechar }) => {
         onFechar={() => setMembroEditandoId(null)}
         membro={membroEditando}
         seedPadraoAvatar={membroEditando?.id}
-        aoRenomear={(novoNome) =>
-          isMembroProprietario(membroEditando)
-            ? atualizarPerfil({ apelido: novoNome })
-            : atualizarMembro(membroEditando.id, { nome: novoNome })
-        }
-        aoSalvarAvatar={(novoAvatar) =>
-          isMembroProprietario(membroEditando)
-            ? atualizarPerfil({ avatarUrl: novoAvatar })
-            : atualizarMembro(membroEditando.id, { avatar: novoAvatar })
-        }
-        aoExcluir={() => excluirMembro(membroEditando.id)}
+        {...acoesDoMembro(membroEditando, apiMembros, atualizarPerfil)}
       />
     </JanelaModal>
   );
