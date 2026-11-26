@@ -16,7 +16,6 @@ import {
   mudancasParaFinancas,
   planoPendente,
   fichaPendente,
-  textoIdade,
   podeTerGestacao,
   novaGestacao,
   preNatalDaGestacao,
@@ -25,6 +24,7 @@ import { semanasDeGestacao } from '../utils/vacinas';
 import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
 import GestacaoModal from '../components/saude/GestacaoModal';
+import ResumoFicha from '../components/saude/ResumoFicha';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useFichasSaude } from '../hooks/useFichasSaude';
@@ -197,11 +197,11 @@ export default function MembroSaudeScreen({ route, navigation }) {
   };
 
   // ---------- Ficha ----------
-  const salvarFichaDoMembro = async ({ dataNascimento, temPlano, plano }) => {
+  const salvarFichaDoMembro = async ({ dataNascimento, ...restoDaFicha }) => {
     setSalvando(true);
     try {
       if (dataNascimento !== (membro.dataNascimento || null)) await atualizarMembro(membroId, { dataNascimento });
-      await salvarFicha(membroId, { temPlano, plano, respondidoEm: ficha?.respondidoEm || hoje });
+      await salvarFicha(membroId, { ...restoDaFicha, respondidoEm: ficha?.respondidoEm || hoje });
       vibrarSucesso();
       setFichaVisivel(false);
     } catch (e) {
@@ -361,33 +361,33 @@ export default function MembroSaudeScreen({ route, navigation }) {
         </ScrollView>
 
         <ScrollView tabKey="ficha" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          <View style={globalStyles.card}>
-            <Text style={globalStyles.fichaRotulo}>Data de nascimento</Text>
-            <Text style={globalStyles.fichaValor}>
-              {membro.dataNascimento
-                ? `${formatarDataParaExibicao(membro.dataNascimento).replace(/-/g, '/')} · ${textoIdade(membro.dataNascimento, hoje)}`
-                : 'Não informada (só registrar)'}
-            </Text>
+          <TouchableOpacity
+            style={[globalStyles.botaoPrimarioLargo, { marginTop: 0, marginBottom: 16 }]}
+            onPress={() => {
+              vibrarLeve();
+              navigation.navigate('MostrarFicha', { membroId });
+            }}
+          >
+            <MaterialCommunityIcons name="card-account-details-outline" size={20} color={colors.textOnColor} style={{ marginRight: 8 }} />
+            <Text style={globalStyles.saveButtonText}>Mostrar ficha</Text>
+          </TouchableOpacity>
 
-            <Text style={[globalStyles.fichaRotulo, { marginTop: 16 }]}>Plano de saúde</Text>
+          <View style={globalStyles.card}>
             {!ficha?.respondidoEm ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={globalStyles.pontoPendente} />
                 <Text style={globalStyles.fichaAviso}>Falta responder se tem plano</Text>
               </View>
-            ) : !ficha.temPlano ? (
-              <Text style={globalStyles.fichaValor}>Não tem (consultas vêm como SUS)</Text>
             ) : planoPendente(ficha) ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={globalStyles.pontoPendente} />
                 <Text style={globalStyles.fichaAviso}>Tem plano: falta preencher os dados</Text>
               </View>
-            ) : (
-              <Text style={globalStyles.fichaValor}>
-                {[ficha.plano.operadora, ficha.plano.nome].filter(Boolean).join(' · ')}
-                {ficha.plano.carteirinha ? `\nCarteirinha ${ficha.plano.carteirinha}` : ''}
-              </Text>
-            )}
+            ) : !ficha.temPlano ? (
+              <Text style={globalStyles.listItemSubtitle}>Sem plano de saúde (consultas vêm como SUS).</Text>
+            ) : null}
+
+            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} />
 
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
@@ -449,9 +449,6 @@ export default function MembroSaudeScreen({ route, navigation }) {
             </View>
           )}
 
-          <Text style={[globalStyles.emptySubtext, { marginTop: 16 }]}>
-            Em breve: tipo sanguíneo, alergias, remédios de uso contínuo e contato de emergência.
-          </Text>
         </ScrollView>
 
       </ModernTabs>

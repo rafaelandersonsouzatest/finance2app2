@@ -7,16 +7,33 @@ import SeletorData from '../SeletorData';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { planoParaSalvar } from '../../utils/saude';
+import { planoParaSalvar, fichaCompletaParaSalvar, TIPOS_SANGUINEOS, TIPOS_ALERGIA } from '../../utils/saude';
 
-// Saúde (2026-11-25): editar a ficha de um membro — data de nascimento (fica
-// no membro) e plano de saúde (fica em fichasSaude). `aoSalvar({
-// dataNascimento, temPlano, plano })`; quem chama grava cada um no lugar.
+// Saúde: editar a ficha de um membro (2026-11-25; completa na 1.19.1) —
+// nascimento (fica no membro), plano, tipo sanguíneo, alergias, condições,
+// remédios de uso contínuo, contato de emergência, médico de referência e
+// outras informações (ficam em fichasSaude). Formato: utils/saude.js.
+// `aoSalvar({ dataNascimento, temPlano, plano, ...fichaCompleta })`.
+
+const vazio = { nome: '', telefone: '', parentesco: '', especialidade: '' };
+const SIM_NAO = [
+  { valor: true, rotulo: 'Sim' },
+  { valor: false, rotulo: 'Não' },
+];
+
 export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = false, aoSalvar, aoFechar, onDismiss }) {
   const [data, setData] = useState('');
   // null = ainda não respondeu (membro sem ficha): precisa escolher Sim ou Não.
   const [temPlano, setTemPlano] = useState(null);
   const [plano, setPlano] = useState({ operadora: '', nome: '', carteirinha: '' });
+  const [tipoSanguineo, setTipoSanguineo] = useState(null);
+  const [alergias, setAlergias] = useState([]);
+  const [semAlergias, setSemAlergias] = useState(false);
+  const [condicoes, setCondicoes] = useState([]);
+  const [remedios, setRemedios] = useState([]);
+  const [contato, setContato] = useState(vazio);
+  const [medico, setMedico] = useState(vazio);
+  const [outrasInfos, setOutrasInfos] = useState('');
 
   useEffect(() => {
     if (!visivel) return;
@@ -27,6 +44,14 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
       nome: ficha?.plano?.nome || '',
       carteirinha: ficha?.plano?.carteirinha || '',
     });
+    setTipoSanguineo(ficha?.tipoSanguineo || null);
+    setAlergias(ficha?.alergias || []);
+    setSemAlergias(!!ficha?.semAlergias);
+    setCondicoes(ficha?.condicoes || []);
+    setRemedios(ficha?.remedios || []);
+    setContato({ ...vazio, ...(ficha?.contato || {}) });
+    setMedico({ ...vazio, ...(ficha?.medico || {}) });
+    setOutrasInfos(ficha?.outrasInfos || '');
   }, [visivel]);
 
   const salvar = () =>
@@ -34,18 +59,67 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
       dataNascimento: data ? normalizarParaISO(data) : null,
       temPlano: !!temPlano,
       plano: temPlano ? planoParaSalvar(plano) : null,
+      ...fichaCompletaParaSalvar({ tipoSanguineo, alergias, semAlergias, condicoes, remedios, contato, medico, outrasInfos }),
     });
 
-  const campo = (rotulo, chave, exemplo) => (
+  const entrada = (valor, mudar, exemplo, extra = {}) => (
+    <TextInput
+      style={globalStyles.input}
+      value={valor}
+      onChangeText={mudar}
+      placeholder={exemplo}
+      placeholderTextColor={colors.textSecondary}
+      {...extra}
+    />
+  );
+
+  const titulo = (texto) => <Text style={[globalStyles.modalSectionTitle, { marginTop: 24 }]}>{texto}</Text>;
+
+  const chip = (chave, rotulo, ativo, aoTocar) => (
+    <TouchableOpacity
+      key={chave}
+      style={[globalStyles.mercadoChip, { paddingHorizontal: 12, paddingVertical: 8 }, ativo && globalStyles.mercadoChipAtivo]}
+      onPress={aoTocar}
+    >
+      <Text style={[globalStyles.modalOptionText, ativo && globalStyles.modalOptionTextSelected]}>{rotulo}</Text>
+    </TouchableOpacity>
+  );
+
+  // Lista editável (alergias, condições, remédios): cada item com seus campos
+  // e um "x" para tirar; "+ Adicionar" no fim.
+  const lista = (itens, setItens, campos, rotuloAdicionar, extraDoItem) => (
     <>
-      <Text style={globalStyles.label}>{rotulo}</Text>
-      <TextInput
-        style={globalStyles.input}
-        value={plano[chave]}
-        onChangeText={(v) => setPlano((p) => ({ ...p, [chave]: v }))}
-        placeholder={exemplo}
-        placeholderTextColor={colors.textSecondary}
-      />
+      {itens.map((item, i) => {
+        const mudar = (campo, valor) => setItens((l) => l.map((x, j) => (j === i ? { ...x, [campo]: valor } : x)));
+        return (
+          <View key={item.id || `novo-${i}`} style={[globalStyles.card, { marginTop: 8 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                {entrada(item[campos[0].chave] || '', (v) => mudar(campos[0].chave, v), campos[0].exemplo)}
+              </View>
+              <TouchableOpacity
+                onPress={() => setItens((l) => l.filter((_, j) => j !== i))}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {campos.slice(1).map((c) => (
+              <View key={c.chave} style={{ marginTop: 8 }}>
+                {entrada(item[c.chave] || '', (v) => mudar(c.chave, v), c.exemplo)}
+              </View>
+            ))}
+            {extraDoItem?.(item, mudar)}
+          </View>
+        );
+      })}
+      <TouchableOpacity
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}
+        onPress={() => setItens((l) => [...l, {}])}
+      >
+        <MaterialCommunityIcons name="plus-circle-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
+        <Text style={globalStyles.botaoContornoTexto}>{rotuloAdicionar}</Text>
+      </TouchableOpacity>
     </>
   );
 
@@ -91,35 +165,101 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
             {data ? 'Acompanhamento completo: vacinas pela idade.' : 'Sem data: só registrar.'}
           </Text>
 
-          <Text style={[globalStyles.label, { marginTop: 20 }]}>Tem plano de saúde?</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {[
-              { valor: true, rotulo: 'Sim' },
-              { valor: false, rotulo: 'Não' },
-            ].map((opcao) => (
-              <TouchableOpacity
-                key={opcao.rotulo}
-                style={[
-                  globalStyles.mercadoChip,
-                  { flex: 1, alignItems: 'center', paddingVertical: 10 },
-                  temPlano === opcao.valor && globalStyles.mercadoChipAtivo,
-                ]}
-                onPress={() => setTemPlano(opcao.valor)}
-              >
-                <Text style={[globalStyles.modalOptionText, temPlano === opcao.valor && globalStyles.modalOptionTextSelected]}>
-                  {opcao.rotulo}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          {titulo('Tipo sanguíneo')}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {TIPOS_SANGUINEOS.map((t) => chip(t, t, tipoSanguineo === t, () => setTipoSanguineo(tipoSanguineo === t ? null : t)))}
+            {chip('naoSei', 'Não sei', tipoSanguineo === 'naoSei', () =>
+              setTipoSanguineo(tipoSanguineo === 'naoSei' ? null : 'naoSei')
+            )}
           </View>
 
+          {titulo('Alergias')}
+          {alergias.length === 0 && (
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}
+              onPress={() => setSemAlergias((s) => !s)}
+            >
+              <MaterialCommunityIcons
+                name={semAlergias ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={22}
+                color={semAlergias ? colors.primary : colors.textSecondary}
+                style={{ marginRight: 8 }}
+              />
+              <Text style={globalStyles.listItemTitle}>Sem alergias conhecidas</Text>
+            </TouchableOpacity>
+          )}
+          {lista(
+            alergias,
+            setAlergias,
+            [
+              { chave: 'nome', exemplo: 'A quê? Ex: Dipirona, camarão' },
+              { chave: 'reacao', exemplo: 'Reação (opcional). Ex: falta de ar' },
+            ],
+            'Adicionar alergia',
+            (item, mudar) => (
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                {TIPOS_ALERGIA.map((t) => chip(t.id, t.rotulo, (item.tipo || 'outro') === t.id, () => mudar('tipo', t.id)))}
+              </View>
+            )
+          )}
+
+          {titulo('Condições de saúde')}
+          <Text style={globalStyles.helperText}>Ex: diabetes, asma, hipertensão.</Text>
+          {lista(condicoes, setCondicoes, [{ chave: 'nome', exemplo: 'Qual?' }], 'Adicionar condição')}
+
+          {titulo('Remédios de uso contínuo')}
+          {lista(
+            remedios,
+            setRemedios,
+            [
+              { chave: 'nome', exemplo: 'Remédio. Ex: Vitamina D' },
+              { chave: 'uso', exemplo: 'Como usa. Ex: 2 gotas por dia' },
+            ],
+            'Adicionar remédio'
+          )}
+
+          {titulo('Contato de emergência')}
+          {entrada(contato.nome, (v) => setContato((c) => ({ ...c, nome: v })), 'Nome')}
+          <View style={{ marginTop: 8 }}>
+            {entrada(contato.telefone, (v) => setContato((c) => ({ ...c, telefone: v })), 'Telefone', {
+              keyboardType: 'phone-pad',
+            })}
+          </View>
+          <View style={{ marginTop: 8 }}>
+            {entrada(contato.parentesco, (v) => setContato((c) => ({ ...c, parentesco: v })), 'Parentesco. Ex: mãe, tio')}
+          </View>
+
+          {titulo('Médico de referência (opcional)')}
+          {entrada(medico.nome, (v) => setMedico((m) => ({ ...m, nome: v })), 'Nome. Ex: Dra. Ana')}
+          <View style={{ marginTop: 8 }}>
+            {entrada(medico.especialidade, (v) => setMedico((m) => ({ ...m, especialidade: v })), 'Especialidade. Ex: Pediatra')}
+          </View>
+          <View style={{ marginTop: 8 }}>
+            {entrada(medico.telefone, (v) => setMedico((m) => ({ ...m, telefone: v })), 'Telefone', {
+              keyboardType: 'phone-pad',
+            })}
+          </View>
+
+          {titulo('Plano de saúde')}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {SIM_NAO.map((o) => chip(o.rotulo, o.rotulo, temPlano === o.valor, () => setTemPlano(o.valor)))}
+          </View>
           {temPlano && (
             <>
-              {campo('Operadora', 'operadora', 'Ex: Unimed, Amil, Bradesco Saúde')}
-              {campo('Plano (opcional)', 'nome', 'Ex: Nacional Flex')}
-              {campo('Nº da carteirinha (opcional)', 'carteirinha', '')}
+              <Text style={globalStyles.label}>Operadora</Text>
+              {entrada(plano.operadora, (v) => setPlano((p) => ({ ...p, operadora: v })), 'Ex: Unimed, Amil, Bradesco Saúde')}
+              <Text style={globalStyles.label}>Plano (opcional)</Text>
+              {entrada(plano.nome, (v) => setPlano((p) => ({ ...p, nome: v })), 'Ex: Nacional Flex')}
+              <Text style={globalStyles.label}>Nº da carteirinha (opcional)</Text>
+              {entrada(plano.carteirinha, (v) => setPlano((p) => ({ ...p, carteirinha: v })), '')}
             </>
           )}
+
+          {titulo('Outras informações importantes')}
+          {entrada(outrasInfos, setOutrasInfos, 'Ex: usa aparelho auditivo, doador de órgãos', {
+            multiline: true,
+            style: [globalStyles.input, globalStyles.inputObservacoes],
+          })}
         </AreaFormulario>
       </View>
     </JanelaModal>

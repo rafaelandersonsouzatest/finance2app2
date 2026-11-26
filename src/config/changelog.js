@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.1',
+    data: '2026-11-26',
+    texto: 'Saúde: a Ficha ficou completa — tipo sanguíneo, alergias, condições de saúde, remédios de uso contínuo, contato de emergência (toque no telefone para ligar), médico de referência e outras informações. "Mostrar ficha" abre tudo em letra grande, para mostrar a um médico ou no pronto-socorro.',
+  },
+  {
     versao: '1.19.0',
     data: '2026-11-25',
     texto: 'Saúde: chegaram as Vacinas. Cada pessoa tem o calendário do SUS para a idade, com o que está atrasado, o que é para agora e o que já foi tomado; as recomendadas da rede particular (SBIm) aparecem à parte. Marque cada dose com a data (ou "não lembro"), onde tomou e qual vacina, ou várias de uma vez olhando a carteirinha. Gripe, COVID e dT registram cada aplicação. Na Ficha, registre a gestação: aparecem as vacinas da gestante e as consultas podem ser marcadas como pré-natal. As vacinas também aparecem no calendário da saúde.',

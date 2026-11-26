@@ -284,3 +284,67 @@ export const novaGestacao = (dpp, hoje) => ({
 });
 
 export const preNatalDaGestacao = (itens, gestacaoId) => itens.filter((i) => i.preNatal && i.gestacaoId === gestacaoId);
+
+// ---------- Ficha completa (1.19.1, 2026-11-26) ----------
+// Na ficha (fichasSaude/{membroId}), além de plano e gestação:
+//   tipoSanguineo: 'A+'...'O-' | 'naoSei' | null
+//   alergias: [{ id, nome, tipo: 'remedio'|'alimento'|'outro', reacao|null }]
+//   semAlergias: boolean ("Sem alergias conhecidas")
+//   condicoes: [{ id, nome }]            — diabetes, asma...
+//   remedios: [{ id, nome, uso|null, consultaId|null }] — uso contínuo; a
+//             consulta (1.19.2) acrescenta aqui sozinha (regra do usuário:
+//             um lugar só para mexer)
+//   contato: { nome, telefone, parentesco } | null
+//   medico: { nome, especialidade, telefone } | null
+//   outrasInfos: string | null
+export const TIPOS_SANGUINEOS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+export const TIPOS_ALERGIA = [
+  { id: 'remedio', rotulo: 'Remédio' },
+  { id: 'alimento', rotulo: 'Alimento' },
+  { id: 'outro', rotulo: 'Outro' },
+];
+
+const textoOuNull = (v) => (v || '').trim() || null;
+const idNovo = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+// Lista do formulário → o que vai para o Firestore: sem itens vazios, sem
+// espaços sobrando, sempre com id.
+function listaLimpa(lista, campos) {
+  return (lista || [])
+    .map((item) => {
+      const limpo = { id: item.id || idNovo() };
+      campos.forEach((c) => {
+        limpo[c] = typeof item[c] === 'string' ? textoOuNull(item[c]) : item[c] ?? null;
+      });
+      return limpo;
+    })
+    .filter((item) => item.nome);
+}
+
+function objetoOuNull(obj, campos) {
+  const limpo = {};
+  campos.forEach((c) => (limpo[c] = textoOuNull(obj?.[c])));
+  return Object.values(limpo).some(Boolean) ? limpo : null;
+}
+
+// Campos da ficha completa, prontos para salvar (merge na ficha).
+export function fichaCompletaParaSalvar(form) {
+  const alergias = listaLimpa(form.alergias, ['nome', 'tipo', 'reacao']).map((a) => ({ ...a, tipo: a.tipo || 'outro' }));
+  return {
+    tipoSanguineo: TIPOS_SANGUINEOS.includes(form.tipoSanguineo) || form.tipoSanguineo === 'naoSei' ? form.tipoSanguineo : null,
+    alergias,
+    // Com alergia na lista, "sem alergias" não vale.
+    semAlergias: alergias.length === 0 && !!form.semAlergias,
+    condicoes: listaLimpa(form.condicoes, ['nome']),
+    remedios: listaLimpa(form.remedios, ['nome', 'uso', 'consultaId']),
+    contato: objetoOuNull(form.contato, ['nome', 'telefone', 'parentesco']),
+    medico: objetoOuNull(form.medico, ['nome', 'especialidade', 'telefone']),
+    outrasInfos: textoOuNull(form.outrasInfos),
+  };
+}
+
+// Telefone para discar (só números e o + do começo).
+export const telefoneParaDiscar = (telefone) => {
+  const t = (telefone || '').trim();
+  return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '');
+};

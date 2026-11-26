@@ -2076,6 +2076,36 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.textSecondary
   },
+  // Ficha de saúde (ResumoFicha): telefone que liga, alergia em destaque e a
+  // versão "Mostrar ficha" em letra grande
+  fichaTelefone: {
+    color: colors.primary,
+    textDecorationLine: 'underline'
+  },
+  fichaAlergia: {
+    color: colors.error,
+    fontWeight: '600'
+  },
+  fichaGrandeNome: {
+    fontSize: 30,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    marginBottom: 4
+  },
+  fichaGrandeRotulo: {
+    fontSize: 16,
+    color: colors.textSecondary
+  },
+  fichaGrandeValor: {
+    fontSize: 22,
+    color: colors.textPrimary,
+    marginTop: 2
+  },
+  fichaGrandeSangue: {
+    fontSize: 40,
+    fontWeight: 'bold',
+    color: colors.error
+  },
   // Vacinas (AbaVacinas): linha de estado de cada dose, na cor do estado
   vacinaEstadoAtrasada: {
     fontSize: 14,

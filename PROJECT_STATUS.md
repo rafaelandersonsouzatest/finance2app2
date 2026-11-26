@@ -325,6 +325,9 @@ Conforme `git status` no momento desta análise:
   a partir da 20ª, VSR a partir da 28ª, gripe e COVID); consulta/exame com "Pré-natal" (`preNatal`, `gestacaoId`);
   encerrar mantém o histórico. Ficha "respondida" passou a ser `respondidoEm` (registrar gestação cria a ficha).
 - **Calendário da saúde** mostra as vacinas: tomadas no dia e previstas do SUS no dia em que a pessoa completa a idade.
+- **Ficha completa** (1.19.1): tipo sanguíneo, alergias (tipo e reação; ou "sem alergias conhecidas"), condições,
+  remédios de uso contínuo, contato de emergência e médico (telefone liga), outras informações — tudo em
+  `fichasSaude` (`fichaCompletaParaSalvar`). `ResumoFicha` mostra na aba e na tela **Mostrar ficha** (letra grande).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina

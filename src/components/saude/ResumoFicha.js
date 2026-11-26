@@ -1,0 +1,102 @@
+import { View, Text, TouchableOpacity, Linking } from 'react-native';
+import { globalStyles } from '../../styles/globalStyles';
+import { formatarDataParaExibicao } from '../../utils/formatarData';
+import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA } from '../../utils/saude';
+
+// O que está na ficha de saúde de um membro (1.19.1). `grande`: a tela
+// "Mostrar ficha" (letra grande, para mostrar no pronto-socorro); sem ele, a
+// aba Ficha. Mostra só o que foi preenchido; tocar num telefone liga.
+export default function ResumoFicha({ membro, ficha, hoje, grande = false }) {
+  const rotulo = grande ? globalStyles.fichaGrandeRotulo : globalStyles.fichaRotulo;
+  const valor = grande ? globalStyles.fichaGrandeValor : globalStyles.fichaValor;
+
+  const linha = (titulo, conteudo, destaque) =>
+    !!conteudo && (
+      <View key={titulo} style={{ marginTop: 14 }}>
+        <Text style={rotulo}>{titulo}</Text>
+        {typeof conteudo === 'string' ? <Text style={[valor, destaque]}>{conteudo}</Text> : conteudo}
+      </View>
+    );
+
+  const telefone = (numero) =>
+    !!numero && (
+      <TouchableOpacity onPress={() => Linking.openURL(`tel:${telefoneParaDiscar(numero)}`)}>
+        <Text style={[valor, globalStyles.fichaTelefone]}>{numero}</Text>
+      </TouchableOpacity>
+    );
+
+  const tipoAlergia = (id) => TIPOS_ALERGIA.find((t) => t.id === id)?.rotulo;
+  const alergias = ficha?.alergias || [];
+  const plano = ficha?.temPlano && !planoPendente(ficha) ? ficha.plano : null;
+
+  return (
+    <View>
+      {grande && <Text style={globalStyles.fichaGrandeNome}>{membro.nome}</Text>}
+      {linha(
+        'Data de nascimento',
+        membro.dataNascimento
+          ? `${formatarDataParaExibicao(membro.dataNascimento).replace(/-/g, '/')} · ${textoIdade(membro.dataNascimento, hoje)}`
+          : grande
+            ? null
+            : 'Não informada (só registrar)'
+      )}
+      {linha(
+        'Tipo sanguíneo',
+        ficha?.tipoSanguineo === 'naoSei' ? 'Não sabe' : ficha?.tipoSanguineo,
+        grande && ficha?.tipoSanguineo && ficha.tipoSanguineo !== 'naoSei' ? globalStyles.fichaGrandeSangue : null
+      )}
+      {linha(
+        'Alergias',
+        alergias.length > 0 ? (
+          alergias.map((a) => (
+            <Text key={a.id} style={[valor, globalStyles.fichaAlergia]}>
+              {[a.nome, tipoAlergia(a.tipo) && `(${tipoAlergia(a.tipo).toLowerCase()})`, a.reacao && `· ${a.reacao}`]
+                .filter(Boolean)
+                .join(' ')}
+            </Text>
+          ))
+        ) : ficha?.semAlergias ? (
+          'Sem alergias conhecidas'
+        ) : null
+      )}
+      {linha('Condições de saúde', (ficha?.condicoes || []).map((c) => c.nome).join(', '))}
+      {linha(
+        'Remédios de uso contínuo',
+        (ficha?.remedios || []).length > 0 &&
+          ficha.remedios.map((r) => (
+            <Text key={r.id} style={valor}>
+              {r.uso ? `${r.nome} · ${r.uso}` : r.nome}
+            </Text>
+          ))
+      )}
+      {linha(
+        'Contato de emergência',
+        ficha?.contato && (
+          <>
+            <Text style={valor}>{[ficha.contato.nome, ficha.contato.parentesco && `(${ficha.contato.parentesco})`].filter(Boolean).join(' ')}</Text>
+            {telefone(ficha.contato.telefone)}
+          </>
+        )
+      )}
+      {linha(
+        'Plano de saúde',
+        plano && (
+          <>
+            <Text style={valor}>{[plano.operadora, plano.nome].filter(Boolean).join(' · ')}</Text>
+            {!!plano.carteirinha && <Text style={valor}>Carteirinha {plano.carteirinha}</Text>}
+          </>
+        )
+      )}
+      {linha(
+        'Médico de referência',
+        ficha?.medico && (
+          <>
+            <Text style={valor}>{[ficha.medico.nome, ficha.medico.especialidade].filter(Boolean).join(' · ')}</Text>
+            {telefone(ficha.medico.telefone)}
+          </>
+        )
+      )}
+      {linha('Outras informações', ficha?.outrasInfos)}
+    </View>
+  );
+}

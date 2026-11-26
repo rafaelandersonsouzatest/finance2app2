@@ -22,6 +22,8 @@ import {
   agendaSaudeDoMes,
   podeTerGestacao,
   preNatalDaGestacao,
+  fichaCompletaParaSalvar,
+  telefoneParaDiscar,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -279,5 +281,40 @@ describe('gestação e pré-natal', () => {
       { id: 'c', preNatal: true, gestacaoId: 'g0' },
     ];
     expect(preNatalDaGestacao(itens, 'g1').map((i) => i.id)).toEqual(['a']);
+  });
+});
+
+describe('ficha completa', () => {
+  it('limpa listas (sem vazios, com id), tipo sanguíneo válido e objetos vazios viram null', () => {
+    const r = fichaCompletaParaSalvar({
+      tipoSanguineo: 'O+',
+      alergias: [{ nome: ' Dipirona ', tipo: 'remedio', reacao: '' }, { nome: '  ' }],
+      semAlergias: true,
+      condicoes: [{ nome: 'Asma' }],
+      remedios: [{ id: 'r1', nome: 'Vitamina D', uso: '2 gotas por dia' }],
+      contato: { nome: ' Ana ', telefone: '', parentesco: '' },
+      medico: { nome: '', especialidade: '', telefone: '' },
+      outrasInfos: '  ',
+    });
+    expect(r.tipoSanguineo).toBe('O+');
+    expect(r.alergias).toEqual([{ id: expect.any(String), nome: 'Dipirona', tipo: 'remedio', reacao: null }]);
+    expect(r.semAlergias).toBe(false); // tem alergia na lista
+    expect(r.condicoes).toEqual([{ id: expect.any(String), nome: 'Asma' }]);
+    expect(r.remedios).toEqual([{ id: 'r1', nome: 'Vitamina D', uso: '2 gotas por dia', consultaId: null }]);
+    expect(r.contato).toEqual({ nome: 'Ana', telefone: null, parentesco: null });
+    expect(r.medico).toBeNull();
+    expect(r.outrasInfos).toBeNull();
+    expect(JSON.stringify(r)).not.toContain('undefined');
+  });
+
+  it('tipo sanguíneo inválido vira null; "não sei" vale; sem alergias sem lista vale', () => {
+    expect(fichaCompletaParaSalvar({ tipoSanguineo: 'X' }).tipoSanguineo).toBeNull();
+    expect(fichaCompletaParaSalvar({ tipoSanguineo: 'naoSei' }).tipoSanguineo).toBe('naoSei');
+    expect(fichaCompletaParaSalvar({ semAlergias: true }).semAlergias).toBe(true);
+  });
+
+  it('telefone para discar', () => {
+    expect(telefoneParaDiscar('(31) 99999-1234')).toBe('31999991234');
+    expect(telefoneParaDiscar('+55 31 9999')).toBe('+55319999');
   });
 });
