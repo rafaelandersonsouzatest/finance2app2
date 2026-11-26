@@ -364,7 +364,8 @@ export const telefoneParaDiscar = (telefone) => {
 
 // ---------- Como foi a consulta (1.19.2, 2026-11-26) ----------
 // Na consulta/exame (consultasExames), depois que aconteceu:
-//   comparecimento: 'foi' | 'naoFoi' | null
+//   comparecimento: 'foi' | 'naoFoi' | 'cancelada' | null — confirmado ao
+//            tocar na consulta (ConfirmarComparecimentoModal)
 //   anotacoes: o que foi dito (no exame, o resultado)
 //   tarefas: [{ id, texto, feita }] — o que fazer
 //   medidas: { peso (kg), altura (cm), perimetroCefalico (cm) } | null — a
@@ -426,7 +427,7 @@ export function comoFoiParaSalvar(form) {
   const altura = numeroDecimal(form.medidas?.altura);
   const perimetroCefalico = numeroDecimal(form.medidas?.perimetroCefalico);
   return {
-    comparecimento: ['foi', 'naoFoi'].includes(form.comparecimento) ? form.comparecimento : null,
+    comparecimento: ['foi', 'naoFoi', 'cancelada'].includes(form.comparecimento) ? form.comparecimento : null,
     anotacoes: texto(form.anotacoes),
     tarefas: lista(form.tarefas, (t) => texto(t.texto) && { id: t.id || idNovo(), texto: texto(t.texto), feita: !!t.feita }),
     medidas: peso || altura || perimetroCefalico ? { peso, altura, perimetroCefalico } : null,

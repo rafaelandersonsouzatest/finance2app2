@@ -33,6 +33,7 @@ import AbaVacinas from '../components/saude/AbaVacinas';
 import GestacaoModal from '../components/saude/GestacaoModal';
 import ResumoFicha from '../components/saude/ResumoFicha';
 import ComoFoiModal from '../components/saude/ComoFoiModal';
+import ConfirmarComparecimentoModal from '../components/saude/ConfirmarComparecimentoModal';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useFichasSaude } from '../hooks/useFichasSaude';
@@ -53,9 +54,11 @@ import AvisoDesfazer from '../components/AvisoDesfazer';
 // Saúde de um membro (2026-11-25). Abas: Consultas e exames; Vacinas
 // (1.19.0, components/saude/AbaVacinas.js); Ficha (nascimento, plano e
 // gestação — com gestação ativa, consultas podem ser "Pré-natal").
-// Tocar numa consulta/exame de hoje ou que já passou abre "Como foi"
-// (1.19.2: o que foi dito, o que fazer, remédios, exames pedidos, retorno);
-// o resto abre o agendamento. Consulta/exame salvo com valor → pergunta se vira
+// Tocar numa consulta/exame de hoje ou que já passou pergunta antes como
+// ficou (fui / remarcada / cancelada / não consegui ir — pedido do usuário);
+// "Fui" abre "Como foi" (1.19.2: o que foi dito, o que fazer, remédios,
+// exames pedidos, retorno). Já confirmada como "fui", abre direto. O resto
+// abre o agendamento. Consulta/exame salvo com valor → pergunta se vira
 // gasto (RegistrarGastoModal) e abre o formulário de Finanças já preenchido,
 // como o Mercado faz; o lançamento criado fica ligado à consulta
 // (`financasRef`): editar a consulta atualiza Finanças e excluir pergunta se
@@ -102,6 +105,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
   // "Como foi" (1.19.2): o item fica guardado enquanto a janela fecha.
   const [comoFoiItem, setComoFoiItem] = useState(null);
   const [comoFoiVisivel, setComoFoiVisivel] = useState(false);
+  const [confirmarVisivel, setConfirmarVisivel] = useState(false);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
@@ -135,7 +139,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
     vibrarLeve();
     if (podeRegistrarComoFoi(item, hoje)) {
       setComoFoiItem(item);
-      setComoFoiVisivel(true);
+      if (item.comparecimento === 'foi') setComoFoiVisivel(true);
+      else setConfirmarVisivel(true);
       return;
     }
     abrirAgendamento(item);
@@ -177,7 +182,32 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
   };
 
-  // "Agendamento" / "Remarcar" dentro do Como foi: troca de janela.
+  // Resposta do "Como ficou?": fui → Como foi; remarcada → agendamento (nova
+  // data, volta a ser só agendada); cancelada / não fui → só marca.
+  const confirmarComparecimento = (opcao) => {
+    const item = comoFoiItem;
+    setConfirmarVisivel(false);
+    if (opcao === 'foi') {
+      abrirDepoisDeFechar(() => setComoFoiVisivel(true));
+      return;
+    }
+    if (opcao === 'remarcada') {
+      // Volta a ser só agendada (tira um "cancelada"/"não fui" de antes).
+      if (item.comparecimento) {
+        atualizarItem(item.id, { comparecimento: null }).catch((e) => console.warn('Comparecimento não limpo:', e?.message));
+      }
+      abrirDepoisDeFechar(() => abrirAgendamento({ ...item, comparecimento: null }));
+      return;
+    }
+    vibrarSucesso();
+    atualizarItem(item.id, { comparecimento: opcao }).catch((e) => {
+      console.error('Erro ao marcar comparecimento:', e);
+      mostrarErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    });
+    mostrarAviso(opcao === 'cancelada' ? 'Marcada como cancelada.' : 'Marcada como não comparecida.');
+  };
+
+  // "Agendamento" dentro do Como foi: troca de janela.
   const comoFoiParaAgendamento = () => {
     const item = comoFoiItem;
     setComoFoiVisivel(false);
@@ -523,6 +553,14 @@ export default function MembroSaudeScreen({ route, navigation }) {
         aoSalvar={salvar}
         aoExcluir={excluir}
         aoFechar={() => setFormVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <ConfirmarComparecimentoModal
+        visivel={confirmarVisivel}
+        item={comoFoiItem}
+        aoEscolher={confirmarComparecimento}
+        aoFechar={() => setConfirmarVisivel(false)}
         onDismiss={aoTerminarDeFechar}
       />
 

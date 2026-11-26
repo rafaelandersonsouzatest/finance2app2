@@ -328,8 +328,9 @@ Conforme `git status` no momento desta análise:
 - **Ficha completa** (1.19.1): tipo sanguíneo, alergias (tipo e reação; ou "sem alergias conhecidas"), condições,
   remédios de uso contínuo, contato de emergência e médico (telefone liga), outras informações — tudo em
   `fichasSaude` (`fichaCompletaParaSalvar`). `ResumoFicha` mostra na aba e na tela **Mostrar ficha** (letra grande).
-- **Como foi a consulta** (1.19.2, `ComoFoiModal`): consulta/exame de hoje ou passado abre "Como foi" (o resto abre o
-  agendamento; "Agendamento"/"Remarcar" trocam de janela): compareceu, o que foi dito (exame: resultado), medidas
+- **Como foi a consulta** (1.19.2, `ComoFoiModal`): consulta/exame de hoje ou passado pergunta antes **"Como ficou?"**
+  (`ConfirmarComparecimentoModal`, pedido do usuário: fui / remarcada → agendamento / cancelada / não consegui ir —
+  `comparecimento`); já confirmada "fui" abre direto o "Como foi" ("Agendamento" troca de janela): o que foi dito (exame: resultado), medidas
   (peso, altura; cabeça até 3 anos), o que fazer (checklist), remédios receitados ("uso contínuo" vai sozinho para a
   Ficha — `remediosParaFicha`), exames pedidos e retorno por mês → itens **"a agendar"** (`aAgendar`, `data` = 1º do
   mês ou null, `origemId`; ficam nos próximos até ganhar dia; no calendário, seção "A agendar neste mês"; criados uma
