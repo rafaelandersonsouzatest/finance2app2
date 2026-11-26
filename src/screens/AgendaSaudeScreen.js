@@ -88,6 +88,15 @@ export default function AgendaSaudeScreen({ navigation }) {
   }, [dias, vacinas, diaSelecionado]);
 
   const doDia = dias[diaSelecionado]?.itens || [];
+  // A agendar (1.19.2): retorno pedido para este mês, ainda sem dia.
+  const prefixoMes = `${ano}-${String(mes).padStart(2, '0')}-`;
+  const aAgendarDoMes = itens.filter(
+    (i) =>
+      i.aAgendar &&
+      i.data?.startsWith(prefixoMes) &&
+      membros.some((m) => m.id === i.membroId) &&
+      (!filtro || i.membroId === filtro)
+  );
   const vacinasDoDia = vacinas[diaSelecionado] || [];
 
   const abrirItem = (item) => {
@@ -169,6 +178,21 @@ export default function AgendaSaudeScreen({ navigation }) {
             </View>
           ))}
         </View>
+
+        {aAgendarDoMes.length > 0 && (
+          <View style={{ marginTop: 16 }}>
+            <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>A agendar neste mês</Text>
+            {aAgendarDoMes.map((item) => (
+              <LinhaConsultaExame
+                key={item.id}
+                item={item}
+                hoje={hoje}
+                nomeMembro={filtro ? null : nomeDe(item.membroId)}
+                aoTocar={() => abrirItem(item)}
+              />
+            ))}
+          </View>
+        )}
 
         <View style={globalStyles.divisoriaSecao} />
 

@@ -5,6 +5,8 @@ import { colors } from '../styles/colors';
 import { normalizarParaISO } from '../utils/formatarData';
 import { useMembros } from '../hooks/useMembros';
 import { useFichasSaude } from '../hooks/useFichasSaude';
+import { useConsultasExames } from '../hooks/useConsultasExames';
+import { medidasDoMembro } from '../utils/saude';
 import ResumoFicha from '../components/saude/ResumoFicha';
 
 // "Mostrar ficha" (1.19.1): a ficha de saúde em letra grande, para mostrar
@@ -13,6 +15,7 @@ export default function MostrarFichaScreen({ route }) {
   const { membroId } = route.params || {};
   const { membros, loading } = useMembros();
   const { fichaDe } = useFichasSaude();
+  const { itens } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
 
   if (!membro) {
@@ -26,7 +29,13 @@ export default function MostrarFichaScreen({ route }) {
   return (
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-        <ResumoFicha membro={membro} ficha={fichaDe(membroId)} hoje={normalizarParaISO(new Date())} grande />
+        <ResumoFicha
+          membro={membro}
+          ficha={fichaDe(membroId)}
+          hoje={normalizarParaISO(new Date())}
+          ultimaMedida={medidasDoMembro(itens, membroId)[0]}
+          grande
+        />
       </ScrollView>
     </SafeAreaView>
   );

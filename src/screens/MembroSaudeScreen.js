@@ -19,12 +19,20 @@ import {
   podeTerGestacao,
   novaGestacao,
   preNatalDaGestacao,
+  podeRegistrarComoFoi,
+  comoFoiParaSalvar,
+  itensACriar,
+  comIdsCriados,
+  remediosParaFicha,
+  ultimaVez,
+  medidasDoMembro,
 } from '../utils/saude';
-import { semanasDeGestacao } from '../utils/vacinas';
+import { semanasDeGestacao, idadeEmMeses } from '../utils/vacinas';
 import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
 import GestacaoModal from '../components/saude/GestacaoModal';
 import ResumoFicha from '../components/saude/ResumoFicha';
+import ComoFoiModal from '../components/saude/ComoFoiModal';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useFichasSaude } from '../hooks/useFichasSaude';
@@ -44,7 +52,10 @@ import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Saúde de um membro (2026-11-25). Abas: Consultas e exames; Vacinas
 // (1.19.0, components/saude/AbaVacinas.js); Ficha (nascimento, plano e
-// gestação — com gestação ativa, consultas podem ser "Pré-natal"). Consulta/exame salvo com valor → pergunta se vira
+// gestação — com gestação ativa, consultas podem ser "Pré-natal").
+// Tocar numa consulta/exame de hoje ou que já passou abre "Como foi"
+// (1.19.2: o que foi dito, o que fazer, remédios, exames pedidos, retorno);
+// o resto abre o agendamento. Consulta/exame salvo com valor → pergunta se vira
 // gasto (RegistrarGastoModal) e abre o formulário de Finanças já preenchido,
 // como o Mercado faz; o lançamento criado fica ligado à consulta
 // (`financasRef`): editar a consulta atualiza Finanças e excluir pergunta se
@@ -88,6 +99,9 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [fichaVisivel, setFichaVisivel] = useState(false);
   const [gestacaoVisivel, setGestacaoVisivel] = useState(false);
   const [encerrarVisivel, setEncerrarVisivel] = useState(false);
+  // "Como foi" (1.19.2): o item fica guardado enquanto a janela fecha.
+  const [comoFoiItem, setComoFoiItem] = useState(null);
+  const [comoFoiVisivel, setComoFoiVisivel] = useState(false);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
@@ -119,9 +133,55 @@ export default function MembroSaudeScreen({ route, navigation }) {
 
   const abrir = (item) => {
     vibrarLeve();
+    if (podeRegistrarComoFoi(item, hoje)) {
+      setComoFoiItem(item);
+      setComoFoiVisivel(true);
+      return;
+    }
+    abrirAgendamento(item);
+  };
+
+  const abrirAgendamento = (item) => {
     setEditando(item);
     setDataNova(null);
     setFormVisivel(true);
+  };
+
+  // ---------- Como foi ----------
+  // Salva o que aconteceu; cria os "a agendar" (retorno, exames pedidos) uma
+  // vez só; remédio de uso contínuo vai sozinho para a Ficha.
+  const salvarComoFoi = async (form) => {
+    const item = comoFoiItem;
+    const comoFoi = comoFoiParaSalvar(form);
+    setSalvando(true);
+    try {
+      const criados = {};
+      for (const { chave, dados } of itensACriar(item, comoFoi)) {
+        criados[chave] = await criarItem(dados);
+      }
+      await atualizarItem(item.id, comIdsCriados(comoFoi, criados));
+      const { lista, adicionados } = remediosParaFicha(ficha?.remedios, comoFoi.remediosReceitados, item.id);
+      if (adicionados.length > 0) await salvarFicha(membroId, { remedios: lista });
+      vibrarSucesso();
+      setComoFoiVisivel(false);
+      const avisos = [];
+      if (Object.keys(criados).length > 0) avisos.push('A agendar adicionado aos próximos');
+      if (adicionados.length > 0) avisos.push(`${adicionados.map((r) => r.nome).join(', ')} na Ficha`);
+      if (avisos.length > 0) mostrarAviso(`${avisos.join(' · ')}.`);
+    } catch (e) {
+      console.error('Erro ao salvar como foi:', e);
+      setComoFoiVisivel(false);
+      mostrarErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  // "Agendamento" / "Remarcar" dentro do Como foi: troca de janela.
+  const comoFoiParaAgendamento = () => {
+    const item = comoFoiItem;
+    setComoFoiVisivel(false);
+    abrirDepoisDeFechar(() => abrirAgendamento(item));
   };
 
   const salvar = async (form) => {
@@ -387,7 +447,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <Text style={globalStyles.listItemSubtitle}>Sem plano de saúde (consultas vêm como SUS).</Text>
             ) : null}
 
-            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} />
+            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} ultimaMedida={medidasDoMembro(itens, membroId)[0]} />
 
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
@@ -463,6 +523,19 @@ export default function MembroSaudeScreen({ route, navigation }) {
         aoSalvar={salvar}
         aoExcluir={excluir}
         aoFechar={() => setFormVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <ComoFoiModal
+        visivel={comoFoiVisivel}
+        item={comoFoiItem}
+        anterior={comoFoiItem ? ultimaVez(itens, comoFoiItem) : null}
+        hoje={hoje}
+        mostrarPerimetro={(idadeEmMeses(membro.dataNascimento, hoje) ?? 99) < 36}
+        ocupado={salvando}
+        aoSalvar={salvarComoFoi}
+        aoEditarAgendamento={comoFoiParaAgendamento}
+        aoFechar={() => setComoFoiVisivel(false)}
         onDismiss={aoTerminarDeFechar}
       />
 

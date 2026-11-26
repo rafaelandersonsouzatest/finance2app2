@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
+import ListaEditavel from './ListaEditavel';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
@@ -85,44 +86,6 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
     </TouchableOpacity>
   );
 
-  // Lista editável (alergias, condições, remédios): cada item com seus campos
-  // e um "x" para tirar; "+ Adicionar" no fim.
-  const lista = (itens, setItens, campos, rotuloAdicionar, extraDoItem) => (
-    <>
-      {itens.map((item, i) => {
-        const mudar = (campo, valor) => setItens((l) => l.map((x, j) => (j === i ? { ...x, [campo]: valor } : x)));
-        return (
-          <View key={item.id || `novo-${i}`} style={[globalStyles.card, { marginTop: 8 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                {entrada(item[campos[0].chave] || '', (v) => mudar(campos[0].chave, v), campos[0].exemplo)}
-              </View>
-              <TouchableOpacity
-                onPress={() => setItens((l) => l.filter((_, j) => j !== i))}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            {campos.slice(1).map((c) => (
-              <View key={c.chave} style={{ marginTop: 8 }}>
-                {entrada(item[c.chave] || '', (v) => mudar(c.chave, v), c.exemplo)}
-              </View>
-            ))}
-            {extraDoItem?.(item, mudar)}
-          </View>
-        );
-      })}
-      <TouchableOpacity
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}
-        onPress={() => setItens((l) => [...l, {}])}
-      >
-        <MaterialCommunityIcons name="plus-circle-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
-        <Text style={globalStyles.botaoContornoTexto}>{rotuloAdicionar}</Text>
-      </TouchableOpacity>
-    </>
-  );
-
   return (
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
       <View style={globalStyles.modalContainer}>
@@ -188,35 +151,40 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
               <Text style={globalStyles.listItemTitle}>Sem alergias conhecidas</Text>
             </TouchableOpacity>
           )}
-          {lista(
-            alergias,
-            setAlergias,
-            [
+          <ListaEditavel
+            itens={alergias}
+            setItens={setAlergias}
+            campos={[
               { chave: 'nome', exemplo: 'A quê? Ex: Dipirona, camarão' },
               { chave: 'reacao', exemplo: 'Reação (opcional). Ex: falta de ar' },
-            ],
-            'Adicionar alergia',
-            (item, mudar) => (
+            ]}
+            rotuloAdicionar="Adicionar alergia"
+            depoisDoItem={(item, mudar) => (
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 {TIPOS_ALERGIA.map((t) => chip(t.id, t.rotulo, (item.tipo || 'outro') === t.id, () => mudar('tipo', t.id)))}
               </View>
-            )
-          )}
+            )}
+          />
 
           {titulo('Condições de saúde')}
           <Text style={globalStyles.helperText}>Ex: diabetes, asma, hipertensão.</Text>
-          {lista(condicoes, setCondicoes, [{ chave: 'nome', exemplo: 'Qual?' }], 'Adicionar condição')}
+          <ListaEditavel
+            itens={condicoes}
+            setItens={setCondicoes}
+            campos={[{ chave: 'nome', exemplo: 'Qual?' }]}
+            rotuloAdicionar="Adicionar condição"
+          />
 
           {titulo('Remédios de uso contínuo')}
-          {lista(
-            remedios,
-            setRemedios,
-            [
+          <ListaEditavel
+            itens={remedios}
+            setItens={setRemedios}
+            campos={[
               { chave: 'nome', exemplo: 'Remédio. Ex: Vitamina D' },
               { chave: 'uso', exemplo: 'Como usa. Ex: 2 gotas por dia' },
-            ],
-            'Adicionar remédio'
-          )}
+            ]}
+            rotuloAdicionar="Adicionar remédio"
+          />
 
           {titulo('Contato de emergência')}
           {entrada(contato.nome, (v) => setContato((c) => ({ ...c, nome: v })), 'Nome')}

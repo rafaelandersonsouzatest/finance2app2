@@ -10,7 +10,7 @@ import AlertaModal from '../AlertaModal';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { TIPOS_SAUDE, tipoSaude, ATENDIMENTOS, atendimentoInicial } from '../../utils/saude';
+import { TIPOS_SAUDE, tipoSaude, ATENDIMENTOS, atendimentoInicial, textoMes } from '../../utils/saude';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
@@ -46,7 +46,8 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
         ? {
             tipo: item.tipo || 'consulta',
             titulo: item.titulo || '',
-            data: formatarDataParaExibicao(item.data),
+            // A agendar (1.19.2): sem dia ainda — o campo começa vazio.
+            data: item.aAgendar ? '' : formatarDataParaExibicao(item.data),
             hora: item.hora || '',
             profissional: item.profissional || '',
             local: item.local || '',
@@ -60,8 +61,11 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
     );
   }, [visivel]);
 
+  const hoje = normalizarParaISO(new Date());
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
-  const pronto = !!form.titulo.trim() && !!form.data && !ocupado;
+  // A agendar: pode salvar sem dia (continua a agendar); com dia, vira normal.
+  const aAgendar = !!item?.aAgendar && !form.data;
+  const pronto = !!form.titulo.trim() && (!!form.data || aAgendar) && !ocupado;
   const tipo = tipoSaude(form.tipo);
   // Ligada a um lançamento (financasRef): pergunta se exclui os dois.
   // Registrada antes do vínculo existir: só avisa que fica lá.
@@ -112,7 +116,7 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[globalStyles.saveButton, !pronto && globalStyles.botaoDesabilitado]}
-                  onPress={() => pronto && aoSalvar(form)}
+                  onPress={() => pronto && aoSalvar({ ...form, aAgendar, dataAgendar: item?.data || null })}
                   disabled={!pronto}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
@@ -155,6 +159,12 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             <View style={{ flex: 3 }}>
               <Text style={[globalStyles.label, { marginTop: 14 }]}>Data</Text>
               <SeletorData value={form.data} onChangeText={(v) => mudar('data', v)} />
+              {aAgendar && (
+                <Text style={globalStyles.helperText}>
+                  {item.data ? `A agendar em ${textoMes(item.data.slice(0, 7), hoje).toLowerCase()}. ` : 'A agendar. '}
+                  Escolha o dia quando marcar.
+                </Text>
+              )}
             </View>
             <View style={{ flex: 2 }}>
               <Text style={[globalStyles.label, { marginTop: 14 }]}>Hora (opcional)</Text>

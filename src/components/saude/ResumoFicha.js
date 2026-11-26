@@ -1,12 +1,13 @@
 import { View, Text, TouchableOpacity, Linking } from 'react-native';
 import { globalStyles } from '../../styles/globalStyles';
 import { formatarDataParaExibicao } from '../../utils/formatarData';
-import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA } from '../../utils/saude';
+import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA, textoMedidas } from '../../utils/saude';
 
 // O que está na ficha de saúde de um membro (1.19.1). `grande`: a tela
 // "Mostrar ficha" (letra grande, para mostrar no pronto-socorro); sem ele, a
 // aba Ficha. Mostra só o que foi preenchido; tocar num telefone liga.
-export default function ResumoFicha({ membro, ficha, hoje, grande = false }) {
+// `ultimaMedida`: a medida mais recente anotada numa consulta (1.19.2).
+export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande = false }) {
   const rotulo = grande ? globalStyles.fichaGrandeRotulo : globalStyles.fichaRotulo;
   const valor = grande ? globalStyles.fichaGrandeValor : globalStyles.fichaValor;
 
@@ -39,6 +40,11 @@ export default function ResumoFicha({ membro, ficha, hoje, grande = false }) {
           : grande
             ? null
             : 'Não informada (só registrar)'
+      )}
+      {linha(
+        'Última medida',
+        ultimaMedida &&
+          `${textoMedidas(ultimaMedida)} (${formatarDataParaExibicao(ultimaMedida.data).replace(/-/g, '/')})`
       )}
       {linha(
         'Tipo sanguíneo',

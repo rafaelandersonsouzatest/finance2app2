@@ -24,6 +24,17 @@ import {
   preNatalDaGestacao,
   fichaCompletaParaSalvar,
   telefoneParaDiscar,
+  textoMes,
+  proximosMeses,
+  comoFoiParaSalvar,
+  itensACriar,
+  comIdsCriados,
+  remediosParaFicha,
+  ultimaVez,
+  medidasDoMembro,
+  textoMedidas,
+  tarefasPendentes,
+  podeRegistrarComoFoi,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -100,6 +111,7 @@ describe('saude', () => {
       tipo: 'exame',
       titulo: 'Hemograma',
       data: '2026-12-03',
+      aAgendar: false,
       hora: null,
       profissional: null,
       local: null,
@@ -316,5 +328,119 @@ describe('ficha completa', () => {
   it('telefone para discar', () => {
     expect(telefoneParaDiscar('(31) 99999-1234')).toBe('31999991234');
     expect(telefoneParaDiscar('+55 31 9999')).toBe('+55319999');
+  });
+});
+
+describe('a agendar (retorno sem dia, exame pedido)', () => {
+  it('fica nos próximos mesmo com o mês passado; sem mês, no fim; não vai para o calendário', () => {
+    const itens = [
+      item('consulta', '2026-12-01'),
+      item('retorno', '2026-04-01', { aAgendar: true }),
+      item('exame', null, { aAgendar: true }),
+      item('passada', '2026-11-01'),
+    ];
+    const { proximos, historico } = separarProximosEHistorico(itens, HOJE);
+    expect(proximos.map((i) => i.id)).toEqual(['consulta', 'retorno', 'exame']);
+    expect(historico.map((i) => i.id)).toEqual(['passada']);
+    const dias = agendaSaudeDoMes(itens, [{ id: 'm1' }], 2026, 4, HOJE);
+    expect(dias).toEqual({});
+  });
+
+  it('texto: mês + a agendar; sem mês, só "A agendar"', () => {
+    expect(textoQuando({ aAgendar: true, data: '2027-04-01' }, HOJE)).toBe('Abril de 2027 · a agendar');
+    expect(textoQuando({ aAgendar: true, data: '2026-12-01' }, HOJE)).toBe('Dezembro · a agendar');
+    expect(textoQuando({ aAgendar: true, data: null }, HOJE)).toBe('A agendar');
+  });
+
+  it('salvar a agendar guarda o mês; com dia, volta ao normal', () => {
+    const base = { titulo: 'Otorrino', data: '10-04-2027', atendimento: 'plano' };
+    expect(dadosParaSalvar({ ...base, aAgendar: true, dataAgendar: '2027-04-01' }, 'm1')).toMatchObject({
+      aAgendar: true,
+      data: '2027-04-01',
+    });
+    expect(dadosParaSalvar(base, 'm1')).toMatchObject({ aAgendar: false, data: '2027-04-10' });
+  });
+
+  it('próximos 12 meses a partir do seguinte, virando o ano', () => {
+    const meses = proximosMeses(HOJE);
+    expect(meses[0]).toBe('2026-12');
+    expect(meses[1]).toBe('2027-01');
+    expect(meses).toHaveLength(12);
+  });
+});
+
+describe('como foi a consulta', () => {
+  it('limpa o formulário: números com vírgula, listas sem vazios', () => {
+    const r = comoFoiParaSalvar({
+      comparecimento: 'foi',
+      anotacoes: ' Otite leve ',
+      tarefas: [{ texto: 'Lavar o nariz' }, { texto: ' ' }],
+      medidas: { peso: '12,4', altura: '85', perimetroCefalico: '' },
+      remediosReceitados: [{ nome: 'Vitamina D', uso: '2 gotas', continuo: true }, { nome: '' }],
+      examesPedidos: [{ nome: 'Audiometria' }],
+      retorno: { mes: '2027-04' },
+    });
+    expect(r.comparecimento).toBe('foi');
+    expect(r.anotacoes).toBe('Otite leve');
+    expect(r.tarefas).toEqual([{ id: expect.any(String), texto: 'Lavar o nariz', feita: false }]);
+    expect(r.medidas).toEqual({ peso: 12.4, altura: 85, perimetroCefalico: null });
+    expect(r.remediosReceitados).toHaveLength(1);
+    expect(r.examesPedidos).toEqual([{ id: expect.any(String), nome: 'Audiometria', itemId: null }]);
+    expect(r.retorno).toEqual({ mes: '2027-04', itemId: null });
+    expect(JSON.stringify(r)).not.toContain('undefined');
+    expect(comoFoiParaSalvar({ medidas: { peso: 'abc' } }).medidas).toBeNull();
+  });
+
+  it('cria retorno e exames a agendar só uma vez (ids guardados)', () => {
+    const consulta = { id: 'c1', membroId: 'm1', tipo: 'consulta', titulo: 'Otorrino', atendimento: 'plano', profissional: 'Dr. X' };
+    const comoFoi = comoFoiParaSalvar({ examesPedidos: [{ id: 'e1', nome: 'Audiometria' }], retorno: { mes: '2027-04' } });
+    const criar = itensACriar(consulta, comoFoi);
+    expect(criar.map((c) => c.chave)).toEqual(['retorno', 'e1']);
+    expect(criar[0].dados).toMatchObject({ titulo: 'Otorrino', data: '2027-04-01', aAgendar: true, origemId: 'c1', profissional: 'Dr. X' });
+    expect(criar[1].dados).toMatchObject({ tipo: 'exame', titulo: 'Audiometria', data: null, aAgendar: true });
+    expect(JSON.stringify(criar)).not.toContain('undefined');
+    const salvo = comIdsCriados(comoFoi, { retorno: 'r9', e1: 'x9' });
+    expect(itensACriar(consulta, salvo)).toEqual([]);
+  });
+
+  it('remédio de uso contínuo vai para a Ficha uma vez (nome sem acento/maiúscula)', () => {
+    const receitados = [
+      { nome: 'Vitamina D', uso: '2 gotas', continuo: true },
+      { nome: 'Amoxicilina', continuo: false },
+    ];
+    const { lista, adicionados } = remediosParaFicha([{ id: 'a', nome: 'vitamina d' }], receitados, 'c1');
+    expect(adicionados).toEqual([]);
+    expect(lista).toHaveLength(1);
+    const novo = remediosParaFicha([], receitados, 'c1');
+    expect(novo.adicionados).toEqual([{ id: expect.any(String), nome: 'Vitamina D', uso: '2 gotas', consultaId: 'c1' }]);
+  });
+
+  it('última vez: mesma pessoa, mesmo nome, antes desta', () => {
+    const itens = [
+      item('velha', '2026-04-01', { tipo: 'consulta', titulo: 'Otorrino' }),
+      item('mais-recente', '2026-08-01', { tipo: 'consulta', titulo: 'otorrino ' }),
+      item('outra', '2026-09-01', { tipo: 'consulta', titulo: 'Pediatra' }),
+      item('atual', '2026-11-25', { tipo: 'consulta', titulo: 'Otorrino' }),
+    ];
+    expect(ultimaVez(itens, itens[3]).id).toBe('mais-recente');
+    expect(ultimaVez(itens, itens[0])).toBeNull();
+  });
+
+  it('medidas: histórico das consultas e texto', () => {
+    const itens = [
+      item('a', '2026-05-01', { medidas: { peso: 10, altura: 80 } }),
+      item('b', '2026-11-01', { medidas: { peso: 12.4, altura: 85, perimetroCefalico: 46 } }),
+      item('c', '2026-11-10'),
+    ];
+    const hist = medidasDoMembro(itens, 'm1');
+    expect(hist.map((m) => m.consultaId)).toEqual(['b', 'a']);
+    expect(textoMedidas(hist[0])).toBe('12,4 kg · 85 cm · PC 46 cm');
+  });
+
+  it('tarefas pendentes e quando dá para registrar', () => {
+    expect(tarefasPendentes({ tarefas: [{ feita: true }, { feita: false }] })).toBe(1);
+    expect(podeRegistrarComoFoi({ data: HOJE }, HOJE)).toBe(true);
+    expect(podeRegistrarComoFoi({ data: '2026-12-01' }, HOJE)).toBe(false);
+    expect(podeRegistrarComoFoi({ data: '2026-04-01', aAgendar: true }, HOJE)).toBe(false);
   });
 });

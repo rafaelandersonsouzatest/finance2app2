@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.2',
+    data: '2026-11-26',
+    texto: 'Saúde: toque numa consulta ou exame que já aconteceu para registrar como foi — se você foi, o que o médico disse (ou o resultado do exame), peso e altura, o que fazer, remédios receitados, exames pedidos e o retorno. Retorno sem dia certo ("voltar em abril") e exames pedidos ficam nos próximos como "a agendar" até você marcar o dia. Remédio de uso contínuo vai sozinho para a Ficha, que também mostra a última medida. Ao registrar, aparece o que foi dito na última vez com o mesmo médico.',
+  },
+  {
     versao: '1.19.1',
     data: '2026-11-26',
     texto: 'Saúde: a Ficha ficou completa — tipo sanguíneo, alergias, condições de saúde, remédios de uso contínuo, contato de emergência (toque no telefone para ligar), médico de referência e outras informações. "Mostrar ficha" abre tudo em letra grande, para mostrar a um médico ou no pronto-socorro.',

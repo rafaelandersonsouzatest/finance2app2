@@ -51,10 +51,18 @@ function compararCrescente(a, b) {
 
 // Próximos (de hoje em diante, o mais perto em cima) e histórico (o mais
 // recente em cima).
+// "A agendar" (1.19.2 — retorno sem dia, exame pedido): fica nos próximos
+// até ganhar data, mesmo que o mês passe; sem mês, vai para o fim.
 export function separarProximosEHistorico(itens, hoje) {
-  const ordenados = [...itens].filter((i) => i.data).sort(compararCrescente);
+  const aAgendar = itens
+    .filter((i) => i.aAgendar)
+    .sort(
+      (a, b) =>
+        (a.data || '9999').localeCompare(b.data || '9999') || (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR')
+    );
+  const ordenados = [...itens].filter((i) => i.data && !i.aAgendar).sort(compararCrescente);
   return {
-    proximos: ordenados.filter((i) => i.data >= hoje),
+    proximos: [...ordenados.filter((i) => i.data >= hoje), ...aAgendar],
     historico: ordenados.filter((i) => i.data < hoje).reverse(),
   };
 }
@@ -69,6 +77,7 @@ export const doMembro = (itens, membroId) => itens.filter((i) => i.membroId === 
 
 // "Hoje às 14:30", "Amanhã", "03/12", "03/12/2027" (outro ano).
 export function textoQuando(item, hoje) {
+  if (item.aAgendar) return item.data ? `${textoMes(item.data.slice(0, 7), hoje)} · a agendar` : 'A agendar';
   const dias = diasAte(item.data, hoje);
   const [a, m, d] = item.data.split('-');
   let texto;
@@ -105,7 +114,9 @@ export function dadosParaSalvar(form, membroId) {
     membroId,
     tipo: tipoSaude(form.tipo).id,
     titulo: (form.titulo || '').trim(),
-    data: normalizarParaISO(form.data),
+    // A agendar (1.19.2): sem dia marcado — guarda o mês (1º dia) ou nada.
+    data: form.aAgendar ? form.dataAgendar || null : normalizarParaISO(form.data),
+    aAgendar: !!form.aAgendar,
     hora: horaValida(form.hora) ? form.hora : null,
     profissional: texto(form.profissional),
     local: texto(form.local),
@@ -257,7 +268,9 @@ export function agendaSaudeDoMes(itens, membros, ano, mes, hoje, membroId = null
   const prefixo = `${ano}-${String(mes).padStart(2, '0')}-`;
   const dias = {};
   itens
-    .filter((i) => i.data?.startsWith(prefixo) && ativos.has(i.membroId) && (!membroId || i.membroId === membroId))
+    .filter(
+      (i) => !i.aAgendar && i.data?.startsWith(prefixo) && ativos.has(i.membroId) && (!membroId || i.membroId === membroId)
+    )
     .sort(compararCrescente)
     .forEach((i) => {
       if (!dias[i.data]) dias[i.data] = { itens: [], agendado: i.data >= hoje };
@@ -348,3 +361,193 @@ export const telefoneParaDiscar = (telefone) => {
   const t = (telefone || '').trim();
   return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '');
 };
+
+// ---------- Como foi a consulta (1.19.2, 2026-11-26) ----------
+// Na consulta/exame (consultasExames), depois que aconteceu:
+//   comparecimento: 'foi' | 'naoFoi' | null
+//   anotacoes: o que foi dito (no exame, o resultado)
+//   tarefas: [{ id, texto, feita }] — o que fazer
+//   medidas: { peso (kg), altura (cm), perimetroCefalico (cm) } | null — a
+//            consulta é o lugar único das medidas (regra do usuário);
+//            o histórico sai das consultas (medidasDoMembro)
+//   remediosReceitados: [{ id, nome, uso, duracao, continuo }] — uso
+//            contínuo vai sozinho para a Ficha (regra do usuário)
+//   examesPedidos: [{ id, nome, itemId }] — cada um vira um exame "a agendar"
+//   retorno: { mes: 'aaaa-mm', itemId } | null — vira uma consulta "a agendar"
+// Itens "a agendar": `aAgendar: true`, `data` = 1º dia do mês ou null,
+// `origemId` = a consulta que pediu.
+
+const MESES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+// "aaaa-mm" → "Abril" (ano de hoje) ou "Abril de 2027".
+export function textoMes(anoMes, hoje) {
+  const [a, m] = anoMes.split('-');
+  const nome = MESES[Number(m) - 1];
+  return a === hoje.slice(0, 4) ? nome : `${nome} de ${a}`;
+}
+
+// Os próximos `n` meses a partir do seguinte ("aaaa-mm"), para o retorno.
+export function proximosMeses(hoje, n = 12) {
+  const [a, m] = hoje.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const total = m + i; // m vai de 1 a 12; em base 0, m + 0 já é o mês seguinte
+    return `${a + Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+  });
+}
+
+// "12,4" / "12.4" → 12.4; vazio ou inválido → null.
+export function numeroDecimal(texto) {
+  const t = String(texto ?? '')
+    .trim()
+    .replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+// Formulário "Como foi" → o que vai para a consulta.
+export function comoFoiParaSalvar(form) {
+  const texto = (v) => (v || '').trim() || null;
+  const lista = (itens, montar) => (itens || []).map(montar).filter(Boolean);
+  const peso = numeroDecimal(form.medidas?.peso);
+  const altura = numeroDecimal(form.medidas?.altura);
+  const perimetroCefalico = numeroDecimal(form.medidas?.perimetroCefalico);
+  return {
+    comparecimento: ['foi', 'naoFoi'].includes(form.comparecimento) ? form.comparecimento : null,
+    anotacoes: texto(form.anotacoes),
+    tarefas: lista(form.tarefas, (t) => texto(t.texto) && { id: t.id || idNovo(), texto: texto(t.texto), feita: !!t.feita }),
+    medidas: peso || altura || perimetroCefalico ? { peso, altura, perimetroCefalico } : null,
+    remediosReceitados: lista(
+      form.remediosReceitados,
+      (r) =>
+        texto(r.nome) && {
+          id: r.id || idNovo(),
+          nome: texto(r.nome),
+          uso: texto(r.uso),
+          duracao: texto(r.duracao),
+          continuo: !!r.continuo,
+        }
+    ),
+    examesPedidos: lista(
+      form.examesPedidos,
+      (e) => texto(e.nome) && { id: e.id || idNovo(), nome: texto(e.nome), itemId: e.itemId || null }
+    ),
+    retorno: form.retorno?.mes ? { mes: form.retorno.mes, itemId: form.retorno.itemId || null } : null,
+  };
+}
+
+// Itens "a agendar" que a consulta ainda precisa criar (retorno e exames sem
+// `itemId`). `chave`: 'retorno' ou o id do exame pedido, para guardar o id
+// criado de volta na consulta (salvar de novo não duplica).
+export function itensACriar(item, comoFoi) {
+  const base = {
+    membroId: item.membroId,
+    hora: null,
+    profissional: null,
+    local: null,
+    observacoes: null,
+    valor: null,
+    aAgendar: true,
+    origemId: item.id,
+    preNatal: !!item.preNatal,
+    gestacaoId: item.preNatal ? item.gestacaoId || null : null,
+    atendimento: item.atendimento || 'particular',
+  };
+  const criar = [];
+  if (comoFoi.retorno && !comoFoi.retorno.itemId) {
+    criar.push({
+      chave: 'retorno',
+      dados: {
+        ...base,
+        tipo: item.tipo,
+        titulo: item.titulo,
+        data: `${comoFoi.retorno.mes}-01`,
+        profissional: item.profissional || null,
+        local: item.local || null,
+      },
+    });
+  }
+  comoFoi.examesPedidos
+    .filter((e) => !e.itemId)
+    .forEach((e) => criar.push({ chave: e.id, dados: { ...base, tipo: 'exame', titulo: e.nome, data: null } }));
+  return criar;
+}
+
+// Guarda na consulta os ids dos itens criados ({ chave: idCriado }).
+export function comIdsCriados(comoFoi, criados) {
+  return {
+    ...comoFoi,
+    retorno: comoFoi.retorno ? { ...comoFoi.retorno, itemId: comoFoi.retorno.itemId || criados.retorno || null } : null,
+    examesPedidos: comoFoi.examesPedidos.map((e) => ({ ...e, itemId: e.itemId || criados[e.id] || null })),
+  };
+}
+
+const semAcento = (nome) =>
+  (nome || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+
+// Remédios de uso contínuo receitados que ainda não estão na Ficha (mesmo
+// nome, sem ligar para maiúsculas/acentos) → entram nela.
+export function remediosParaFicha(remediosDaFicha, receitados, consultaId) {
+  const naFicha = new Set((remediosDaFicha || []).map((r) => semAcento(r.nome)));
+  const adicionados = receitados
+    .filter((r) => r.continuo && !naFicha.has(semAcento(r.nome)))
+    .map((r) => ({ id: idNovo(), nome: r.nome, uso: r.uso || null, consultaId }));
+  return { lista: [...(remediosDaFicha || []), ...adicionados], adicionados };
+}
+
+// A consulta anterior com o mesmo nome (especialidade/exame) da mesma pessoa.
+export function ultimaVez(itens, item) {
+  return (
+    itens
+      .filter(
+        (i) =>
+          i.id !== item.id &&
+          !i.aAgendar &&
+          i.membroId === item.membroId &&
+          i.tipo === item.tipo &&
+          semAcento(i.titulo) === semAcento(item.titulo) &&
+          i.data &&
+          item.data &&
+          i.data < item.data
+      )
+      .sort((a, b) => b.data.localeCompare(a.data))[0] || null
+  );
+}
+
+// Histórico de medidas de um membro (das consultas), da mais recente para a
+// mais antiga.
+export const medidasDoMembro = (itens, membroId) =>
+  itens
+    .filter((i) => i.membroId === membroId && i.medidas && i.data && !i.aAgendar)
+    .map((i) => ({ data: i.data, consultaId: i.id, ...i.medidas }))
+    .sort((a, b) => b.data.localeCompare(a.data));
+
+// "12,4 kg · 85 cm · PC 46 cm"
+export function textoMedidas(m) {
+  const num = (n) => String(n).replace('.', ',');
+  return [m.peso && `${num(m.peso)} kg`, m.altura && `${num(m.altura)} cm`, m.perimetroCefalico && `PC ${num(m.perimetroCefalico)} cm`]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export const tarefasPendentes = (item) => (item.tarefas || []).filter((t) => !t.feita).length;
+
+// Pode registrar "como foi": já tem dia e é hoje ou já passou.
+export const podeRegistrarComoFoi = (item, hoje) => !!item && !item.aAgendar && !!item.data && item.data <= hoje;
