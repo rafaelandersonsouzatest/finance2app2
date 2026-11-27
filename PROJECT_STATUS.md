@@ -226,6 +226,15 @@ Conforme `git status` no momento desta análise:
   mudou, data); só gravação — ler e corrigir pelo console do Firebase. O agradecimento aparece no lugar do link (sem
   abrir outra janela por cima, por causa do iPhone).
 - **APK 1.12.0:** inclui `expo-camera` (leitor de código de barras da Fase 2, ainda sem uso; sem microfone).
+- **APK 1.19.7 (2026-11-27, etiqueta `348d3d8c…`; decisão do usuário: instalar de uma vez o que vai ser usado depois):**
+  `expo-contacts` (contato de emergência da Gestação; só leitura, WRITE_CONTACTS bloqueado), `expo-calendar` ("pôr no
+  calendário do celular"), `expo-print` + `expo-sharing` (PDF e compartilhar; `expo-sharing` também faz o app aparecer
+  no "Compartilhar" do Android para PDF e foto — ler nota/exame depois, com IA no servidor/Blaze), `expo-keep-awake`
+  (cronômetro de contrações), `expo-quick-actions` (atalhos no ícone — não existe no Expo Go), `expo-clipboard`,
+  `expo-document-picker` (escolher PDF/arquivo), `expo-image-manipulator` (diminuir foto antes de enviar) e
+  `react-native-android-widget` com dois widgets declarados no APK: **Atalhos** e **Hoje** (conteúdo em
+  `src/widgets/tratarWidget.js`, muda por OTA; registrado no `index.js` só no APK Android). `version` do `app.json` =
+  1.19.7.
 - **Próximas fases (propostas ao usuário):** 2 — código de barras (Open Food Facts) e comparação por produto exato;
   3 — QR code da nota fiscal (NFC-e) e lista compartilhada com a família (depende das Conexões/Blaze).
 - **1.12.2 (2026-10-27):** ordem dos corredores por arrastar (`components/mercado/OrdemSecoesModal.js`, com o

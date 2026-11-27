@@ -123,6 +123,65 @@ export default ({ config }) => {
           recordAudioAndroid: false,
         },
       ],
+      // APK 1.20.0 (2026-11-27): incluídas de uma vez para as funcionalidades
+      // chegarem depois por atualização, sem reinstalar (decisão do usuário).
+      // Contato de emergência da Gestação, escolhido da agenda (só leitura:
+      // WRITE_CONTACTS fica bloqueado em `android.blockedPermissions`).
+      [
+        "expo-contacts",
+        { contactsPermission: "O app usa seus contatos só para você escolher um contato de emergência." },
+      ],
+      // "Pôr no calendário do celular" (consultas, exames, vencimentos).
+      [
+        "expo-calendar",
+        {
+          calendarPermission: "O app usa o calendário para guardar nele as consultas e os lembretes que você escolher.",
+          remindersPermission: false,
+        },
+      ],
+      // Receber PDF/foto compartilhado de outro app (ex.: WhatsApp → "Financeiro")
+      // para o app ler e registrar. Só Android por ora (iPhone exige extensão própria).
+      [
+        "expo-sharing",
+        {
+          android: {
+            enabled: true,
+            singleShareMimeTypes: ["application/pdf", "image/*"],
+          },
+        },
+      ],
+      // Atalhos ao segurar o ícone do app (não existe no Expo Go).
+      "expo-quick-actions",
+      // Widgets da tela inicial do Android: os NOMES e tamanhos ficam fixos no
+      // APK; o conteúdo é JS (src/widgets/tratarWidget.js) e muda por atualização.
+      [
+        "react-native-android-widget",
+        {
+          widgets: [
+            {
+              name: "Atalhos",
+              label: "Atalhos",
+              description: "Botões para registrar rápido",
+              minWidth: "250dp",
+              minHeight: "50dp",
+              targetCellWidth: 4,
+              targetCellHeight: 1,
+              resizeMode: "horizontal|vertical",
+            },
+            {
+              name: "Hoje",
+              label: "Hoje",
+              description: "O que vence ou acontece hoje e amanhã",
+              minWidth: "250dp",
+              minHeight: "110dp",
+              targetCellWidth: 4,
+              targetCellHeight: 2,
+              resizeMode: "horizontal|vertical",
+              updatePeriodMillis: 1800000,
+            },
+          ],
+        },
+      ],
       [
         "expo-splash-screen",
         {
@@ -134,7 +193,11 @@ export default ({ config }) => {
     ],
     icon: selected.icon,
     ios: { ...config.ios },
-    android: { ...config.android },
+    android: {
+      ...config.android,
+      // Contatos: o app só LÊ (escolher o contato de emergência).
+      blockedPermissions: ["android.permission.WRITE_CONTACTS"],
+    },
     web: { ...config.web },
     extra: {
       APP_ENV: appEnv,
