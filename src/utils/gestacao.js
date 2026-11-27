@@ -14,6 +14,9 @@
 import { semanaDaTabela, SEMANA_MAXIMA } from '../data/gestacaoSemanas';
 import {
   HADLOCK,
+  OMS_PFE,
+  OMS_PERCENTIS,
+  CURVAS_PFE,
   CATEGORIAS_IMC,
   IDADE_MINIMA_FAIXA_PESO,
   PRESSAO_GESTACAO,
@@ -87,17 +90,49 @@ function normal(z) {
   return z > 0 ? 1 - p : p;
 }
 
-// Percentil (1 a 99) do peso estimado na idade gestacional (dias totais).
-export function percentilDoPeso(pesoG, igDias) {
+// ---------- Curva da OMS (2017): tabela por semana e percentil ----------
+const Z_OMS = [-1.96, -1.6449, -1.2816, -0.6745, 0, 0.6745, 1.2816, 1.6449, 1.96];
+// Linha da tabela numa semana decimal (interpolada entre as semanas inteiras).
+function linhaOms(igSemanas) {
+  const c = CURVAS_PFE.oms;
+  if (!Number.isFinite(igSemanas) || igSemanas < c.semanaMin || igSemanas > c.semanaMax) return null;
+  const s0 = Math.floor(igSemanas);
+  const s1 = Math.min(c.semanaMax, s0 + 1);
+  const t = igSemanas - s0;
+  return OMS_PFE[s0].map((v, i) => v + (OMS_PFE[s1][i] - v) * t);
+}
+
+// Percentil (1 a 99) do peso estimado na idade gestacional (dias totais), na
+// curva escolhida ('hadlock' padrão, ou 'oms'). Na OMS, entre duas colunas da
+// tabela a conta é feita no escore-z (em log do peso); fora da tabela, segue
+// a inclinação das duas colunas da ponta.
+export function percentilDoPeso(pesoG, igDias, curva = 'hadlock') {
+  if (!(pesoG > 0)) return null;
+  if (curva === 'oms') {
+    const linha = linhaOms(igDias / 7);
+    if (!linha) return null;
+    const lp = Math.log(pesoG);
+    const l = linha.map(Math.log);
+    let i = l.findIndex((v) => v >= lp);
+    if (i === -1) i = l.length - 1;
+    if (i === 0) i = 1;
+    const z = Z_OMS[i - 1] + ((lp - l[i - 1]) / (l[i] - l[i - 1])) * (Z_OMS[i] - Z_OMS[i - 1]);
+    return Math.min(99, Math.max(1, Math.round(normal(z) * 100)));
+  }
   const mediana = pesoMedianoHadlock(igDias / 7);
-  if (!mediana || !(pesoG > 0)) return null;
+  if (!mediana) return null;
   const z = (pesoG / mediana - 1) / HADLOCK.dp;
   return Math.min(99, Math.max(1, Math.round(normal(z) * 100)));
 }
 
-// Percentis da curva para o gráfico: peso no percentil p (10, 50, 90) na semana.
+// Peso no percentil p (10, 50, 90...) na semana, na curva escolhida (gráfico).
 const Z_DO_PERCENTIL = { 3: -1.8808, 10: -1.2816, 50: 0, 90: 1.2816, 97: 1.8808 };
-export function pesoNoPercentil(igSemanas, p) {
+export function pesoNoPercentil(igSemanas, p, curva = 'hadlock') {
+  if (curva === 'oms') {
+    const linha = linhaOms(igSemanas);
+    const col = OMS_PERCENTIS.indexOf(p);
+    return linha && col >= 0 ? linha[col] : null;
+  }
   const m = pesoMedianoHadlock(igSemanas);
   return m === null ? null : m * (1 + Z_DO_PERCENTIL[p] * HADLOCK.dp);
 }
@@ -108,7 +143,8 @@ export function fraseDoPercentil(p) {
   if (p > 90) return 'O peso estimado está acima da faixa mais comum para a idade. O médico costuma acompanhar mais de perto — converse com quem acompanha seu pré-natal.';
   return 'O peso estimado está na faixa mais comum para a idade.';
 }
-export const AVISO_PESO_ULTRASSOM = 'O peso pelo ultrassom tem margem de erro de 10 a 15%, e o percentil depende da curva usada (aqui, Hadlock).';
+export const avisoPesoUltrassom = (curva = 'hadlock') =>
+  `O peso pelo ultrassom tem margem de erro de 10 a 15%, e o percentil depende da curva usada (aqui, ${CURVAS_PFE[curva]?.rotulo || 'Hadlock'}).`;
 
 // ---------- Ganho de peso da gestante ----------
 export const imcDe = (pesoKg, alturaCm) =>

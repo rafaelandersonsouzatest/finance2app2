@@ -34,7 +34,7 @@ import {
 } from '../gestacao';
 import { SEMANAS, SEMANA_MINIMA, SEMANA_MAXIMA, semanaDaTabela } from '../../data/gestacaoSemanas';
 import { TEMAS_GUIA, temaDoGuia } from '../../data/gestacaoGuia';
-import { EXAMES_POR_TRIMESTRE } from '../../data/gestacaoReferencias';
+import { EXAMES_POR_TRIMESTRE, OMS_PFE } from '../../data/gestacaoReferencias';
 import { exameDoId } from '../saude';
 
 const DPP = '2027-03-16'; // DUM 09/06/2026
@@ -101,6 +101,34 @@ describe('peso estimado do bebê (Hadlock 1991)', () => {
     expect(fraseDoPercentil(alto)).toContain('acima');
     expect(fraseDoPercentil(42)).toContain('faixa mais comum');
     expect(percentilDoPeso(0, ig)).toBeNull();
+  });
+});
+
+describe('peso estimado do bebê (OMS 2017)', () => {
+  it('tabela transcrita: semanas 14 a 40, crescente nas linhas e nas colunas', () => {
+    const semanas = Object.keys(OMS_PFE).map(Number);
+    expect(semanas).toEqual(Array.from({ length: 27 }, (_, i) => i + 14));
+    semanas.forEach((s) => {
+      OMS_PFE[s].forEach((v, i) => {
+        if (i) expect(v).toBeGreaterThan(OMS_PFE[s][i - 1]);
+        if (s > 14) expect(v).toBeGreaterThan(OMS_PFE[s - 1][i]);
+      });
+    });
+  });
+
+  it('percentil na semana exata bate com a coluna da tabela', () => {
+    expect(percentilDoPeso(665, 24 * 7, 'oms')).toBe(50);
+    expect(percentilDoPeso(576, 24 * 7, 'oms')).toBe(10);
+    expect(percentilDoPeso(4135, 40 * 7, 'oms')).toBe(90);
+    expect(percentilDoPeso(700, 24 * 7 + 3, 'oms')).toBe(43); // mediana em 24s3d ≈ 713 g: entre colunas e semanas
+    expect(percentilDoPeso(400, 24 * 7, 'oms')).toBe(1); // abaixo da tabela: limite
+    expect(percentilDoPeso(500, 13 * 7, 'oms')).toBeNull(); // fora das semanas da OMS
+  });
+
+  it('linhas do gráfico: percentis 10, 50 e 90 (interpolados entre semanas)', () => {
+    expect(pesoNoPercentil(24, 50, 'oms')).toBe(665);
+    expect(pesoNoPercentil(24.5, 10, 'oms')).toBeCloseTo((576 + 673) / 2, 5);
+    expect(pesoNoPercentil(41, 50, 'oms')).toBeNull();
   });
 });
 

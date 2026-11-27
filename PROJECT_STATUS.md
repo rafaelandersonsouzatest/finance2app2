@@ -360,8 +360,9 @@ Conforme `git status` no momento desta análise:
   `GestacaoGestante`, `GestacaoFerramentas`, `GestacaoGuia`; modais em `components/gestacao/` e o `GestacaoModal`
   reescrito. Consultas/exames continuam na Saúde (dona do formulário): o módulo navega para a `MembroSaude`
   (`novoPreNatal`) e o calendário da saúde filtra por `gestacaoId`. Em teste (`recursosEmTeste`: `gestacao`, junto com
-  `saude`). **Pendentes:** curva da OMS (2017) como opção do gráfico (aprovada, tabela ainda não entrou — só Hadlock);
-  contagem de movimentos em andamento não é salva se o app fechar no meio; diário/fotos (Storage/Blaze).
+  `saude`). Curvas do peso fetal: Hadlock (padrão) ou OMS 2017 (Tabela 11 de Kiserud et al., transcrita em
+  `gestacaoReferencias.js`; escolha em `gestacao.curva`). Contagem de movimentos em andamento salva a cada toque
+  (`gestacao.contagemMovimentos`). **Pendente:** diário/fotos (Storage/Blaze).
 - **Lista de exames** (1.19.7, lista revisada pelo usuário): `src/data/exames.js` (`GRUPOS_EXAME` — `laboratorio` em
   sangue e urina/fezes —, `EXAMES` com sinônimos); exame guarda `exames: [{ exame, nome }]` + `titulo` montado
   (`tituloDosExames`); antigos (só título) lidos por `examesDoItem`. Escolha inline com busca e vários de uma vez

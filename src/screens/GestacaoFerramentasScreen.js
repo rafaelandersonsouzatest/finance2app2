@@ -28,6 +28,8 @@ import AlertaModal from '../components/AlertaModal';
 // maternidade (vira uma mala no módulo Malas), enxoval (vira uma lista no
 // Mercado) e o total de gastos do pré-natal lançados em Finanças.
 // Tudo fica na gestação (contracoes, movimentos, contatos, malaId, enxovalId).
+// A contagem de movimentos em andamento também (`contagemMovimentos`, salva a
+// cada toque — pedido do usuário: não se perde se o app fechar no meio).
 const TAG_TELA_ACESA = 'gestacao-contracoes';
 const hora = (isoDataHora) => {
   const d = new Date(isoDataHora);
@@ -52,6 +54,11 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const rolagem = useRef(null);
   const posicoes = useRef({});
+
+  // Contagem em andamento salva na gestação: volta ao abrir a tela de novo.
+  useEffect(() => {
+    if (!contagem && gestacao?.contagemMovimentos?.inicio) setContagem(gestacao.contagemMovimentos);
+  }, [gestacao?.id, !!gestacao?.contagemMovimentos]);
 
   const contracoes = gestacao?.contracoes || [];
   const emAndamento = contracoes.find((c) => !c.fim) || null;
@@ -125,13 +132,20 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   };
 
   // ---------- Movimentos ----------
+  const salvarContagem = (c) => {
+    setContagem(c);
+    gravar({ contagemMovimentos: c }).catch((e) => console.warn('Contagem não salva:', e?.message));
+  };
   const terminarContagem = async () => {
     const sessao = { id: Date.now().toString(36), inicio: contagem.inicio, fim: new Date().toISOString(), quantidade: contagem.quantidade };
     setContagem(null);
-    if (!sessao.quantidade) return;
     try {
-      await gravar({ movimentos: [...(gestacao.movimentos || []), sessao].slice(-100) });
-      vibrarSucesso();
+      await gravar(
+        sessao.quantidade
+          ? { movimentos: [...(gestacao.movimentos || []), sessao].slice(-100), contagemMovimentos: null }
+          : { contagemMovimentos: null }
+      );
+      if (sessao.quantidade) vibrarSucesso();
     } catch (e) {
       falhou(e);
     }
@@ -289,7 +303,7 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
                 style={[globalStyles.botaoPrimarioLargo, { paddingVertical: 18 }]}
                 onPress={() => {
                   vibrarLeve();
-                  setContagem((c) => ({ ...c, quantidade: c.quantidade + 1 }));
+                  salvarContagem({ ...contagem, quantidade: contagem.quantidade + 1 });
                 }}
               >
                 <Text style={globalStyles.saveButtonText}>Mexeu!</Text>
@@ -299,7 +313,7 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
               </TouchableOpacity>
             </>
           ) : (
-            <TouchableOpacity style={globalStyles.botaoPrimarioLargo} onPress={() => setContagem({ inicio: new Date().toISOString(), quantidade: 0 })}>
+            <TouchableOpacity style={globalStyles.botaoPrimarioLargo} onPress={() => salvarContagem({ inicio: new Date().toISOString(), quantidade: 0 })}>
               <Text style={globalStyles.saveButtonText}>Começar a contar</Text>
             </TouchableOpacity>
           )}

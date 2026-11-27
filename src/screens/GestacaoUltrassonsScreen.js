@@ -11,10 +11,11 @@ import {
   percentilDoPeso,
   pesoNoPercentil,
   fraseDoPercentil,
-  AVISO_PESO_ULTRASSOM,
+  avisoPesoUltrassom,
   sugestaoDoUltrassom,
   dumDaDpp,
 } from '../utils/gestacao';
+import { CURVAS_PFE } from '../data/gestacaoReferencias';
 import { useGestacoes } from '../hooks/useGestacoes';
 import { useMembros } from '../hooks/useMembros';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
@@ -27,10 +28,10 @@ import AlertaModal from '../components/AlertaModal';
 // pontos da gestação anterior da mesma pessoa aparecem em outra cor para
 // comparar. Ao salvar, se a idade do laudo indicar outra data provável além
 // do limite da fase, o app sugere trocar (a pessoa decide).
-// Curva da OMS (2017) como opção: ver PROJECT_STATUS.md (a tabela ainda não
-// entrou — decisão a levar ao usuário).
+// Curva: Hadlock (padrão, a mais usada nos laudos brasileiros) ou OMS 2017
+// (tabela em data/gestacaoReferencias.js) — escolha guardada na gestação.
 const dataBR = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
-const SEMANAS_CURVA = Array.from({ length: 29 }, (_, i) => i + 14); // 14 a 42
+const semanasDaCurva = (c) => Array.from({ length: Math.min(42, c.semanaMax) - 14 + 1 }, (_, i) => i + 14);
 const pesoTexto = (g) => (g >= 1000 ? `${String(Math.round(g / 10) / 100).replace('.', ',')} kg` : `${Math.round(g)} g`);
 
 export default function GestacaoUltrassonsScreen({ route }) {
@@ -74,13 +75,22 @@ export default function GestacaoUltrassonsScreen({ route }) {
     );
   }
 
+  const curva = CURVAS_PFE[gestacao.curva] ? gestacao.curva : 'hadlock';
+  const SEMANAS_CURVA = semanasDaCurva(CURVAS_PFE[curva]);
+  const mudarCurva = (id) => {
+    vibrarLeve();
+    atualizarGestacao(gestacao.id, { curva: id }).catch((e) => {
+      console.error('Erro ao trocar a curva:', e);
+      setErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    });
+  };
   const comPeso = ultrassons.filter((u) => u.peso > 0).sort((a, b) => a.igDias - b.igDias);
   const ultimo = [...comPeso].sort((a, b) => b.data.localeCompare(a.data))[0] || null;
-  const percentilUltimo = ultimo ? percentilDoPeso(ultimo.peso, ultimo.igDias) : null;
+  const percentilUltimo = ultimo ? percentilDoPeso(ultimo.peso, ultimo.igDias, curva) : null;
   const pontosAnterior = (anterior?.ultrassons || []).filter((u) => u.peso > 0).sort((a, b) => a.igDias - b.igDias);
   const nomeBebeAnterior = anterior?.bebeMembroId ? membros.find((m) => m.id === anterior.bebeMembroId)?.nome : null;
   const textoPonto = (u) =>
-    `${pesoTexto(u.peso)} · ${textoIdade({ semanas: Math.floor(u.igDias / 7), dias: u.igDias % 7 })}\n${dataBR(u.data)} · percentil ${percentilDoPeso(u.peso, u.igDias)}`;
+    `${pesoTexto(u.peso)} · ${textoIdade({ semanas: Math.floor(u.igDias / 7), dias: u.igDias % 7 })}\n${dataBR(u.data)} · percentil ${percentilDoPeso(u.peso, u.igDias, curva) ?? '—'}`;
   const xMin = Math.max(14, Math.floor(Math.min(...[...comPeso, ...pontosAnterior].map((u) => u.igDias / 7), 20)) - 1);
 
   const abrir = (u) => {
@@ -133,7 +143,20 @@ export default function GestacaoUltrassonsScreen({ route }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <View style={globalStyles.card}>
           <Text style={globalStyles.mercadoOpcaoTitulo}>Peso estimado do bebê</Text>
-          <Text style={[globalStyles.listItemSubtitle, { marginBottom: 8 }]}>Curva de Hadlock · semanas de gestação</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 4 }}>
+            {Object.values(CURVAS_PFE).map((c) => (
+              <TouchableOpacity
+                key={c.id}
+                style={[globalStyles.mercadoChip, curva === c.id && globalStyles.mercadoChipAtivo, { paddingHorizontal: 14, paddingVertical: 7 }]}
+                onPress={() => mudarCurva(c.id)}
+              >
+                <Text style={curva === c.id ? globalStyles.modalOptionTextSelected : globalStyles.modalOptionText}>Curva {c.rotulo}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={[globalStyles.listItemSubtitle, { marginBottom: 8 }]}>
+            {curva === 'oms' ? 'OMS 2017 (14 a 40 semanas)' : 'Hadlock 1991, a mais usada nos laudos'} · semanas de gestação
+          </Text>
           {comPeso.length === 0 && pontosAnterior.length === 0 ? (
             <Text style={globalStyles.emptySubtext}>Registre um ultrassom com o peso estimado para ver o gráfico.</Text>
           ) : (
@@ -143,13 +166,13 @@ export default function GestacaoUltrassonsScreen({ route }) {
                 xMax={42}
                 ticksX={[16, 20, 24, 28, 32, 36, 40].filter((x) => x >= xMin).map((x) => ({ x, rotulo: String(x) }))}
                 linhas={[
-                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 50)]), cor: colors.chartMedian, rotulo: '50' },
-                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 10)]), cor: colors.chartLimit, rotulo: '10' },
-                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 90)]), cor: colors.chartLimit, rotulo: '90' },
+                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 50, curva)]), cor: colors.chartMedian, rotulo: '50' },
+                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 10, curva)]), cor: colors.chartLimit, rotulo: '10' },
+                  { pontos: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 90, curva)]), cor: colors.chartLimit, rotulo: '90' },
                 ]}
                 faixa={{
-                  baixo: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 10)]),
-                  alto: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 90)]),
+                  baixo: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 10, curva)]),
+                  alto: SEMANAS_CURVA.map((s) => [s, pesoNoPercentil(s, 90, curva)]),
                 }}
                 series={[
                   ...(pontosAnterior.length
@@ -179,9 +202,9 @@ export default function GestacaoUltrassonsScreen({ route }) {
             <View style={[globalStyles.mercadoOpcao, { padding: 12, marginTop: 12 }]}>
               <Text style={globalStyles.gestacaoTexto}>
                 {textoIdade({ semanas: Math.floor(ultimo.igDias / 7), dias: ultimo.igDias % 7 })} · {pesoTexto(ultimo.peso)} · percentil{' '}
-                {percentilUltimo}. {fraseDoPercentil(percentilUltimo)}
+                {percentilUltimo ?? '—'}. {fraseDoPercentil(percentilUltimo) || 'Fora das semanas desta curva.'}
               </Text>
-              <Text style={[globalStyles.listItemSubtitle, { marginTop: 6 }]}>{AVISO_PESO_ULTRASSOM}</Text>
+              <Text style={[globalStyles.listItemSubtitle, { marginTop: 6 }]}>{avisoPesoUltrassom(curva)}</Text>
             </View>
           )}
         </View>
