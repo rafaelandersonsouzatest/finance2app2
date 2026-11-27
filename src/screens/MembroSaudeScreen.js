@@ -287,10 +287,13 @@ export default function MembroSaudeScreen({ route, navigation }) {
   };
 
   // ---------- Ficha ----------
-  const salvarFichaDoMembro = async ({ dataNascimento, ...restoDaFicha }) => {
+  const salvarFichaDoMembro = async ({ dataNascimento, sexo, ...restoDaFicha }) => {
     setSalvando(true);
     try {
-      if (dataNascimento !== (membro.dataNascimento || null)) await atualizarMembro(membroId, { dataNascimento });
+      const mudou = {};
+      if (dataNascimento !== (membro.dataNascimento || null)) mudou.dataNascimento = dataNascimento;
+      if ((sexo || null) !== (membro.sexo || null)) mudou.sexo = sexo || null;
+      if (Object.keys(mudou).length) await atualizarMembro(membroId, mudou);
       await salvarFicha(membroId, { ...restoDaFicha, respondidoEm: ficha?.respondidoEm || hoje });
       vibrarSucesso();
       setFichaVisivel(false);
@@ -477,7 +480,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <Text style={globalStyles.listItemSubtitle}>Sem plano de saúde (consultas vêm como SUS).</Text>
             ) : null}
 
-            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} ultimaMedida={medidasDoMembro(itens, membroId)[0]} />
+            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} ultimaMedida={medidasDoMembro(itens, membroId, ficha)[0]} />
 
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
@@ -489,8 +492,19 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
               <Text style={globalStyles.botaoContornoTexto}>Editar ficha</Text>
             </TouchableOpacity>
+            {/* Medidas e gráficos (1.19.4): peso, altura, curvas da OMS, pressão, glicemia, grau... */}
+            <TouchableOpacity
+              style={[globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 10 }]}
+              onPress={() => {
+                vibrarLeve();
+                navigation.navigate('MedidasSaude', { membroId });
+              }}
+            >
+              <MaterialCommunityIcons name="chart-line" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+              <Text style={globalStyles.botaoContornoTexto}>Medidas e gráficos</Text>
+            </TouchableOpacity>
           </View>
-          {podeTerGestacao(membro.dataNascimento, hoje) && (
+          {podeTerGestacao(membro.dataNascimento, hoje, membro.sexo) && (
             <View style={[globalStyles.card, { marginTop: 16 }]}>
               <Text style={globalStyles.fichaRotulo}>Gestação</Text>
               {gestacao ? (

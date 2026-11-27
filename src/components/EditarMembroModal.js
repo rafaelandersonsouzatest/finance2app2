@@ -19,6 +19,7 @@ import AlertaModal from "./AlertaModal";
 import AreaFormulario from "./AreaFormulario";
 import SeletorData from "./SeletorData";
 import ExcluirMembroModal from "./ExcluirMembroModal";
+import EscolherSexo from "./saude/EscolherSexo";
 import { formatarDataParaExibicao, normalizarParaISO } from "../utils/formatarData";
 
 export default function EditarMembroModal({
@@ -31,6 +32,8 @@ export default function EditarMembroModal({
   // Data de nascimento (ISO ou null) — opcional; define a ordem dos membros
   // e, na Saúde, as vacinas pela idade (2026-11-25).
   aoSalvarNascimento,
+  // Sexo (1.19.4, opcional): 'feminino' | 'masculino' | 'naoInformar' | null.
+  aoSalvarSexo,
   // Arquivar/reativar (2026-11-25): sai das listas sem apagar nada.
   aoArquivar,
   aoReativar,
@@ -65,6 +68,11 @@ export default function EditarMembroModal({
   const salvarNascimento = (dataDaRoleta) =>
     aoSalvarNascimento?.(dataDaRoleta ? normalizarParaISO(dataDaRoleta) : null).catch((err) =>
       setErroNome(err?.message || "Não foi possível salvar a data. Tente novamente.")
+    );
+
+  const salvarSexo = (sexo) =>
+    aoSalvarSexo?.(sexo).catch((err) =>
+      setErroNome(err?.message || "Não foi possível salvar. Tente novamente.")
     );
 
   const arquivarOuReativar = async () => {
@@ -165,6 +173,16 @@ export default function EditarMembroModal({
             </>
           )}
 
+          {!!aoSalvarSexo && (
+            <>
+              <Text style={[globalStyles.label, { marginTop: 20 }]}>Sexo (opcional)</Text>
+              <EscolherSexo valor={membro.sexo} aoEscolher={salvarSexo} />
+              <Text style={globalStyles.helperText}>
+                No módulo Saúde, escolhe a curva de crescimento certa (é diferente para meninos e meninas).
+              </Text>
+            </>
+          )}
+
           {/* 🔹 O proprietário da conta não pode ser excluído aqui — excluir
               a conta em si é um fluxo à parte (ver ContaScreen.js). */}
           {!proprietario && !!aoArquivar && (
@@ -250,6 +268,7 @@ export function acoesDoMembro(membro, api, atualizarPerfil) {
     aoSalvarAvatar: (avatar) =>
       dono ? atualizarPerfil({ avatarUrl: avatar }) : api.atualizarMembro(membro.id, { avatar }),
     aoSalvarNascimento: (dataNascimento) => api.atualizarMembro(membro.id, { dataNascimento }),
+    aoSalvarSexo: (sexo) => api.atualizarMembro(membro.id, { sexo }),
     aoArquivar: () => api.arquivarMembro(membro.id),
     aoReativar: () => api.reativarMembro(membro.id),
     aoContarDados: () => api.contarDadosDoMembro(membro.id),

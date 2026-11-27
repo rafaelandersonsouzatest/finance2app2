@@ -5,6 +5,7 @@ import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
 import ListaEditavel from './ListaEditavel';
+import EscolherSexo from './EscolherSexo';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
@@ -14,7 +15,8 @@ import { planoParaSalvar, fichaCompletaParaSalvar, TIPOS_SANGUINEOS, TIPOS_ALERG
 // nascimento (fica no membro), plano, tipo sanguíneo, alergias, condições,
 // remédios de uso contínuo, contato de emergência, médico de referência e
 // outras informações (ficam em fichasSaude). Formato: utils/saude.js.
-// `aoSalvar({ dataNascimento, temPlano, plano, ...fichaCompleta })`.
+// `aoSalvar({ dataNascimento, sexo, temPlano, plano, ...fichaCompleta })` —
+// sexo (1.19.4) também fica no membro.
 
 const vazio = { nome: '', telefone: '', parentesco: '', especialidade: '' };
 const SIM_NAO = [
@@ -24,6 +26,7 @@ const SIM_NAO = [
 
 export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = false, aoSalvar, aoFechar, onDismiss }) {
   const [data, setData] = useState('');
+  const [sexo, setSexo] = useState(null);
   // null = ainda não respondeu (membro sem ficha): precisa escolher Sim ou Não.
   const [temPlano, setTemPlano] = useState(null);
   const [plano, setPlano] = useState({ operadora: '', nome: '', carteirinha: '' });
@@ -39,6 +42,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   useEffect(() => {
     if (!visivel) return;
     setData(membro?.dataNascimento ? formatarDataParaExibicao(membro.dataNascimento) : '');
+    setSexo(membro?.sexo || null);
     setTemPlano(ficha?.respondidoEm ? !!ficha.temPlano : null);
     setPlano({
       operadora: ficha?.plano?.operadora || '',
@@ -58,6 +62,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const salvar = () =>
     aoSalvar({
       dataNascimento: data ? normalizarParaISO(data) : null,
+      sexo,
       temPlano: !!temPlano,
       plano: temPlano ? planoParaSalvar(plano) : null,
       ...fichaCompletaParaSalvar({ tipoSanguineo, alergias, semAlergias, condicoes, remedios, contato, medico, outrasInfos }),
@@ -127,6 +132,9 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
           <Text style={globalStyles.helperText}>
             {data ? 'Acompanhamento completo: vacinas pela idade.' : 'Sem data: só registrar.'}
           </Text>
+
+          <Text style={[globalStyles.label, { marginTop: 14 }]}>Sexo (opcional)</Text>
+          <EscolherSexo valor={sexo} aoEscolher={setSexo} />
 
           {titulo('Tipo sanguíneo')}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

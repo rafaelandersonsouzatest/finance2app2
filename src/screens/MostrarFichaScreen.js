@@ -33,7 +33,7 @@ export default function MostrarFichaScreen({ route }) {
           membro={membro}
           ficha={fichaDe(membroId)}
           hoje={normalizarParaISO(new Date())}
-          ultimaMedida={medidasDoMembro(itens, membroId)[0]}
+          ultimaMedida={medidasDoMembro(itens, membroId, fichaDe(membroId))[0]}
           grande
         />
       </ScrollView>

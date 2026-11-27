@@ -19,6 +19,7 @@ import { useMembros } from '../hooks/useMembros';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import AvatarRenderer from '../components/AvatarRenderer';
 import SeletorData from '../components/SeletorData';
+import EscolherSexo from '../components/saude/EscolherSexo';
 import AlertaModal from '../components/AlertaModal';
 
 // Primeiro acesso da Saúde (2026-11-25, decisões do usuário):
@@ -54,6 +55,8 @@ export default function ConfigurarSaudeScreen({ navigation }) {
   const [aceito, setAceito] = useState(false);
   // Data escolhida por membro (dd-mm-aaaa da roleta, '' = sem data).
   const [datas, setDatas] = useState({});
+  // Sexo escolhido por membro (1.19.4; null = não respondeu).
+  const [sexos, setSexos] = useState({});
   const [temPlano, setTemPlano] = useState(null);
   const [comPlano, setComPlano] = useState([]);
   const [planos, setPlanos] = useState({});
@@ -61,6 +64,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
 
+  const sexoDe = (m) => (sexos[m.id] !== undefined ? sexos[m.id] : m.sexo || null);
   const dataDe = (m) =>
     datas[m.id] !== undefined ? datas[m.id] : m.dataNascimento ? formatarDataParaExibicao(m.dataNascimento) : '';
   const marcadosComPlano = useMemo(
@@ -109,9 +113,10 @@ export default function ConfigurarSaudeScreen({ navigation }) {
       await Promise.all(
         pendentes.map(async (m) => {
           const escolhida = dataDe(m) ? normalizarParaISO(dataDe(m)) : null;
-          if (escolhida !== (m.dataNascimento || null)) {
-            await atualizarMembro(m.id, { dataNascimento: escolhida });
-          }
+          const mudou = {};
+          if (escolhida !== (m.dataNascimento || null)) mudou.dataNascimento = escolhida;
+          if (sexoDe(m) !== (m.sexo || null)) mudou.sexo = sexoDe(m);
+          if (Object.keys(mudou).length) await atualizarMembro(m.id, mudou);
           const tem = temPlano === true && comPlano.includes(m.id);
           await salvarFicha(m.id, {
             temPlano: tem,
@@ -193,11 +198,12 @@ export default function ConfigurarSaudeScreen({ navigation }) {
         {etapa === 'nascimento' && (
           <>
             <Text style={globalStyles.saudeEtapaPasso}>Passo 1 de 2</Text>
-            <Text style={globalStyles.saudeEtapaTitulo}>Data de nascimento</Text>
+            <Text style={globalStyles.saudeEtapaTitulo}>Data de nascimento e sexo</Text>
             <Text style={globalStyles.saudeEtapaTexto}>
               Com a data, o app mostra as vacinas certas para a idade de cada um (calendário do SUS e da SBIm) e o que
               está atrasado. Sem ela, você ainda registra consultas, exames e vacinas, só não recebe o acompanhamento.
-              Pode deixar em branco e preencher depois na Ficha de cada um ou no Menu → Membros.
+              O sexo escolhe a curva de crescimento certa (é diferente para meninos e meninas). Pode deixar em branco e
+              preencher depois na Ficha de cada um ou no Menu → Membros.
             </Text>
             {pendentes.map((m) => (
               <View key={m.id} style={[globalStyles.card, { marginBottom: 12 }]}>
@@ -214,6 +220,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
                 <Text style={globalStyles.helperText}>
                   {dataDe(m) ? 'Acompanhamento completo' : 'Sem data: só registrar'}
                 </Text>
+                <EscolherSexo valor={sexoDe(m)} aoEscolher={(s) => setSexos((x) => ({ ...x, [m.id]: s }))} />
               </View>
             ))}
             <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'))}</View>

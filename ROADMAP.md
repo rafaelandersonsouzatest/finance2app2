@@ -394,7 +394,11 @@ Decisões do usuário:
   (dose única 15–59) quando virar rotina nacional.
 - **Região/país no perfil (ideia do usuário, 2026-11-25 — para adaptar depois):** perguntar no cadastro (e
   editável no perfil) o país/região onde a pessoa mora. Uso imediato: o calendário de vacinas do país (ex.: quem mora
-  nos EUA vê o do CDC, não o do SUS). Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para
+  nos EUA vê o do CDC, não o do SUS).
+- **Acompanhamento completo da gestação (próximo, provável 1.20.0 — pedido do usuário, 2026-11-27):** ultrassons com
+  peso fetal estimado e percentil (curvas fetais — levantar fontes: OMS/INTERGROWTH/Hadlock), peso e pressão da gestante
+  com a curva da Caderneta da Gestante, exames por trimestre e comparação com a gestação anterior. Levantar curvas com
+  fontes e revisar com o usuário antes de programar. Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para
   preparar: o arquivo de calendário fica organizado por país (`BR` primeiro) e o app usa `BR` quando o perfil não tem
   país. Serve também, mais tarde, para moeda, formato de data e idioma — decidir junto com a publicação fora do Brasil.
 - **Membros (✅ 1.17.0):** ordem dono → mais velho → mais novo → sem data na ordem de cadastro, em todo o app;

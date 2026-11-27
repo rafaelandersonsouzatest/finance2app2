@@ -2098,6 +2098,11 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Medidas e crescimento (1.19.4):** curvas da OMS são DADO gerado (`src/data/curvasOMS.js` — não editar à mão;
+  gerar de novo a partir das tabelas oficiais da OMS); cálculo (LMS, escore-z com o ajuste da OMS acima de ±3,
+  faixas, séries) em `utils/crescimento.js`. Medidas de duas fontes: consultas (`medidas`/`sinais`/`grau`) e
+  `fichasSaude.medicoes` (avulsas) — `registrosDoMembro` junta. Gráfico em SVG próprio (`GraficoMedidas`), sem
+  biblioteca de gráfico. Sexo fica no membro (como a data de nascimento).
 - **Especialidades (1.19.3):** lista e campos de cada especialidade são DADO (`src/data/especialidades.js`); regras em
   `utils/saude.js` (`especialidadeDoItem`, `camposDaConsulta`, `buscarEspecialidades`). Consulta guarda `especialidade`
   (id ou 'outra') + `motivo` + `titulo` (nome a mostrar). A escolha abre dentro do `ConsultaExameModal` (sem modal por

@@ -390,10 +390,22 @@ export function agendaSaudeDoMes(itens, membros, ano, mes, hoje, membroId = null
 // Na ficha: `gestacao: { id, dpp (data prevista do parto), ativa, inicio,
 // encerradaEm }`. A seção aparece para quem tem 10 anos ou mais, ou não tem
 // data de nascimento (o app não guarda sexo — texto neutro).
-export const podeTerGestacao = (dataNascimento, hoje) => {
+export const podeTerGestacao = (dataNascimento, hoje, sexo = null) => {
+  if (sexo === 'masculino') return false;
   const anos = idade(dataNascimento, hoje);
   return anos === null || anos >= 10;
 };
+
+// Sexo do membro (1.19.4, decisão do usuário): para todos, opcional, com
+// "Prefiro não informar". Fica no membro (como a data de nascimento). Usado
+// nas curvas de crescimento (diferentes para meninos e meninas) e na opção
+// de gestação.
+export const SEXOS = [
+  { id: 'feminino', rotulo: 'Feminino' },
+  { id: 'masculino', rotulo: 'Masculino' },
+  { id: 'naoInformar', rotulo: 'Prefiro não informar' },
+];
+export const sexoValido = (sexo) => (SEXOS.some((x) => x.id === sexo) ? sexo : null);
 
 export const novaGestacao = (dpp, hoje) => ({
   id: `${Date.now().toString(36)}`,
@@ -578,22 +590,46 @@ export function numeroDecimal(texto) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// Medidas, sinais e grau digitados (texto, com vírgula) → números ou null.
+// Usado no "Como foi" e no registro avulso (Adicionar medida).
+export function valoresParaSalvar(form) {
+  const m = form.medidas || {};
+  return {
+    medidas: semVazios({
+      peso: numeroDecimal(m.peso),
+      altura: numeroDecimal(m.altura),
+      perimetroCefalico: numeroDecimal(m.perimetroCefalico),
+      cintura: numeroDecimal(m.cintura),
+      gordura: numeroDecimal(m.gordura),
+    }),
+    sinais: sinaisParaSalvar(form.sinais),
+    grau: grauParaSalvar(form.grau),
+  };
+}
+
+// Registro avulso (1.19.4 — ficha.medicoes): data da roleta (dd-mm-aaaa),
+// hora opcional, observação. null se não tem nenhum valor.
+export function medicaoParaSalvar(form) {
+  const valores = valoresParaSalvar(form);
+  if (!valores.medidas && !valores.sinais && !valores.grau) return null;
+  return {
+    id: form.id || idNovo(),
+    data: normalizarParaISO(form.data),
+    hora: horaValida(form.hora) ? form.hora : null,
+    ...valores,
+    observacao: (form.observacao || '').trim() || null,
+  };
+}
+
 // Formulário "Como foi" → o que vai para a consulta.
 export function comoFoiParaSalvar(form) {
   const texto = (v) => (v || '').trim() || null;
   const lista = (itens, montar) => (itens || []).map(montar).filter(Boolean);
-  const peso = numeroDecimal(form.medidas?.peso);
-  const altura = numeroDecimal(form.medidas?.altura);
-  const perimetroCefalico = numeroDecimal(form.medidas?.perimetroCefalico);
-  const cintura = numeroDecimal(form.medidas?.cintura);
-  const gordura = numeroDecimal(form.medidas?.gordura);
   return {
     comparecimento: ['foi', 'naoFoi', 'cancelada'].includes(form.comparecimento) ? form.comparecimento : null,
     anotacoes: texto(form.anotacoes),
     tarefas: lista(form.tarefas, (t) => texto(t.texto) && { id: t.id || idNovo(), texto: texto(t.texto), feita: !!t.feita }),
-    medidas: semVazios({ peso, altura, perimetroCefalico, cintura, gordura }),
-    sinais: sinaisParaSalvar(form.sinais),
-    grau: grauParaSalvar(form.grau),
+    ...valoresParaSalvar(form),
     remediosReceitados: lista(
       form.remediosReceitados,
       (r) =>
@@ -708,11 +744,14 @@ export function ultimaVez(itens, item) {
 
 // Histórico de medidas de um membro (das consultas), da mais recente para a
 // mais antiga.
-export const medidasDoMembro = (itens, membroId) =>
-  itens
-    .filter((i) => i.membroId === membroId && i.medidas && i.data && !i.aAgendar)
-    .map((i) => ({ data: i.data, consultaId: i.id, ...i.medidas }))
-    .sort((a, b) => b.data.localeCompare(a.data));
+// 1.19.4: com `ficha`, entram também os registros avulsos (ficha.medicoes).
+export const medidasDoMembro = (itens, membroId, ficha = null) =>
+  [
+    ...itens
+      .filter((i) => i.membroId === membroId && i.medidas && i.data && !i.aAgendar)
+      .map((i) => ({ data: i.data, consultaId: i.id, ...i.medidas })),
+    ...(ficha?.medicoes || []).filter((m) => m.medidas && m.data).map((m) => ({ data: m.data, medicaoId: m.id, ...m.medidas })),
+  ].sort((a, b) => b.data.localeCompare(a.data));
 
 // "12,4 kg · 85 cm · PC 46 cm"
 export function textoMedidas(m) {

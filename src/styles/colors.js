@@ -115,6 +115,18 @@ export const colors = {
   // Cores reais de cartão disponíveis no mercado (preto, grafite, dourado,
   // rosé gold, prata etc.), incluindo tons escuros o bastante para o texto
   // branco do CartaoVisual continuar legível por cima.
+  // --- Gráfico de medidas / crescimento (Saúde, 1.19.4) ---
+  // Linha do meio (média, escore-z 0), linhas −2/+2 (limite da faixa
+  // esperada), −3/+3 (extremos), fundo da faixa esperada, grade e eixos,
+  // pontos da pessoa e a segunda série (pressão mínima, olho esquerdo).
+  chartMedian: '#81C784',
+  chartLimit: '#FFB74D',
+  chartExtreme: '#EF5350',
+  chartBand: 'rgba(129, 199, 132, 0.12)',
+  chartGrid: '#333333',
+  chartPoint: '#4FC3F7',
+  chartSecondSeries: '#FF8A65',
+
   cardPalette: [
     '#000000', // Preto
     '#1C1C1E', // Grafite

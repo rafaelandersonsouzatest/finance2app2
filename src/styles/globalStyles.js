@@ -2041,6 +2041,16 @@ export const globalStyles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.pending
   },
+  // Legenda do gráfico de medidas com duas séries (pressão máxima/mínima,
+  // olho direito/esquerdo) — mesma cor dos pontos (MedidasSaudeScreen)
+  graficoLegenda1: {
+    fontSize: 12,
+    color: colors.chartPoint
+  },
+  graficoLegenda2: {
+    fontSize: 12,
+    color: colors.chartSecondSeries
+  },
   // Ficha de saúde: rótulo e valor de cada linha
   fichaRotulo: {
     fontSize: 13,

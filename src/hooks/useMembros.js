@@ -59,6 +59,9 @@ export const useMembros = () => {
           // 🔹 Data de nascimento (ISO, opcional — Saúde, 2026-11-25): define
           // a ordem dos membros em todo o app (ver ordenarMembros).
           dataNascimento: d.data().dataNascimento || null,
+          // 🔹 Sexo (1.19.4, opcional): 'feminino' | 'masculino' |
+          // 'naoInformar' | null — curvas de crescimento e gestação na Saúde.
+          sexo: d.data().sexo || null,
         }));
         // Dono primeiro, depois do mais velho ao mais novo — ver ordenarMembros.
         setMembros(ordenarMembros(lista));

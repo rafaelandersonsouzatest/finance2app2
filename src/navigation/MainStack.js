@@ -35,6 +35,7 @@ import MembroSaudeScreen from '../screens/MembroSaudeScreen';
 import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
 import AgendaSaudeScreen from '../screens/AgendaSaudeScreen';
 import MostrarFichaScreen from '../screens/MostrarFichaScreen';
+import MedidasSaudeScreen from '../screens/MedidasSaudeScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -146,6 +147,7 @@ export default function MainStack() {
       <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
       <Stack.Screen name="AgendaSaude" component={AgendaSaudeScreen} options={{ title: 'Calendário da saúde' }} />
       <Stack.Screen name="MostrarFicha" component={MostrarFichaScreen} options={{ title: 'Ficha de saúde' }} />
+      <Stack.Screen name="MedidasSaude" component={MedidasSaudeScreen} options={{ title: 'Medidas' }} />
       <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Configurar módulo Saúde' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen

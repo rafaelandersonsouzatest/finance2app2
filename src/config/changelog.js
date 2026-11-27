@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.4',
+    data: '2026-11-27',
+    texto: 'Saúde: medidas e gráficos. Na Ficha, toque em "Medidas e gráficos" para ver peso, altura, IMC e cabeça das crianças sobre as curvas da OMS (as mesmas da Caderneta da Criança), com uma frase dizendo se a última medida está na faixa esperada, e o histórico de pressão, glicemia, batimentos, cintura e grau dos óculos de qualquer pessoa. "Adicionar medida" registra fora da consulta, com qualquer data: dá para copiar o histórico da caderneta ou anotar a pressão medida em casa. Novo campo "Sexo" (opcional, com "Prefiro não informar") no cadastro do membro, na Ficha e no primeiro acesso, para mostrar a curva certa.',
+  },
+  {
     versao: '1.19.3',
     data: '2026-11-26',
     texto: 'Saúde: ao agendar uma consulta, escolha a especialidade numa lista (pediatra, dentista, oftalmologista e mais de 50 outras — ou "Outra") e, se quiser, o motivo. O "Como foi" pede o que faz sentido para cada uma: peso e altura no pediatra e na nutricionista, pressão no cardiologista e no clínico, grau dos óculos no oftalmologista, peso, pressão, altura uterina e batimentos do bebê no pré-natal. Nas outras, dá para registrar peso e altura se precisar. "O que fazer" virou "Recomendações", e o retorno agora se escolhe por mês e ano (com atalhos de 1 mês a 2 anos), inclusive para mais de 1 ano. Consultas antigas são reconhecidas pelo nome.',

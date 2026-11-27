@@ -1,0 +1,342 @@
+import { useState, useEffect, useMemo } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../styles/globalStyles';
+import { colors } from '../styles/colors';
+import { vibrarSucesso } from '../utils/haptics';
+import { normalizarParaISO, formatarDataParaExibicao } from '../utils/formatarData';
+import { useMembros } from '../hooks/useMembros';
+import { useFichasSaude } from '../hooks/useFichasSaude';
+import { useConsultasExames } from '../hooks/useConsultasExames';
+import {
+  INDICADORES,
+  indicadorPorId,
+  mesesEntre,
+  lmsNaIdade,
+  zDoValor,
+  faixasDoIndicador,
+  faixaDaIdade,
+  curvaNaFaixa,
+  linhasZ,
+  temCurva,
+  situacaoDoPonto,
+  registrosDoMembro,
+  serieDoIndicador,
+  indicadoresComDados,
+  valorDoRegistro,
+  textoDoValor,
+  textoIdadeNaData,
+  comMedicao,
+  semMedicao,
+} from '../utils/crescimento';
+import GraficoMedidas from '../components/saude/GraficoMedidas';
+import AdicionarMedidaModal from '../components/saude/AdicionarMedidaModal';
+import EscolherSexo from '../components/saude/EscolherSexo';
+
+// Medidas e gráficos de um membro (1.19.4, 2026-11-27). Abre pela Ficha.
+// Abas com os tipos que têm registro (peso, altura, IMC, cabeça, pressão,
+// glicemia, grau...). Criança e adolescente: peso, altura, IMC e cabeça
+// sobre as curvas da OMS (escore-z, faixas de idade como na Caderneta) e uma
+// frase neutra sobre a última medida; o resto, e adulto, ao longo do tempo.
+// Medidas vêm das consultas ("Como foi") e dos registros avulsos
+// ("+ Adicionar medida", ficha.medicoes). Regras: utils/crescimento.js.
+
+const SEXO_DA_CURVA = [
+  { id: 'feminino', rotulo: 'Menina' },
+  { id: 'masculino', rotulo: 'Menino' },
+];
+
+const corDaLinha = (z) => (z === 0 ? colors.chartMedian : Math.abs(z) === 3 ? colors.chartExtreme : colors.chartLimit);
+const rotuloDaLinha = (z) => (z > 0 ? `+${z}` : String(z));
+const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
+const diaDe = (iso) => {
+  const [a, m, d] = iso.split('-').map(Number);
+  return Date.UTC(a, m - 1, d) / 86400000;
+};
+// "mm/aa" de um dia (contado em UTC, como diaDe).
+const mesAnoDoDia = (dia) => {
+  const d = new Date(dia * 86400000);
+  return `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCFullYear()).slice(2)}`;
+};
+
+// Marcas do eixo x na faixa de idade: de 3 em 3 meses até 2 anos; depois, anos.
+function ticksDaFaixa(faixa) {
+  const passo = faixa.ate <= 24 ? 3 : faixa.ate - faixa.de > 60 ? 24 : 12;
+  const t = [];
+  for (let m = faixa.de; m <= faixa.ate; m += passo) t.push({ x: m, rotulo: m % 12 === 0 ? `${m / 12}a` : `${m}m` });
+  return t;
+}
+
+export default function MedidasSaudeScreen({ route, navigation }) {
+  const { membroId } = route.params || {};
+  const { membros, loading } = useMembros();
+  const { fichaDe, salvarFicha } = useFichasSaude();
+  const { itens } = useConsultasExames();
+  const membro = membros.find((m) => m.id === membroId);
+  const ficha = fichaDe(membroId);
+  const hoje = normalizarParaISO(new Date());
+
+  const [indicador, setIndicador] = useState(null);
+  const [faixaId, setFaixaId] = useState(null);
+  const [sexoTemp, setSexoTemp] = useState(null);
+  const [modalVisivel, setModalVisivel] = useState(false);
+  const [editando, setEditando] = useState(null);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState(null);
+
+  useEffect(() => {
+    if (membro) navigation.setOptions({ title: `Medidas · ${membro.nome}` });
+  }, [membro?.nome]);
+
+  const nascimento = membro?.dataNascimento || null;
+  const idadeHoje = mesesEntre(nascimento, hoje);
+  const crianca = idadeHoje !== null && idadeHoje < 228;
+  const registros = useMemo(() => registrosDoMembro(itens, ficha, membroId), [itens, ficha, membroId]);
+  const abas = useMemo(() => {
+    const comDados = indicadoresComDados(registros);
+    // Criança: peso e altura sempre aparecem (mesmo sem registro, para ver a curva).
+    const base = crianca ? ['peso', 'altura'] : [];
+    return INDICADORES.map((i) => i.id).filter((id) => base.includes(id) || comDados.includes(id));
+  }, [registros, crianca]);
+
+  const atual = abas.includes(indicador) ? indicador : abas[0] || null;
+  const ind = indicadorPorId(atual);
+  const sexoCurva = membro?.sexo === 'masculino' || membro?.sexo === 'feminino' ? membro.sexo : sexoTemp;
+  const usaCurva = !!ind?.curva && nascimento && idadeHoje !== null && idadeHoje <= ind.curva;
+  const comCurva = usaCurva && temCurva(atual, sexoCurva, idadeHoje);
+  const faixas = usaCurva ? faixasDoIndicador(atual) : [];
+  const faixa = faixas.find((f) => f.id === faixaId) || (usaCurva ? faixaDaIdade(atual, idadeHoje) : null);
+  const serie = atual ? serieDoIndicador(registros, atual) : [];
+
+  if (!membro) {
+    return (
+      <View style={globalStyles.loadingContainer}>
+        {loading ? <ActivityIndicator color={colors.primary} /> : <Text style={globalStyles.noDataText}>Membro não encontrado</Text>}
+      </View>
+    );
+  }
+
+  // ---------- Gráfico ----------
+  let grafico = null;
+  let frase = null;
+  if (comCurva && faixa) {
+    const curvas = curvaNaFaixa(atual, sexoCurva, faixa);
+    const [zMin, zMax] = ind.faixaEsperada;
+    const pontos = serie
+      .map((p) => [mesesEntre(nascimento, p.registro.data), p.valor])
+      .filter(([m, v]) => m !== null && m >= 0 && m <= ind.curva && v !== null);
+    grafico = (
+      <GraficoMedidas
+        xMin={faixa.de}
+        xMax={faixa.ate}
+        ticksX={ticksDaFaixa(faixa)}
+        linhas={linhasZ(atual).map((z) => ({ pontos: curvas[z], cor: corDaLinha(z), rotulo: rotuloDaLinha(z) }))}
+        faixa={{ baixo: curvas[zMin], alto: curvas[Math.min(zMax, 3)] }}
+        series={[{ pontos, cor: colors.chartPoint }]}
+      />
+    );
+    const ultimo = pontos[pontos.length - 1];
+    const lms = ultimo && lmsNaIdade(atual, sexoCurva, ultimo[0]);
+    if (lms) {
+      const dentro = situacaoDoPonto(atual, zDoValor(lms, ultimo[1], atual)) === 'dentro';
+      frase = dentro
+        ? 'A última medida está dentro da faixa esperada para a idade.'
+        : 'A última medida está fora da faixa esperada para a idade. Vale conversar com o pediatra.';
+    }
+  } else if (!usaCurva && serie.length > 0) {
+    const dias = serie.map((p) => diaDe(p.registro.data));
+    let xMin = Math.min(...dias);
+    let xMax = Math.max(...dias);
+    if (xMax - xMin < 2) {
+      xMin -= 15;
+      xMax += 15;
+    }
+    const ticks = [0, 0.5, 1].map((f) => {
+      const d = Math.round(xMin + (xMax - xMin) * f);
+      return { x: d, rotulo: mesAnoDoDia(d) };
+    });
+    const duas = atual === 'pressao' || atual === 'grau';
+    grafico = (
+      <GraficoMedidas
+        xMin={xMin}
+        xMax={xMax}
+        ticksX={ticks}
+        series={[
+          { pontos: serie.filter((p) => p.valor !== null).map((p) => [diaDe(p.registro.data), p.valor]), cor: colors.chartPoint },
+          ...(duas
+            ? [{ pontos: serie.filter((p) => p.valor2 !== null).map((p) => [diaDe(p.registro.data), p.valor2]), cor: colors.chartSecondSeries }]
+            : []),
+        ]}
+      />
+    );
+  }
+
+  // ---------- Salvar / excluir registro avulso ----------
+  const abrirNovo = () => {
+    setEditando(null);
+    setModalVisivel(true);
+  };
+  const salvarMedicao = async (medicao) => {
+    setSalvando(true);
+    setErro(null);
+    try {
+      await salvarFicha(membroId, { medicoes: comMedicao(ficha?.medicoes, medicao) });
+      vibrarSucesso();
+      setModalVisivel(false);
+    } catch (e) {
+      console.error('Erro ao salvar a medida:', e);
+      setModalVisivel(false);
+      setErro('Não foi possível salvar. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+  const excluirMedicao = async () => {
+    if (!editando) return;
+    setSalvando(true);
+    try {
+      await salvarFicha(membroId, { medicoes: semMedicao(ficha?.medicoes, editando.id) });
+      setModalVisivel(false);
+    } catch (e) {
+      console.error('Erro ao excluir a medida:', e);
+      setModalVisivel(false);
+      setErro('Não foi possível excluir. Confira a internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const chip = (chave, rotulo, ativo, aoTocar) => (
+    <TouchableOpacity
+      key={chave}
+      style={[globalStyles.mercadoChip, { paddingHorizontal: 12, paddingVertical: 8 }, ativo && globalStyles.mercadoChipAtivo]}
+      onPress={aoTocar}
+    >
+      <Text style={[globalStyles.modalOptionText, ativo && globalStyles.modalOptionTextSelected]}>{rotulo}</Text>
+    </TouchableOpacity>
+  );
+
+  const lista = registros.filter((r) => atual && valorDoRegistro(r, atual));
+
+  return (
+    <SafeAreaView style={globalStyles.container} edges={['bottom']}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <TouchableOpacity style={[globalStyles.botaoContorno, { paddingVertical: 10, marginBottom: 12 }]} onPress={abrirNovo}>
+          <MaterialCommunityIcons name="plus" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+          <Text style={globalStyles.botaoContornoTexto}>Adicionar medida</Text>
+        </TouchableOpacity>
+        {!!erro && <Text style={globalStyles.fichaAviso}>{erro}</Text>}
+
+        {abas.length === 0 ? (
+          <Text style={globalStyles.noDataText}>
+            Nenhuma medida ainda. Elas vêm das consultas ("Como foi") e do "Adicionar medida" — pressão, glicemia, peso, grau
+            dos óculos...
+          </Text>
+        ) : (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+              {abas.map((id) =>
+                chip(id, indicadorPorId(id).rotulo, id === atual, () => {
+                  setIndicador(id);
+                  setFaixaId(null);
+                })
+              )}
+            </ScrollView>
+
+            <View style={[globalStyles.card, { marginTop: 8 }]}>
+              {usaCurva && !sexoCurva ? (
+                <>
+                  <Text style={globalStyles.listItemTitle}>Qual curva mostrar?</Text>
+                  <Text style={globalStyles.listItemSubtitle}>
+                    As curvas de crescimento são diferentes para meninos e meninas. Para não perguntar de novo, informe o sexo na
+                    Ficha.
+                  </Text>
+                  <EscolherSexo valor={sexoTemp} aoEscolher={setSexoTemp} opcoes={SEXO_DA_CURVA} />
+                </>
+              ) : (
+                <>
+                  {usaCurva && faixas.length > 1 && (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
+                      {faixas.map((f) => chip(f.id, f.rotulo, f.id === faixa?.id, () => setFaixaId(f.id)))}
+                    </ScrollView>
+                  )}
+                  {grafico || <Text style={globalStyles.listItemSubtitle}>Sem registro de {ind.rotulo.toLowerCase()} ainda.</Text>}
+                  {(atual === 'pressao' || atual === 'grau') && !!grafico && (
+                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
+                      <Text style={globalStyles.graficoLegenda1}>● {atual === 'pressao' ? 'Máxima' : 'Olho direito'}</Text>
+                      <Text style={globalStyles.graficoLegenda2}>● {atual === 'pressao' ? 'Mínima' : 'Olho esquerdo'}</Text>
+                    </View>
+                  )}
+                  {comCurva && (
+                    <Text style={[globalStyles.helperText, { marginTop: 6 }]}>
+                      Curvas da OMS (as mesmas da Caderneta da Criança). A faixa colorida é a esperada para a idade.
+                      {atual === 'altura' && faixa?.ate <= 24 ? ' Até 2 anos, a medida é deitado (comprimento).' : ''}
+                    </Text>
+                  )}
+                  {!!frase && <Text style={[globalStyles.fichaValor, { marginTop: 10 }]}>{frase}</Text>}
+                  {crianca && atual === 'peso' && !usaCurva && (
+                    <Text style={[globalStyles.helperText, { marginTop: 6 }]}>
+                      A OMS tem curva de peso só até 10 anos. Depois disso, acompanhe pelo IMC.
+                    </Text>
+                  )}
+                  {atual === 'grau' && (
+                    <Text style={[globalStyles.helperText, { marginTop: 6 }]}>O gráfico mostra o grau esférico de cada olho.</Text>
+                  )}
+                </>
+              )}
+            </View>
+
+            <Text style={[globalStyles.modalSectionTitle, { marginTop: 20 }]}>Histórico</Text>
+            {lista.length === 0 && <Text style={globalStyles.listItemSubtitle}>Nenhum registro de {ind?.rotulo.toLowerCase()}.</Text>}
+            {lista.map((r) => {
+              const avulsa = r.origem === 'avulsa';
+              const detalhes = [
+                `${dataCurta(r.data)}${r.hora ? ` ${r.hora}` : ''}`,
+                crianca || (idadeHoje !== null && mesesEntre(nascimento, r.data) < 228) ? textoIdadeNaData(nascimento, r.data) : null,
+                avulsa ? r.observacao || 'Registro avulso' : `Consulta: ${r.titulo}`,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <TouchableOpacity
+                  key={`${r.origem}-${r.id}`}
+                  style={globalStyles.listItem}
+                  activeOpacity={avulsa ? 0.8 : 1}
+                  onPress={() => {
+                    if (!avulsa) return;
+                    setEditando(r);
+                    setModalVisivel(true);
+                  }}
+                >
+                  <View style={globalStyles.listItemContent}>
+                    <View style={globalStyles.listItemInfo}>
+                      <Text style={globalStyles.listItemTitle}>{textoDoValor(atual, valorDoRegistro(r, atual))}</Text>
+                      <Text style={globalStyles.listItemSubtitle}>{detalhes}</Text>
+                    </View>
+                    {avulsa && <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.textSecondary} />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+            {lista.some((r) => r.origem === 'consulta') && (
+              <Text style={globalStyles.helperText}>As medidas de consulta se corrigem no "Como foi" da consulta.</Text>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      <AdicionarMedidaModal
+        visivel={modalVisivel}
+        medicao={editando}
+        grupoInicial={ind?.grupo}
+        idadeMeses={idadeHoje}
+        hoje={hoje}
+        ocupado={salvando}
+        aoSalvar={salvarMedicao}
+        aoExcluir={excluirMedicao}
+        aoFechar={() => setModalVisivel(false)}
+      />
+    </SafeAreaView>
+  );
+}

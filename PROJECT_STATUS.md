@@ -343,6 +343,16 @@ Conforme `git status` no momento desta análise:
   altura uterina, batimentos do bebê) → salvos em `medidas`, `sinais` e `grau`. Antigas (só texto) reconhecidas pelo nome
   na hora (`especialidadeDoItem`, palavra inteira, sinônimo mais comprido), sem regravar. "Última vez" compara pela
   especialidade. "O que fazer" → "Recomendações"; retorno em `SeletorMesAno` (atalhos 1 mês–2 anos + roleta mês/ano).
+- **Medidas e gráficos** (1.19.4, `MedidasSaudeScreen`, botão "Medidas e gráficos" na Ficha): abas por indicador com
+  registro (`utils/crescimento.js` → `INDICADORES`); criança/adolescente: peso (até 10 anos), altura, IMC e cabeça (até 5)
+  sobre as curvas da OMS (`src/data/curvasOMS.js`, GERADO das tabelas oficiais `anthro`/`anthroplus` da OMS — 2006 até 5
+  anos, 2007 de 5 a 19; LMS por mês), linhas escore-z −3/−2/0/+2/+3 (+1 no IMC), faixas de idade da Caderneta, faixa
+  esperada colorida e frase neutra sobre a última medida (`situacaoDoPonto`; faixa do MS: altura ≥ −2, IMC −2 a +1);
+  adulto e os outros indicadores: ao longo do tempo. Gráfico próprio em SVG (`GraficoMedidas`, react-native-svg já
+  instalado). Registros avulsos ("Adicionar medida", data livre) em `fichasSaude.medicoes` (`medicaoParaSalvar`,
+  `comMedicao`); campos de medida comuns ao Como foi (`CamposMedidas`). **Sexo** no membro (`membros.sexo`: feminino /
+  masculino / naoInformar / null — `EscolherSexo`; primeiro acesso, Ficha, Editar membro); sem sexo, a tela deixa
+  escolher a curva só na hora; gestação não aparece para masculino.
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
