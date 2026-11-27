@@ -20,8 +20,10 @@ import {
   especialidadeParaFormulario,
   buscarEspecialidades,
   nomeCompleto,
+  examesDoItem,
 } from '../../utils/saude';
 import { ESPECIALIDADE_OUTRA } from '../../data/especialidades';
+import EscolherExames from './EscolherExames';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
@@ -30,10 +32,12 @@ import { ESPECIALIDADE_OUTRA } from '../../data/especialidades';
 // nova (Plano para quem tem plano, SUS para quem não tem). Valor só no particular.
 // 1.19.3: consulta escolhe a especialidade numa lista (aberta aqui dentro —
 // nada de janela por cima, por causa do iPhone) + motivo opcional; "Outra"
-// abre texto livre. Exame continua com o nome digitado.
+// abre texto livre. 1.19.7: exame também vem de uma lista (EscolherExames —
+// um ou vários, ex.: os de sangue coletados juntos); "Outro" digita.
 const formVazio = (ficha, dataInicial) => ({
   tipo: 'consulta',
   titulo: '',
+  exames: [],
   especialidade: null,
   outra: '',
   motivo: '',
@@ -68,6 +72,7 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
         ? {
             tipo: item.tipo || 'consulta',
             titulo: item.tipo === 'exame' ? item.titulo || '' : '',
+            exames: examesDoItem(item).map((e, i) => ({ ...e, id: `e${i}` })),
             ...especialidadeParaFormulario(item),
             // A agendar (1.19.2): sem dia ainda — o campo começa vazio.
             data: item.aAgendar ? '' : formatarDataParaExibicao(item.data),
@@ -183,7 +188,18 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
           </View>
 
           {form.tipo === 'exame' ? (
-            campo('Qual exame?', 'titulo', tipo.exemplo)
+            <>
+              <Text style={[globalStyles.label, { marginTop: 14 }]}>Qual exame?</Text>
+              <EscolherExames
+                key={`${item?.id || 'novo'}-${visivel}`}
+                exames={form.exames}
+                aoMudar={(lista) => mudar('exames', lista)}
+                abertoInicial={!item}
+              />
+              {form.exames.length > 1 && (
+                <Text style={globalStyles.helperText}>Vários exames no mesmo dia e lugar (ex.: coleta de sangue) ficam num item só.</Text>
+              )}
+            </>
           ) : (
             <>
               <Text style={[globalStyles.label, { marginTop: 14 }]}>Especialidade</Text>

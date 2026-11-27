@@ -343,6 +343,11 @@ Conforme `git status` no momento desta análise:
   altura uterina, batimentos do bebê) → salvos em `medidas`, `sinais` e `grau`. Antigas (só texto) reconhecidas pelo nome
   na hora (`especialidadeDoItem`, palavra inteira, sinônimo mais comprido), sem regravar. "Última vez" compara pela
   especialidade. "O que fazer" → "Recomendações"; retorno em `SeletorMesAno` (atalhos 1 mês–2 anos + roleta mês/ano).
+- **Lista de exames** (1.19.7, lista revisada pelo usuário): `src/data/exames.js` (`GRUPOS_EXAME` — `laboratorio` em
+  sangue e urina/fezes —, `EXAMES` com sinônimos); exame guarda `exames: [{ exame, nome }]` + `titulo` montado
+  (`tituloDosExames`); antigos (só título) lidos por `examesDoItem`. Escolha inline com busca e vários de uma vez
+  (`EscolherExames`) no agendamento e nos "Exames pedidos" do Como foi; pedidos de laboratório viram UM "a agendar"
+  (`itensACriar`, chave `laboratorio`).
 - **Referência de pressão** (1.19.6): adulto (18+ ou sem nascimento) vê linhas 12/8 e 14/9 no gráfico e frase neutra
   (`situacaoDaPressao` — Diretrizes Brasileiras de Hipertensão 2020, vale a pior das duas; pressão baixa sem frase);
   até 18 anos, nota de que o pediatra avalia. Eixo do tempo usa a hora (`diaComHora`).

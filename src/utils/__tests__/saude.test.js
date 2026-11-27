@@ -37,6 +37,13 @@ import {
   comoFoiParaSalvar,
   itensACriar,
   comIdsCriados,
+  reconhecerExame,
+  ehLaboratorio,
+  limparExames,
+  tituloDosExames,
+  examesDoItem,
+  textoDosExames,
+  buscarExames,
   remediosParaFicha,
   ultimaVez,
   medidasDoMembro,
@@ -118,6 +125,7 @@ describe('saude', () => {
       membroId: 'm1',
       tipo: 'exame',
       titulo: 'Hemograma',
+      exames: null,
       especialidade: null,
       motivo: null,
       data: '2026-12-03',
@@ -404,7 +412,7 @@ describe('como foi a consulta', () => {
     expect(r.tarefas).toEqual([{ id: expect.any(String), texto: 'Lavar o nariz', feita: false }]);
     expect(r.medidas).toEqual({ peso: 12.4, altura: 85, perimetroCefalico: null, cintura: null, gordura: null });
     expect(r.remediosReceitados).toHaveLength(1);
-    expect(r.examesPedidos).toEqual([{ id: expect.any(String), nome: 'Audiometria', itemId: null }]);
+    expect(r.examesPedidos).toEqual([{ id: expect.any(String), nome: 'Audiometria', exame: null, itemId: null }]);
     expect(r.retorno).toEqual({ mes: '2027-04', itemId: null });
     expect(JSON.stringify(r)).not.toContain('undefined');
     expect(comoFoiParaSalvar({ medidas: { peso: 'abc' } }).medidas).toBeNull();
@@ -420,6 +428,27 @@ describe('como foi a consulta', () => {
     expect(JSON.stringify(criar)).not.toContain('undefined');
     const salvo = comIdsCriados(comoFoi, { retorno: 'r9', e1: 'x9' });
     expect(itensACriar(consulta, salvo)).toEqual([]);
+  });
+
+  it('exames de laboratório pedidos juntos viram UM item a agendar; os outros, um cada', () => {
+    const consulta = { id: 'c1', membroId: 'm1', tipo: 'consulta', titulo: 'Clínico geral', atendimento: 'plano' };
+    const comoFoi = comoFoiParaSalvar({
+      examesPedidos: [
+        { id: 'a', exame: 'hemograma', nome: 'Hemograma' },
+        { id: 'b', exame: 'tsh', nome: 'TSH' },
+        { id: 'c', exame: 'raioX', nome: 'Raio-X' },
+        { id: 'd', exame: null, nome: 'urina tipo 1' }, // digitado, mas é de laboratório
+      ],
+    });
+    const criar = itensACriar(consulta, comoFoi);
+    expect(criar.map((c) => c.chave)).toEqual(['laboratorio', 'c']);
+    expect(criar[0].dados).toMatchObject({ tipo: 'exame', titulo: 'Exames de laboratório', aAgendar: true });
+    expect(criar[0].dados.exames.map((e) => e.nome)).toEqual(['Hemograma', 'TSH', 'urina tipo 1']);
+    expect(criar[1].dados).toMatchObject({ titulo: 'Raio-X', exames: [{ exame: 'raioX', nome: 'Raio-X' }] });
+    const salvo = comIdsCriados(comoFoi, { laboratorio: 'L1', c: 'R1' });
+    expect(salvo.examesPedidos.map((e) => e.itemId)).toEqual(['L1', 'L1', 'R1', 'L1']);
+    expect(itensACriar(consulta, salvo)).toEqual([]);
+    expect(JSON.stringify(criar)).not.toContain('undefined');
   });
 
   it('remédio de uso contínuo vai para a Ficha uma vez (nome sem acento/maiúscula)', () => {
@@ -586,5 +615,50 @@ describe('especialidades (1.19.3)', () => {
     const consulta = { id: 'c1', membroId: 'm1', tipo: 'consulta', titulo: 'Pediatra', especialidade: 'pediatra', atendimento: 'plano' };
     const criar = itensACriar(consulta, comoFoiParaSalvar({ retorno: { mes: '2028-11' } }));
     expect(criar[0].dados).toMatchObject({ especialidade: 'pediatra', motivo: 'Retorno', data: '2028-11-01' });
+  });
+});
+
+describe('lista de exames (1.19.7)', () => {
+  it('reconhece nome ou sinônimo exato, sem acento ("HMG", "rx")', () => {
+    expect(reconhecerExame('HMG')).toBe('hemograma');
+    expect(reconhecerExame('  Raio X ')).toBe('raioX');
+    expect(reconhecerExame('US abdome')).toBe('usAbdome');
+    expect(reconhecerExame('Ácido úrico')).toBe('acidoUrico');
+    expect(reconhecerExame('hemograma e glicemia')).toBeNull();
+    expect(reconhecerExame('')).toBeNull();
+  });
+
+  it('laboratório: sangue, urina e fezes (também os digitados reconhecidos)', () => {
+    expect(ehLaboratorio({ exame: 'ferritina' })).toBe(true);
+    expect(ehLaboratorio({ exame: null, nome: 'EAS' })).toBe(true);
+    expect(ehLaboratorio({ exame: 'mamografia' })).toBe(false);
+    expect(ehLaboratorio({ exame: null, nome: 'Exame esquisito' })).toBe(false);
+  });
+
+  it('título: um exame, vários do laboratório, misturados; sem repetidos', () => {
+    expect(tituloDosExames([{ exame: 'tsh' }])).toBe('TSH');
+    expect(tituloDosExames([{ exame: 'tsh' }, { exame: 'hemograma' }])).toBe('Exames de laboratório');
+    expect(tituloDosExames([{ exame: 'raioX' }, { exame: 'hemograma' }, { exame: null, nome: 'Outro X' }])).toBe('Raio-X e mais 2');
+    expect(limparExames([{ exame: 'tsh' }, { exame: null, nome: 'tsh' }, { exame: null, nome: '  ' }])).toEqual([{ exame: 'tsh', nome: 'TSH' }]);
+    expect(tituloDosExames([])).toBe('');
+  });
+
+  it('exames de um item: novos pela lista; antigos pelo título', () => {
+    expect(examesDoItem({ tipo: 'exame', exames: [{ exame: 'tsh', nome: 'TSH' }, { exame: 'ferro', nome: 'Ferro' }] })).toHaveLength(2);
+    expect(examesDoItem({ tipo: 'exame', titulo: 'hmg' })).toEqual([{ exame: 'hemograma', nome: 'Hemograma' }]);
+    expect(examesDoItem({ tipo: 'exame', titulo: 'Hemograma e glicemia' })).toEqual([{ exame: null, nome: 'Hemograma e glicemia' }]);
+    expect(examesDoItem({ tipo: 'consulta', titulo: 'Pediatra' })).toEqual([]);
+    expect(textoDosExames({ tipo: 'exame', exames: [{ exame: 'tsh' }, { exame: 'ferro' }] })).toBe('TSH, Ferro');
+    expect(textoDosExames({ tipo: 'exame', titulo: 'TSH' })).toBeNull();
+  });
+
+  it('salvar exame escolhido na lista monta o título; busca por sinônimo', () => {
+    const dados = dadosParaSalvar({ tipo: 'exame', exames: [{ id: 'x', exame: 'hemograma' }, { id: 'y', exame: 'tsh' }], data: '03-12-2026' }, 'm1');
+    expect(dados).toMatchObject({ titulo: 'Exames de laboratório', exames: [{ exame: 'hemograma', nome: 'Hemograma' }, { exame: 'tsh', nome: 'TSH' }] });
+    expect(nomeCompleto({ tipo: 'exame', exames: [{ exame: 'tsh' }] })).toBe(true);
+    expect(nomeCompleto({ tipo: 'exame', exames: [] })).toBe(false);
+    const grupos = buscarExames('eco');
+    expect(grupos.flatMap((g) => g.itens.map((x) => x.id))).toContain('ecocardiograma');
+    expect(buscarExames('').reduce((n, g) => n + g.itens.length, 0)).toBeGreaterThan(70);
   });
 });

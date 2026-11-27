@@ -2098,6 +2098,9 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Exames (1.19.7):** lista em `src/data/exames.js` (como as especialidades); o item de exame guarda `exames`
+  [{ exame: id | null, nome }] e o `titulo` continua sendo o que listas/calendário/Finanças mostram. Exame antigo
+  sem `exames` é lido pelo título (`examesDoItem`), sem regravar.
 - **Medidas e crescimento (1.19.4):** curvas da OMS são DADO gerado (`src/data/curvasOMS.js` — não editar à mão;
   gerar de novo a partir das tabelas oficiais da OMS); cálculo (LMS, escore-z com o ajuste da OMS acima de ±3,
   faixas, séries) em `utils/crescimento.js`. Medidas de duas fontes: consultas (`medidas`/`sinais`/`grau`) e

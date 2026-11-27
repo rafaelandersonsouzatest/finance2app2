@@ -1,5 +1,6 @@
 import { normalizarParaISO } from './formatarData';
 import { ESPECIALIDADES, ESPECIALIDADE_OUTRA, GRUPOS_ESPECIALIDADE } from '../data/especialidades';
+import { EXAMES, GRUPOS_EXAME } from '../data/exames';
 
 // Módulo Saúde (2026-11-25) — entrega 1: consultas e exames de cada membro.
 // Regras do usuário: data passada vai sozinha para o histórico (o dia de hoje
@@ -160,7 +161,13 @@ export function especialidadeParaFormulario(item) {
 // (exame, ou chamada antiga) vale o `titulo` digitado.
 function tituloEEspecialidade(form) {
   const texto = (v) => (v || '').trim() || null;
-  if (tipoSaude(form.tipo).id === 'exame' || !form.especialidade) {
+  if (tipoSaude(form.tipo).id === 'exame') {
+    // 1.19.7: exames escolhidos na lista (um ou vários) → título montado.
+    const exames = limparExames(form.exames);
+    if (exames.length > 0) return { titulo: tituloDosExames(exames), exames, especialidade: null, motivo: null };
+    return { titulo: (form.titulo || '').trim(), exames: null, especialidade: null, motivo: null };
+  }
+  if (!form.especialidade) {
     return { titulo: (form.titulo || '').trim(), especialidade: null, motivo: null };
   }
   const esp = especialidadePorId(form.especialidade);
@@ -180,9 +187,85 @@ export function buscarEspecialidades(busca) {
   })).filter((g) => g.itens.length > 0);
 }
 
+// ---------- Exames (1.19.7, 2026-11-27) ----------
+// Exame: `exames` [{ exame: id da lista (data/exames.js) | null, nome }] —
+// um ou vários (laboratório coleta vários numa ida) — e `titulo` montado
+// (tituloDosExames), que listas, calendário e Finanças mostram. Exames
+// antigos (só texto) viram um item com o nome digitado (examesDoItem).
+
+export const exameDoId = (id) => EXAMES.find((x) => x.id === id) || null;
+
+// Texto → id do exame só quando é exatamente o nome ou um sinônimo ("HMG",
+// "rx"). Texto com mais coisa ("hemograma e glicemia") fica como digitado.
+export function reconhecerExame(texto) {
+  const t = semAcento(texto);
+  if (!t) return null;
+  const achado = EXAMES.find((x) => semAcento(x.rotulo) === t || x.sinonimos.includes(t));
+  return achado?.id || null;
+}
+
+// Coletado no laboratório (sangue, urina, fezes) — os pedidos juntos viram um item só.
+export function ehLaboratorio(e) {
+  const x = exameDoId(e?.exame) || exameDoId(reconhecerExame(e?.nome));
+  return !!x && !!GRUPOS_EXAME.find((g) => g.id === x.grupo)?.laboratorio;
+}
+
+// Lista limpa: id válido ou null, nome sem espaços; sem repetidos.
+export function limparExames(lista) {
+  const vistos = new Set();
+  return (lista || [])
+    .map((e) => {
+      const x = exameDoId(e?.exame);
+      const nome = x ? x.rotulo : (e?.nome || '').trim();
+      return nome ? { exame: x ? x.id : null, nome } : null;
+    })
+    .filter((e) => e && !vistos.has(semAcento(e.nome)) && vistos.add(semAcento(e.nome)));
+}
+
+// "Hemograma"; vários do laboratório: "Exames de laboratório"; misturados:
+// "Raio-X e mais 2".
+export function tituloDosExames(lista) {
+  const exames = limparExames(lista);
+  if (exames.length === 0) return '';
+  if (exames.length === 1) return exames[0].nome;
+  if (exames.every(ehLaboratorio)) return 'Exames de laboratório';
+  return `${exames[0].nome} e mais ${exames.length - 1}`;
+}
+
+// Exames de um item salvo (os antigos, só com título, viram um exame).
+export function examesDoItem(item) {
+  if (!item || item.tipo !== 'exame') return [];
+  if (Array.isArray(item.exames) && item.exames.length > 0) return limparExames(item.exames);
+  const id = reconhecerExame(item.titulo);
+  if (id) return [{ exame: id, nome: exameDoId(id).rotulo }];
+  return (item.titulo || '').trim() ? [{ exame: null, nome: item.titulo.trim() }] : [];
+}
+
+// Nomes para mostrar embaixo do título quando são vários.
+export const textoDosExames = (item) => {
+  const exames = examesDoItem(item);
+  return exames.length > 1 ? exames.map((e) => e.nome).join(', ') : null;
+};
+
+// Lista para escolher, filtrada pela busca (nome ou sinônimo, sem acento),
+// em grupos: [{ id, rotulo, itens }].
+export function buscarExames(busca) {
+  const b = semAcento(busca);
+  const passa = (x) => !b || semAcento(x.rotulo).includes(b) || x.sinonimos.some((s) => s.includes(b));
+  return GRUPOS_EXAME.map((g) => ({ ...g, itens: EXAMES.filter((x) => x.grupo === g.id && passa(x)) })).filter(
+    (g) => g.itens.length > 0
+  );
+}
+
+// Novo exame escolhido (com id — no "Como foi" cada pedido tem o seu).
+export const exameEscolhido = (exameId, nome) => {
+  const x = exameDoId(exameId);
+  return { id: idNovo(), exame: x ? x.id : null, nome: x ? x.rotulo : (nome || '').trim(), itemId: null };
+};
+
 // Pode salvar o nome: exame com texto; consulta com especialidade (e texto, se "Outra").
 export function nomeCompleto(form) {
-  if (tipoSaude(form.tipo).id === 'exame') return !!(form.titulo || '').trim();
+  if (tipoSaude(form.tipo).id === 'exame') return limparExames(form.exames).length > 0 || !!(form.titulo || '').trim();
   if (!form.especialidade) return false;
   return form.especialidade !== ESPECIALIDADE_OUTRA || !!(form.outra || '').trim();
 }
@@ -504,7 +587,8 @@ export const telefoneParaDiscar = (telefone) => {
 //            o histórico sai das consultas (medidasDoMembro)
 //   remediosReceitados: [{ id, nome, uso, duracao, continuo }] — uso
 //            contínuo vai sozinho para a Ficha (regra do usuário)
-//   examesPedidos: [{ id, nome, itemId }] — cada um vira um exame "a agendar"
+//   examesPedidos: [{ id, nome, exame, itemId }] — viram exames "a agendar"
+//     (os de laboratório juntos num item só — 1.19.7; `exame`: id da lista)
 //   retorno: { mes: 'aaaa-mm', itemId } | null — vira uma consulta "a agendar"
 // Itens "a agendar": `aAgendar: true`, `data` = 1º dia do mês ou null,
 // `origemId` = a consulta que pediu.
@@ -652,7 +736,13 @@ export function comoFoiParaSalvar(form) {
     ),
     examesPedidos: lista(
       form.examesPedidos,
-      (e) => texto(e.nome) && { id: e.id || idNovo(), nome: texto(e.nome), itemId: e.itemId || null }
+      (e) =>
+        texto(e.nome) && {
+          id: e.id || idNovo(),
+          nome: texto(e.nome),
+          exame: exameDoId(e.exame) ? e.exame : null,
+          itemId: e.itemId || null,
+        }
     ),
     retorno: form.retorno?.mes ? { mes: form.retorno.mes, itemId: form.retorno.itemId || null } : null,
   };
@@ -691,20 +781,34 @@ export function itensACriar(item, comoFoi) {
       },
     });
   }
-  comoFoi.examesPedidos
-    .filter((e) => !e.itemId)
-    .forEach((e) =>
-      criar.push({ chave: e.id, dados: { ...base, tipo: 'exame', titulo: e.nome, especialidade: null, motivo: null, data: null } })
-    );
+  // 1.19.7: os de laboratório (sangue, urina, fezes) viram UM item — a coleta
+  // é numa ida só (decisão do usuário); os outros, um item cada.
+  const exame = (lista) => ({
+    ...base,
+    tipo: 'exame',
+    titulo: tituloDosExames(lista),
+    exames: limparExames(lista),
+    especialidade: null,
+    motivo: null,
+    data: null,
+  });
+  const novos = comoFoi.examesPedidos.filter((e) => !e.itemId);
+  const laboratorio = novos.filter(ehLaboratorio);
+  if (laboratorio.length > 0) criar.push({ chave: CHAVE_LABORATORIO, dados: exame(laboratorio) });
+  novos.filter((e) => !ehLaboratorio(e)).forEach((e) => criar.push({ chave: e.id, dados: exame([e]) }));
   return criar;
 }
+const CHAVE_LABORATORIO = 'laboratorio';
 
 // Guarda na consulta os ids dos itens criados ({ chave: idCriado }).
 export function comIdsCriados(comoFoi, criados) {
   return {
     ...comoFoi,
     retorno: comoFoi.retorno ? { ...comoFoi.retorno, itemId: comoFoi.retorno.itemId || criados.retorno || null } : null,
-    examesPedidos: comoFoi.examesPedidos.map((e) => ({ ...e, itemId: e.itemId || criados[e.id] || null })),
+    examesPedidos: comoFoi.examesPedidos.map((e) => ({
+      ...e,
+      itemId: e.itemId || criados[e.id] || (ehLaboratorio(e) ? criados[CHAVE_LABORATORIO] : null) || null,
+    })),
   };
 }
 

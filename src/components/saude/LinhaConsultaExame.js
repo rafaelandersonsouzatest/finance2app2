@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarBRL } from '../../utils/formatarValor';
-import { tipoSaude, textoQuando, ATENDIMENTOS, tarefasPendentes } from '../../utils/saude';
+import { tipoSaude, textoQuando, ATENDIMENTOS, tarefasPendentes, textoDosExames } from '../../utils/saude';
 
 // Uma consulta ou exame numa lista da Saúde. `nomeMembro`: mostrado na tela
 // Saúde (lista de todos); na tela do membro, não.
@@ -12,6 +12,7 @@ export default function LinhaConsultaExame({ item, hoje, nomeMembro, aoTocar }) 
   const aFazer = tarefasPendentes(item);
   const detalhes = [
     textoQuando(item, hoje),
+    textoDosExames(item),
     item.comparecimento === 'naoFoi' ? 'Não foi' : item.comparecimento === 'cancelada' ? 'Cancelada' : null,
     item.motivo,
     aFazer > 0 ? (aFazer === 1 ? '1 recomendação' : `${aFazer} recomendações`) : null,

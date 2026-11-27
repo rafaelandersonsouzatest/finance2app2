@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import JanelaModal from "../JanelaModal";
 import AreaFormulario from "../AreaFormulario";
 import ListaEditavel from "./ListaEditavel";
+import EscolherExames from "./EscolherExames";
 import CamposMedidas, { valoresParaFormulario } from "./CamposMedidas";
 import SeletorMesAno from "../SeletorMesAno";
 import AlertaModal from "../AlertaModal";
@@ -319,13 +320,15 @@ export default function ComoFoiModal({
 
               {titulo("Exames pedidos")}
               <Text style={globalStyles.helperText}>
-                Cada um entra na lista como "a agendar".
+                Entram na lista como "a agendar". Os de laboratório (sangue,
+                urina, fezes) ficam juntos num item só — a coleta é numa ida.
               </Text>
-              <ListaEditavel
-                itens={exames}
-                setItens={setExames}
-                campos={[{ chave: "nome", exemplo: "Ex: Audiometria" }]}
-                rotuloAdicionar="Adicionar exame"
+              <EscolherExames
+                key={`${item.id}-${visivel}`}
+                exames={exames}
+                aoMudar={setExames}
+                bloqueado={(e) => !!e.itemId}
+                rotulo="Adicionar exame"
               />
 
               {titulo("Retorno")}

@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.7',
+    data: '2026-11-27',
+    texto: 'Saúde: exames agora vêm de uma lista pronta (sangue, urina e fezes, imagem, coração, mulher e gestação, testes do bebê e outros), com busca — dá para achar por apelido, como "HMG" ou "RX" — e "Outro" para o que não estiver lá. Dá para marcar vários de uma vez. No "Como foi", os exames de laboratório pedidos juntos (sangue, urina, fezes) viram um item só "a agendar", porque a coleta é numa ida; os outros continuam um por item.',
+  },
+  {
     versao: '1.19.6',
     data: '2026-11-27',
     texto: 'Saúde: o gráfico de pressão de adultos agora mostra a referência das Diretrizes Brasileiras de Hipertensão — linhas em 12 por 8 (até onde é normal) e 14 por 9 (a partir de onde é considerado alto) — e uma frase sobre a última medida. Medidas do mesmo dia (manhã e noite) aparecem separadas no gráfico, e o balão do ponto mostra a hora.',
