@@ -239,7 +239,16 @@ export function dadosParaSalvar(form, membroId) {
 
 // Valor informado e ainda sem resposta sobre Finanças → perguntar.
 // (`financas`: 'gasto' | 'cartao' | 'nao' depois que a pessoa respondeu.)
-export const devePerguntarGasto = (item) => Number(item?.valor) > 0 && !item?.financas;
+// 1.19.5 (pedido do usuário): o gasto só nasce quando a consulta ACONTECEU —
+// depois do "Fui" (comparecimento 'foi') ou ao salvar uma de hoje / que já
+// passou. Agendar no futuro não pergunta (remarcar ou cancelar não deixa
+// lançamento errado em Finanças); cancelada / não fui nunca pergunta.
+export const devePerguntarGasto = (item, hoje) => {
+  if (!(Number(item?.valor) > 0) || item?.financas) return false;
+  if (item.comparecimento === 'cancelada' || item.comparecimento === 'naoFoi') return false;
+  if (item.comparecimento === 'foi') return true;
+  return !item.aAgendar && !!item.data && !!hoje && item.data <= hoje;
+};
 
 // Descrição do lançamento em Finanças: "Consulta Pediatra - Léo".
 export const descricaoDoGasto = (item, nomeMembro) =>

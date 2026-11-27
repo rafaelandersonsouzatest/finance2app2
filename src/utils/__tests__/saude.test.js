@@ -139,11 +139,19 @@ describe('saude', () => {
     });
   });
 
-  it('pergunta se vira gasto só com valor e enquanto não respondeu', () => {
-    expect(devePerguntarGasto({ valor: 150 })).toBe(true);
-    expect(devePerguntarGasto({ valor: null })).toBe(false);
-    expect(devePerguntarGasto({ valor: 150, financas: 'nao' })).toBe(false);
-    expect(devePerguntarGasto({ valor: 150, financas: 'gasto' })).toBe(false);
+  it('pergunta se vira gasto só com valor, enquanto não respondeu e quando a consulta aconteceu', () => {
+    const hoje = '2026-11-27';
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-27' }, hoje)).toBe(true);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-10-01' }, hoje)).toBe(true);
+    expect(devePerguntarGasto({ valor: null, data: '2026-11-27' }, hoje)).toBe(false);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-27', financas: 'nao' }, hoje)).toBe(false);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-27', financas: 'gasto' }, hoje)).toBe(false);
+    // agendada no futuro: só depois do "Fui"
+    expect(devePerguntarGasto({ valor: 150, data: '2026-12-10' }, hoje)).toBe(false);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-12-10', comparecimento: 'foi' }, hoje)).toBe(true);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-01', comparecimento: 'cancelada' }, hoje)).toBe(false);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-01', comparecimento: 'naoFoi' }, hoje)).toBe(false);
+    expect(devePerguntarGasto({ valor: 150, data: '2026-11-01', aAgendar: true }, hoje)).toBe(false);
     expect(descricaoDoGasto({ tipo: 'consulta', titulo: 'Pediatra' }, 'Léo')).toBe('Consulta Pediatra - Léo');
     expect(descricaoDoGasto({ tipo: 'exame', titulo: 'Hemograma' }, '')).toBe('Exame Hemograma');
   });

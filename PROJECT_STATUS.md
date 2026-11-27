@@ -343,6 +343,10 @@ Conforme `git status` no momento desta análise:
   altura uterina, batimentos do bebê) → salvos em `medidas`, `sinais` e `grau`. Antigas (só texto) reconhecidas pelo nome
   na hora (`especialidadeDoItem`, palavra inteira, sinônimo mais comprido), sem regravar. "Última vez" compara pela
   especialidade. "O que fazer" → "Recomendações"; retorno em `SeletorMesAno` (atalhos 1 mês–2 anos + roleta mês/ano).
+- **Gasto só quando a consulta acontece** (1.19.5, pedido do usuário): `devePerguntarGasto(item, hoje)` só pergunta
+  depois do "Fui" (no fim do Como foi) ou ao salvar consulta de hoje/passada; agendar no futuro não pergunta;
+  cancelada/não fui nunca. Cancelada com `financasRef` pergunta se exclui o lançamento (gasto, ou a compra inteira no
+  cartão) e grava `financas: 'nao'`, `financasRef: null`.
 - **Medidas e gráficos** (1.19.4, `MedidasSaudeScreen`, botão "Medidas e gráficos" na Ficha): abas por indicador com
   registro (`utils/crescimento.js` → `INDICADORES`); criança/adolescente: peso (até 10 anos), altura, IMC e cabeça (até 5)
   sobre as curvas da OMS (`src/data/curvasOMS.js`, GERADO das tabelas oficiais `anthro`/`anthroplus` da OMS — 2006 até 5

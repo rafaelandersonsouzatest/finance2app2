@@ -50,6 +50,7 @@ import RegistrarGastoModal from '../components/saude/RegistrarGastoModal';
 import FichaSaudeModal from '../components/saude/FichaSaudeModal';
 import ModalCriacao from '../components/ModalCriacao';
 import AlertaModal from '../components/AlertaModal';
+import { formatarBRL } from '../utils/formatarValor';
 import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Saúde de um membro (2026-11-25). Abas: Consultas e exames; Vacinas
@@ -59,8 +60,10 @@ import AvisoDesfazer from '../components/AvisoDesfazer';
 // ficou (fui / remarcada / cancelada / não consegui ir — pedido do usuário);
 // "Fui" abre "Como foi" (1.19.2: o que foi dito, o que fazer, remédios,
 // exames pedidos, retorno). Já confirmada como "fui", abre direto. O resto
-// abre o agendamento. Consulta/exame salvo com valor → pergunta se vira
-// gasto (RegistrarGastoModal) e abre o formulário de Finanças já preenchido,
+// abre o agendamento. Consulta/exame com valor → pergunta se vira gasto
+// (RegistrarGastoModal) — desde a 1.19.5 só quando ACONTECEU: depois do
+// "Fui" ou ao salvar uma de hoje/passada (devePerguntarGasto); cancelada
+// já lançada pergunta se exclui de Finanças — e abre o formulário já preenchido,
 // como o Mercado faz; o lançamento criado fica ligado à consulta
 // (`financasRef`): editar a consulta atualiza Finanças e excluir pergunta se
 // exclui os dois. Regras: utils/saude.js.
@@ -107,6 +110,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const [comoFoiItem, setComoFoiItem] = useState(null);
   const [comoFoiVisivel, setComoFoiVisivel] = useState(false);
   const [confirmarVisivel, setConfirmarVisivel] = useState(false);
+  // Cancelada com lançamento ligado (1.19.5): pergunta se exclui de Finanças.
+  const [canceladaComGasto, setCanceladaComGasto] = useState(null);
   // Troca de janela (iPhone): a próxima só abre depois que a atual fechou.
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
   const { aviso, mostrarAviso, fecharAviso } = useAvisoDesfazer();
@@ -170,6 +175,12 @@ export default function MembroSaudeScreen({ route, navigation }) {
       if (adicionados.length > 0) await salvarFicha(membroId, { remedios: lista });
       vibrarSucesso();
       setComoFoiVisivel(false);
+      // 1.19.5: o gasto nasce aqui, depois do "Fui" (não mais ao agendar).
+      const foi = { ...item, comparecimento: 'foi' };
+      if (devePerguntarGasto(foi, hoje)) {
+        setPerguntaItem(foi);
+        abrirDepoisDeFechar(() => setPerguntaVisivel(true));
+      }
       const avisos = [];
       if (Object.keys(criados).length > 0) avisos.push('A agendar adicionado aos próximos');
       if (adicionados.length > 0) avisos.push(`${adicionados.map((r) => r.nome).join(', ')} na Ficha`);
@@ -205,7 +216,33 @@ export default function MembroSaudeScreen({ route, navigation }) {
       console.error('Erro ao marcar comparecimento:', e);
       mostrarErro('Não foi possível salvar. Confira a internet e tente de novo.');
     });
+    // Cancelada e já lançada em Finanças (lançada antes da 1.19.5, ou na
+    // data de hoje): pergunta se exclui de lá também.
+    if (opcao === 'cancelada' && item.financasRef) {
+      abrirDepoisDeFechar(() => setCanceladaComGasto(item));
+      return;
+    }
     mostrarAviso(opcao === 'cancelada' ? 'Marcada como cancelada.' : 'Marcada como não comparecida.');
+  };
+
+  // Exclui o lançamento ligado (gasto, ou a compra inteira no cartão).
+  const excluirLancamento = async (ref) => {
+    if (ref.tipo === 'gasto') await deleteGasto(ref.id);
+    else await excluirGrupoInteiro(ref.idCompra);
+  };
+
+  const excluirGastoDaCancelada = async () => {
+    const item = canceladaComGasto;
+    setCanceladaComGasto(null);
+    try {
+      await excluirLancamento(item.financasRef);
+      // Desliga e marca como respondido: editar depois não pergunta de novo.
+      await atualizarItem(item.id, { financas: 'nao', financasRef: null });
+      mostrarAviso('Marcada como cancelada e excluída de Finanças.');
+    } catch (e) {
+      console.error('Erro ao excluir o lançamento da cancelada:', e);
+      mostrarErro('Não foi possível excluir de Finanças. Confira lá e exclua à mão.');
+    }
   };
 
   // "Agendamento" dentro do Como foi: troca de janela.
@@ -230,7 +267,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
       }
       vibrarSucesso();
       setFormVisivel(false);
-      if (devePerguntarGasto(salvo)) {
+      if (devePerguntarGasto(salvo, hoje)) {
         setPerguntaItem(salvo);
         abrirDepoisDeFechar(() => setPerguntaVisivel(true));
       }
@@ -278,8 +315,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
     if (!comFinancas || !ref) return;
     try {
-      if (ref.tipo === 'gasto') await deleteGasto(ref.id);
-      else await excluirGrupoInteiro(ref.idCompra);
+      await excluirLancamento(ref);
       mostrarAviso('Excluído também de Finanças.');
     } catch (e) {
       console.error('Erro ao excluir o lançamento ligado:', e);
@@ -603,6 +639,27 @@ export default function MembroSaudeScreen({ route, navigation }) {
         aoSalvar={salvarGestacao}
         aoFechar={() => setGestacaoVisivel(false)}
         onDismiss={aoTerminarDeFechar}
+      />
+
+      <AlertaModal
+        visible={!!canceladaComGasto}
+        onClose={() => setCanceladaComGasto(null)}
+        titulo="Excluir de Finanças?"
+        mensagem={
+          canceladaComGasto
+            ? `"${canceladaComGasto.titulo}" foi lançada em Finanças${
+                Number(canceladaComGasto.valor) > 0 ? ` (${formatarBRL(canceladaComGasto.valor)})` : ''
+              }. Como foi cancelada, excluir o lançamento de lá também?${
+                canceladaComGasto.financasRef?.tipo === 'cartao' ? ' No cartão, sai a compra inteira (todas as parcelas).' : ''
+              }\n\nSe já pagou e não teve reembolso, mantenha.`
+            : ''
+        }
+        icone="cash-remove"
+        corIcone={colors.error}
+        botoes={[
+          { texto: 'Manter', onPress: () => setCanceladaComGasto(null) },
+          { texto: 'Excluir', style: 'destructive', onPress: excluirGastoDaCancelada },
+        ]}
       />
 
       <AlertaModal

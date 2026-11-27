@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.5',
+    data: '2026-11-27',
+    texto: 'Saúde: o gasto da consulta agora só é lançado em Finanças quando ela acontece. Ao agendar para o futuro, o valor fica guardado e o app não pergunta mais nada; depois do "Fui" (e do "Como foi"), pergunta se vira gasto, já com o valor e a data — dá para trocar o valor e a forma de pagamento. Remarcada ou cancelada não deixa lançamento errado. Consulta cancelada que já estava lançada pergunta se quer excluir de Finanças também.',
+  },
+  {
     versao: '1.19.4',
     data: '2026-11-27',
     texto: 'Saúde: medidas e gráficos. Na Ficha, toque em "Medidas e gráficos" para ver peso, altura, IMC e cabeça das crianças sobre as curvas da OMS (as mesmas da Caderneta da Criança), com uma frase dizendo se a última medida está na faixa esperada, e o histórico de pressão, glicemia, batimentos, cintura e grau dos óculos de qualquer pessoa. "Adicionar medida" registra fora da consulta, com qualquer data: dá para copiar o histórico da caderneta ou anotar a pressão medida em casa. Novo campo "Sexo" (opcional, com "Prefiro não informar") no cadastro do membro, na Ficha e no primeiro acesso, para mostrar a curva certa. Peso, altura, cabeça, cintura e grau dos óculos agora são escolhidos numa roleta (sem errar a vírgula), que já abre perto da última medida; valor muito fora do comum pergunta "Confere?" antes de salvar. Toque num ponto do gráfico para ver o valor e a data.',
