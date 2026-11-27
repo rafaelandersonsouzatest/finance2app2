@@ -226,7 +226,7 @@ Conforme `git status` no momento desta análise:
   mudou, data); só gravação — ler e corrigir pelo console do Firebase. O agradecimento aparece no lugar do link (sem
   abrir outra janela por cima, por causa do iPhone).
 - **APK 1.12.0:** inclui `expo-camera` (leitor de código de barras da Fase 2, ainda sem uso; sem microfone).
-- **APK 1.19.7 (2026-11-27, etiqueta `348d3d8c…`; decisão do usuário: instalar de uma vez o que vai ser usado depois):**
+- **APK 1.19.7 "Organize U" (2026-11-27, etiqueta `7273d07b…` — nome e ícone novos, abertura escura; um build antes, `348d3d8c`, ficou sem uso; decisão do usuário: instalar de uma vez o que vai ser usado depois):**
   `expo-contacts` (contato de emergência da Gestação; só leitura, WRITE_CONTACTS bloqueado), `expo-calendar` ("pôr no
   calendário do celular"), `expo-print` + `expo-sharing` (PDF e compartilhar; `expo-sharing` também faz o app aparecer
   no "Compartilhar" do Android para PDF e foto — ler nota/exame depois, com IA no servidor/Blaze), `expo-keep-awake`

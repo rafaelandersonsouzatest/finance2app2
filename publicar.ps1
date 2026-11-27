@@ -29,10 +29,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Etiqueta Android do APK do meu-app instalado hoje (APK 1.19.7, 2026-11-27:
-# contatos, calendario, PDF, atalhos, widgets; o anterior, 1.11.6, era
+# Etiqueta Android do APK do meu-app instalado hoje (APK 1.19.7 "Organize U", 2026-11-27, icone novo;
+# contatos, calendario, PDF, atalhos, widgets; antes: 348d3d8c (mesmo dia), 1.11.6
 # 39f66074...). Atualizar aqui quando sair um APK novo.
-$etiquetaApk = "348d3d8cfbf6e097ab56ab0176898c665a7dccff"
+$etiquetaApk = "7273d07b60254d0be317a1ac335fae2bbc9adf65"
 
 try {
     $env:APP_ENV = $App
