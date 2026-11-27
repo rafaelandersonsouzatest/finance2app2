@@ -568,6 +568,12 @@ describe('especialidades (1.19.3)', () => {
     expect(JSON.stringify(r)).not.toContain('undefined');
   });
 
+  it('salvar sem grau e sem sinais (null, como o Como foi manda) não quebra', () => {
+    const r = comoFoiParaSalvar({ anotacoes: 'ok', medidas: null, sinais: null, grau: null });
+    expect(r).toMatchObject({ anotacoes: 'ok', medidas: null, sinais: null, grau: null });
+    expect(comoFoiParaSalvar({ grau: { od: null, oe: undefined } }).grau).toBeNull();
+  });
+
   it('retorno criado leva a especialidade e "Retorno" como motivo', () => {
     const consulta = { id: 'c1', membroId: 'm1', tipo: 'consulta', titulo: 'Pediatra', especialidade: 'pediatra', atendimento: 'plano' };
     const criar = itensACriar(consulta, comoFoiParaSalvar({ retorno: { mes: '2028-11' } }));

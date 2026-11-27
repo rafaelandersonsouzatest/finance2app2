@@ -538,7 +538,8 @@ const valorDaPressao = (texto) => {
 
 const semVazios = (obj) => (Object.values(obj).some((v) => v !== null) ? obj : null);
 
-function sinaisParaSalvar(s = {}) {
+function sinaisParaSalvar(entrada) {
+  const s = entrada || {}; // null: o "Como foi" de exame não tem sinais
   return semVazios({
     pressaoSistolica: valorDaPressao(s.pressaoSistolica),
     pressaoDiastolica: valorDaPressao(s.pressaoDiastolica),
@@ -550,8 +551,10 @@ function sinaisParaSalvar(s = {}) {
   });
 }
 
-function grauParaSalvar(g = {}) {
-  const olho = (o = {}) => {
+function grauParaSalvar(entrada) {
+  const g = entrada || {}; // null: especialidade sem grau
+  const olho = (o) => {
+    o = o || {};
     const eixo = numeroDoGrau(o.eixo);
     return semVazios({
       esferico: numeroDoGrau(o.esferico),
