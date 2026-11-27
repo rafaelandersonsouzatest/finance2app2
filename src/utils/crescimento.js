@@ -226,6 +226,38 @@ export function textoIdadeNaData(nascimento, data) {
   return resto ? `${txtAnos} e ${txtMeses}` : txtAnos;
 }
 
+// ---------- Pressão: referência de adulto (1.19.6) ----------
+// Diretrizes Brasileiras de Hipertensão Arterial 2020 (SBC): normal até
+// 120/80; pré-hipertensão 121–139 / 81–89; hipertensão 140/90 ou mais.
+// Vale a pior das duas (máxima ou mínima). Só a partir de 18 anos — criança
+// e adolescente têm tabela própria (idade, sexo e altura), fica com o
+// pediatra. Pressão baixa não gera frase (é normal para muita gente), mas
+// aparece no gráfico como qualquer medida. Frase neutra, sem diagnóstico.
+export const REFERENCIA_PRESSAO = { normal: [120, 80], hipertensao: [140, 90] };
+export const IDADE_ADULTO_PRESSAO = 216; // meses (18 anos)
+
+export function situacaoDaPressao(sistolica, diastolica) {
+  const s = Number(sistolica) || null;
+  const d = Number(diastolica) || null;
+  if (!s && !d) return null;
+  const [sN, dN] = REFERENCIA_PRESSAO.normal;
+  const [sH, dH] = REFERENCIA_PRESSAO.hipertensao;
+  if ((s && s >= sH) || (d && d >= dH)) return 'acima';
+  if ((s && s > sN) || (d && d > dN)) return 'umPoucoAcima';
+  return 'dentro';
+}
+
+// Sem data de nascimento conta como adulto (a maioria de quem mede pressão).
+export const usaReferenciaDePressao = (idadeMeses) => idadeMeses === null || idadeMeses >= IDADE_ADULTO_PRESSAO;
+
+// Posição no eixo do tempo (dias) com a hora: manhã e noite do mesmo dia não
+// ficam uma em cima da outra. Sem hora: meio-dia.
+export function diaComHora(data, hora) {
+  const dia = diaJuliano(data);
+  const m = /^(\d{2}):(\d{2})$/.exec(hora || '');
+  return dia + (m ? (Number(m[1]) * 60 + Number(m[2])) / 1440 : 0.5);
+}
+
 // ---------- Registros avulsos (ficha.medicoes) ----------
 // Lista nova com o registro incluído ou trocado (mesmo id).
 export const comMedicao = (lista, medicao) => {

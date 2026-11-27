@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.6',
+    data: '2026-11-27',
+    texto: 'Saúde: o gráfico de pressão de adultos agora mostra a referência das Diretrizes Brasileiras de Hipertensão — linhas em 12 por 8 (até onde é normal) e 14 por 9 (a partir de onde é considerado alto) — e uma frase sobre a última medida. Medidas do mesmo dia (manhã e noite) aparecem separadas no gráfico, e o balão do ponto mostra a hora.',
+  },
+  {
     versao: '1.19.5',
     data: '2026-11-27',
     texto: 'Saúde: o gasto da consulta agora só é lançado em Finanças quando ela acontece. Ao agendar para o futuro, o valor fica guardado e o app não pergunta mais nada; depois do "Fui" (e do "Como foi"), pergunta se vira gasto, já com o valor e a data — dá para trocar o valor e a forma de pagamento. Remarcada ou cancelada não deixa lançamento errado. Consulta cancelada que já estava lançada pergunta se quer excluir de Finanças também.',

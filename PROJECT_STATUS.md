@@ -343,6 +343,9 @@ Conforme `git status` no momento desta análise:
   altura uterina, batimentos do bebê) → salvos em `medidas`, `sinais` e `grau`. Antigas (só texto) reconhecidas pelo nome
   na hora (`especialidadeDoItem`, palavra inteira, sinônimo mais comprido), sem regravar. "Última vez" compara pela
   especialidade. "O que fazer" → "Recomendações"; retorno em `SeletorMesAno` (atalhos 1 mês–2 anos + roleta mês/ano).
+- **Referência de pressão** (1.19.6): adulto (18+ ou sem nascimento) vê linhas 12/8 e 14/9 no gráfico e frase neutra
+  (`situacaoDaPressao` — Diretrizes Brasileiras de Hipertensão 2020, vale a pior das duas; pressão baixa sem frase);
+  até 18 anos, nota de que o pediatra avalia. Eixo do tempo usa a hora (`diaComHora`).
 - **Gasto só quando a consulta acontece** (1.19.5, pedido do usuário): `devePerguntarGasto(item, hoje)` só pergunta
   depois do "Fui" (no fim do Como foi) ou ao salvar consulta de hoje/passada; agendar no futuro não pergunta;
   cancelada/não fui nunca. Cancelada com `financasRef` pergunta se exclui o lançamento (gasto, ou a compra inteira no

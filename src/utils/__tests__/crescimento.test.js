@@ -18,6 +18,9 @@ import {
   semMedicao,
   valoresIniciais,
   avisosDaMedicao,
+  situacaoDaPressao,
+  usaReferenciaDePressao,
+  diaComHora,
 } from '../crescimento';
 import { medicaoParaSalvar, medidasDoMembro, podeTerGestacao, sexoValido } from '../saude';
 
@@ -179,6 +182,33 @@ describe('roleta das medidas e "Confere?"', () => {
     expect(avisosDaMedicao({ data: '2026-11-27', sinais: { pressaoSistolica: 120, pressaoDiastolica: 80 } }, adulto)).toEqual([]);
     expect(avisosDaMedicao({ data: '2026-11-27', sinais: { glicemia: 950 } }, adulto)).toHaveLength(1);
     expect(avisosDaMedicao({ data: '2026-11-27', sinais: { saturacao: 98 } }, adulto)).toEqual([]);
+  });
+});
+
+describe('pressão: referência de adulto (Diretrizes Brasileiras 2020)', () => {
+  it('normal até 12 por 8; vale a pior das duas', () => {
+    expect(situacaoDaPressao(120, 80)).toBe('dentro');
+    expect(situacaoDaPressao(90, 60)).toBe('dentro'); // baixa: sem alerta
+    expect(situacaoDaPressao(130, 80)).toBe('umPoucoAcima');
+    expect(situacaoDaPressao(118, 85)).toBe('umPoucoAcima');
+    expect(situacaoDaPressao(140, 70)).toBe('acima');
+    expect(situacaoDaPressao(125, 95)).toBe('acima');
+    expect(situacaoDaPressao(null, 82)).toBe('umPoucoAcima');
+    expect(situacaoDaPressao(null, null)).toBeNull();
+  });
+
+  it('só a partir de 18 anos (sem nascimento conta como adulto)', () => {
+    expect(usaReferenciaDePressao(215)).toBe(false);
+    expect(usaReferenciaDePressao(216)).toBe(true);
+    expect(usaReferenciaDePressao(null)).toBe(true);
+  });
+
+  it('manhã e noite do mesmo dia ficam em lugares diferentes no gráfico', () => {
+    const manha = diaComHora('2026-11-27', '08:00');
+    const noite = diaComHora('2026-11-27', '20:00');
+    expect(noite - manha).toBeCloseTo(0.5, 5);
+    expect(diaComHora('2026-11-27', null) - diaComHora('2026-11-27', '00:00')).toBeCloseTo(0.5, 5);
+    expect(diaComHora('2026-11-28', '00:00') - diaComHora('2026-11-27', '00:00')).toBeCloseTo(1, 5);
   });
 });
 

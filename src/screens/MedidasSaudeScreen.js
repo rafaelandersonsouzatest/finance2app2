@@ -29,6 +29,10 @@ import {
   textoIdadeNaData,
   comMedicao,
   semMedicao,
+  REFERENCIA_PRESSAO,
+  situacaoDaPressao,
+  usaReferenciaDePressao,
+  diaComHora,
 } from '../utils/crescimento';
 import GraficoMedidas from '../components/saude/GraficoMedidas';
 import AdicionarMedidaModal from '../components/saude/AdicionarMedidaModal';
@@ -50,9 +54,12 @@ const SEXO_DA_CURVA = [
 const corDaLinha = (z) => (z === 0 ? colors.chartMedian : Math.abs(z) === 3 ? colors.chartExtreme : colors.chartLimit);
 const rotuloDaLinha = (z) => (z > 0 ? `+${z}` : String(z));
 const dataCurta = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
-const diaDe = (iso) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  return Date.UTC(a, m - 1, d) / 86400000;
+// Posição no eixo do tempo: dia + hora (1.19.6 — duas medidas no mesmo dia).
+const xDoRegistro = (r) => diaComHora(r.data, r.hora);
+const FRASE_PRESSAO = {
+  dentro: 'A última medida está dentro da faixa de referência (até 12 por 8).',
+  umPoucoAcima: 'A última medida está um pouco acima da referência. Vale acompanhar e conversar com o médico.',
+  acima: 'A última medida está acima da referência. Vale conversar com o médico.',
 };
 // "mm/aa" de um dia (contado em UTC, como diaDe).
 const mesAnoDoDia = (dia) => {
@@ -122,7 +129,12 @@ export default function MedidasSaudeScreen({ route, navigation }) {
   const textoDoPonto = (p) =>
     [
       textoDoValor(atual, p),
-      [dataCurta(p.registro.data), crianca ? textoIdadeNaData(nascimento, p.registro.data) : null].filter(Boolean).join(' · '),
+      [
+        `${dataCurta(p.registro.data)}${p.registro.hora ? ` ${p.registro.hora}` : ''}`,
+        crianca ? textoIdadeNaData(nascimento, p.registro.data) : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     ].join('\n');
   let grafico = null;
   let frase = null;
@@ -154,9 +166,9 @@ export default function MedidasSaudeScreen({ route, navigation }) {
         : 'A última medida está fora da faixa esperada para a idade. Vale conversar com o pediatra.';
     }
   } else if (!usaCurva && serie.length > 0) {
-    const dias = serie.map((p) => diaDe(p.registro.data));
-    let xMin = Math.min(...dias);
-    let xMax = Math.max(...dias);
+    const dias = serie.map((p) => xDoRegistro(p.registro));
+    let xMin = Math.floor(Math.min(...dias));
+    let xMax = Math.ceil(Math.max(...dias));
     if (xMax - xMin < 2) {
       xMin -= 15;
       xMax += 15;
@@ -168,18 +180,36 @@ export default function MedidasSaudeScreen({ route, navigation }) {
     const duas = atual === 'pressao' || atual === 'grau';
     const com1 = serie.filter((p) => p.valor !== null);
     const com2 = serie.filter((p) => p.valor2 !== null && p.valor2 !== undefined);
+    // Pressão de adulto: linhas de referência (12 e 8 = fim do normal; 14 e 9
+    // = começo da hipertensão) e frase neutra sobre a última medida.
+    const comReferencia = atual === 'pressao' && usaReferenciaDePressao(idadeHoje);
+    const horizontal = (y, cor, rotulo) => ({ pontos: [[xMin, y], [xMax, y]], cor, rotulo });
+    const linhasPressao = comReferencia
+      ? [
+          horizontal(REFERENCIA_PRESSAO.normal[0], colors.chartMedian, '12'),
+          horizontal(REFERENCIA_PRESSAO.normal[1], colors.chartMedian, '8'),
+          horizontal(REFERENCIA_PRESSAO.hipertensao[0], colors.chartLimit, '14'),
+          horizontal(REFERENCIA_PRESSAO.hipertensao[1], colors.chartLimit, '9'),
+        ]
+      : [];
+    if (comReferencia) {
+      const ultima = serie[serie.length - 1];
+      const situacao = ultima && situacaoDaPressao(ultima.valor, ultima.valor2);
+      if (situacao) frase = FRASE_PRESSAO[situacao];
+    }
     grafico = (
       <GraficoMedidas
         key={atual}
         xMin={xMin}
         xMax={xMax}
         ticksX={ticks}
+        linhas={linhasPressao}
         series={[
-          { pontos: com1.map((p) => [diaDe(p.registro.data), p.valor]), cor: colors.chartPoint, rotulos: com1.map(textoDoPonto) },
+          { pontos: com1.map((p) => [xDoRegistro(p.registro), p.valor]), cor: colors.chartPoint, rotulos: com1.map(textoDoPonto) },
           ...(duas
             ? [
                 {
-                  pontos: com2.map((p) => [diaDe(p.registro.data), p.valor2]),
+                  pontos: com2.map((p) => [xDoRegistro(p.registro), p.valor2]),
                   cor: colors.chartSecondSeries,
                   rotulos: com2.map(textoDoPonto),
                 },
@@ -299,6 +329,13 @@ export default function MedidasSaudeScreen({ route, navigation }) {
                   {crianca && atual === 'peso' && !usaCurva && (
                     <Text style={[globalStyles.helperText, { marginTop: 6 }]}>
                       A OMS tem curva de peso só até 10 anos. Depois disso, acompanhe pelo IMC.
+                    </Text>
+                  )}
+                  {atual === 'pressao' && !!grafico && (
+                    <Text style={[globalStyles.helperText, { marginTop: 6 }]}>
+                      {usaReferenciaDePressao(idadeHoje)
+                        ? 'Linhas verdes: até 12 por 8 é a referência. Laranjas: 14 por 9 ou mais é considerado alto. Referência das Diretrizes Brasileiras de Hipertensão (2020), para adultos; uma medida só não basta para diagnóstico.'
+                        : 'Até 18 anos a referência de pressão depende da idade, do sexo e da altura — quem avalia é o pediatra.'}
                     </Text>
                   )}
                   {atual === 'grau' && (
