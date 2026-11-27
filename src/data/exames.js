@@ -55,6 +55,8 @@ export const EXAMES = [
   x('sifilis', 'Sífilis (VDRL)', 'sangue', ['sifilis', 'vdrl']),
   x('hepatiteB', 'Hepatite B', 'sangue', ['hepatite b', 'hbsag', 'anti-hbs']),
   x('hepatiteC', 'Hepatite C', 'sangue', ['hepatite c', 'anti-hcv', 'hcv']),
+  x('htlv', 'HTLV', 'sangue', ['htlv', 'htlv 1 e 2', 'htlv i e ii']), // 1.20.0: rotina do pré-natal
+  x('eletroforeseHemoglobina', 'Eletroforese de hemoglobina', 'sangue', ['eletroforese de hemoglobina', 'eletroforese', 'teste da falciforme']), // 1.20.0
   x('toxoplasmose', 'Toxoplasmose', 'sangue', ['toxoplasmose', 'toxo']),
   x('rubeola', 'Rubéola', 'sangue', ['rubeola']),
   x('citomegalovirus', 'Citomegalovírus', 'sangue', ['citomegalovirus', 'cmv']),
@@ -78,6 +80,7 @@ export const EXAMES = [
   x('usPelvico', 'Ultrassom pélvico', 'imagem', ['ultrassom pelvico', 'us pelvico', 'ultrassom pelvica']),
   x('usTransvaginal', 'Ultrassom transvaginal', 'imagem', ['ultrassom transvaginal', 'us transvaginal', 'transvaginal']),
   x('usObstetrico', 'Ultrassom obstétrico', 'imagem', ['ultrassom obstetrico', 'us obstetrico', 'obstetrico']),
+  x('usTranslucencia', 'Ultrassom de translucência nucal', 'imagem', ['translucencia nucal', 'tn', 'ultrassom 11 a 14 semanas', 'morfologico do primeiro trimestre']), // 1.20.0
   x('usMorfologico', 'Ultrassom morfológico', 'imagem', ['ultrassom morfologico', 'morfologico', 'us morfologico']),
   x('mamografia', 'Mamografia', 'imagem', ['mamografia', 'mamo']),
   x('densitometria', 'Densitometria óssea', 'imagem', ['densitometria', 'densitometria ossea']),
