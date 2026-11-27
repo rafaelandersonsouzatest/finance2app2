@@ -146,10 +146,10 @@ export default function ComoFoiModal({
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={globalStyles.modalTitle} numberOfLines={1}>
+            <Text style={[globalStyles.modalTitle, { flex: 0 }]} numberOfLines={1}>
               {item.titulo}
             </Text>
-            <Text style={globalStyles.listItemSubtitle}>
+            <Text style={[globalStyles.listItemSubtitle, { marginTop: 4 }]}>
               {tipoSaude(item.tipo).rotulo} ·{" "}
               {formatarDataParaExibicao(item.data).replace(/-/g, "/")}
             </Text>

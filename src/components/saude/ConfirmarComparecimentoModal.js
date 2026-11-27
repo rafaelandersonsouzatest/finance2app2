@@ -23,9 +23,9 @@ export default function ConfirmarComparecimentoModal({ visivel, item, aoEscolher
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={globalStyles.modalTitle}>Como ficou?</Text>
+            <Text style={[globalStyles.modalTitle, { flex: 0 }]}>Como ficou?</Text>
             {!!item && (
-              <Text style={globalStyles.listItemSubtitle} numberOfLines={1}>
+              <Text style={[globalStyles.listItemSubtitle, { marginTop: 4 }]} numberOfLines={2}>
                 {tipoSaude(item.tipo).rotulo} · {item.titulo} ·{' '}
                 {formatarDataParaExibicao(item.data).replace(/-/g, '/')}
               </Text>
