@@ -11,6 +11,7 @@ import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
 import { medicaoParaSalvar } from '../../utils/saude';
+import { valoresIniciais, avisosDaMedicao, mesesEntre } from '../../utils/crescimento';
 
 // Registro avulso de medidas (1.19.4, pedido do usuário): fora de consulta —
 // copiar o histórico da caderneta (data livre, inclusive antiga), balança da
@@ -18,6 +19,8 @@ import { medicaoParaSalvar } from '../../utils/saude';
 // que mediu (chips) e preenche só isso. Fica em ficha.medicoes.
 // `medicao`: registro para editar (null = novo). `grupoInicial`: o que já vem
 // marcado (a aba de onde veio). `idadeMeses`: cabeça só até 5 anos.
+// `historico`: { registros, sexo, nascimento } — onde as roletas abrem
+// (valoresIniciais) e o "Confere?" antes de salvar (avisosDaMedicao).
 // `aoSalvar(medicaoLimpa)`; `aoExcluir()`.
 
 const GRUPOS = [
@@ -47,6 +50,7 @@ export default function AdicionarMedidaModal({
   medicao,
   grupoInicial,
   idadeMeses = null,
+  historico = null,
   hoje,
   ocupado = false,
   aoSalvar,
@@ -60,10 +64,12 @@ export default function AdicionarMedidaModal({
   const [valores, setValores] = useState(() => valoresParaFormulario(null));
   const [observacao, setObservacao] = useState('');
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  const [avisos, setAvisos] = useState([]);
 
   useEffect(() => {
     if (!visivel) return;
     setConfirmarExclusao(false);
+    setAvisos([]);
     setData(formatarDataParaExibicao(medicao?.data || hoje || normalizarParaISO(new Date())));
     setHora(medicao?.hora || '');
     const jaTem = gruposComValor(medicao);
@@ -109,6 +115,19 @@ export default function AdicionarMedidaModal({
   });
   const limpa = data ? medicaoParaSalvar(formParaSalvar()) : null;
   const pronto = !!limpa && !ocupado;
+  const dataISO = data ? normalizarParaISO(data) : hoje;
+  const iniciais = valoresIniciais(historico, dataISO, medicao?.id);
+  const idadeNaData = mesesEntre(historico?.nascimento, dataISO);
+  const bebe = idadeNaData !== null && idadeNaData < 24;
+
+  // Valor estranho (vírgula no lugar errado, máxima menor que a mínima...):
+  // pergunta antes, mas deixa salvar assim.
+  const salvar = () => {
+    if (!pronto) return;
+    const lista = avisosDaMedicao(limpa, historico, medicao?.id);
+    if (lista.length) setAvisos(lista);
+    else aoSalvar(limpa);
+  };
 
   return (
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
@@ -136,7 +155,7 @@ export default function AdicionarMedidaModal({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[globalStyles.saveButton, !pronto && globalStyles.botaoDesabilitado]}
-                  onPress={() => pronto && aoSalvar(limpa)}
+                  onPress={salvar}
                   disabled={!pronto}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
@@ -173,7 +192,7 @@ export default function AdicionarMedidaModal({
             })}
           </View>
 
-          <CamposMedidas campos={campos} valores={valores} setValores={setValores} />
+          <CamposMedidas campos={campos} valores={valores} setValores={setValores} iniciais={iniciais} bebe={bebe} />
 
           <Text style={[globalStyles.label, { marginTop: 16 }]}>Observação (opcional)</Text>
           <TextInput
@@ -185,6 +204,25 @@ export default function AdicionarMedidaModal({
           />
           {!limpa && <Text style={globalStyles.helperText}>Preencha pelo menos um valor.</Text>}
         </AreaFormulario>
+
+        <AlertaModal
+          visible={avisos.length > 0}
+          onClose={() => setAvisos([])}
+          titulo="Confere?"
+          mensagem={avisos.join('\n\n')}
+          icone="alert-circle-outline"
+          corIcone={colors.pending}
+          botoes={[
+            { texto: 'Corrigir', onPress: () => setAvisos([]) },
+            {
+              texto: 'Salvar assim',
+              onPress: () => {
+                setAvisos([]);
+                aoSalvar(limpa);
+              },
+            },
+          ]}
+        />
 
         <AlertaModal
           visible={confirmarExclusao}

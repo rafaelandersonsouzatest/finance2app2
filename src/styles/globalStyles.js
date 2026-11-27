@@ -2051,6 +2051,28 @@ export const globalStyles = StyleSheet.create({
     fontSize: 12,
     color: colors.chartSecondSeries
   },
+  // Balão ao tocar num ponto do gráfico (GraficoMedidas)
+  graficoBalao: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    elevation: 4
+  },
+  graficoBalaoTexto: {
+    fontSize: 12,
+    color: colors.textPrimary,
+    textAlign: 'center'
+  },
+  // Unidade ao lado das rodas da roleta de números (SeletorNumero)
+  seletorNumeroUnidade: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    marginLeft: 4
+  },
   // Ficha de saúde: rótulo e valor de cada linha
   fichaRotulo: {
     fontSize: 13,

@@ -233,3 +233,104 @@ export const comMedicao = (lista, medicao) => {
   return [...outras, medicao].sort((a, b) => b.data.localeCompare(a.data));
 };
 export const semMedicao = (lista, id) => (lista || []).filter((m) => m.id !== id);
+
+// ---------- Roleta das medidas e "Confere?" (1.19.4) ----------
+// Pedido do usuário: digitar peso dava erro de vírgula (124 em vez de 12,4).
+// Peso, altura, cabeça e cintura viraram roleta; ela abre perto do valor
+// certo: a medida da pessoa mais perto da data, ou a mediana da OMS para a
+// idade, ou um valor comum de adulto. `historico`: { registros, sexo,
+// nascimento } (registrosDoMembro + dados do membro).
+const CAMPO_DO_INDICADOR = { peso: 'peso', altura: 'altura', perimetroCefalico: 'cabeca', cintura: 'cintura' };
+const PADRAO_ADULTO = { peso: 70, altura: 170, perimetroCefalico: 56, cintura: 85 };
+const sexoDaCurva = (sexo) => (sexo === 'masculino' || sexo === 'feminino' ? sexo : 'feminino');
+const diasEntre = (a, b) => Math.abs(diaJuliano(a) - diaJuliano(b));
+
+// Registro com valor do campo mais perto da data (fora o de id `ignorar`).
+function maisPerto(registros, campo, data, ignorar) {
+  let melhor = null;
+  (registros || []).forEach((r) => {
+    const v = r.medidas?.[campo];
+    if (r.id === ignorar || v === null || v === undefined || !r.data) return;
+    if (!melhor || diasEntre(r.data, data) < diasEntre(melhor.data, data)) melhor = { data: r.data, valor: v };
+  });
+  return melhor;
+}
+
+// Mediana da OMS para a idade (peso depois dos 10 anos: IMC mediano × altura mediana²).
+function medianaDaIdade(campo, sexo, meses) {
+  if (meses === null || meses < 0) return null;
+  const s = sexoDaCurva(sexo);
+  const lms = lmsNaIdade(CAMPO_DO_INDICADOR[campo], s, meses);
+  if (lms) return valorNoZ(lms, 0);
+  if (campo === 'peso') {
+    const imc = lmsNaIdade('imc', s, meses);
+    const alt = lmsNaIdade('altura', s, meses);
+    if (imc && alt) return valorNoZ(imc, 0) * (valorNoZ(alt, 0) / 100) ** 2;
+  }
+  return null;
+}
+
+// Valores em que cada roleta abre quando o campo está vazio.
+export function valoresIniciais(historico, data, ignorar = null) {
+  const { registros = [], sexo = null, nascimento = null } = historico || {};
+  const meses = mesesEntre(nascimento, data);
+  const crianca = meses !== null && meses < 228;
+  const r = {};
+  Object.keys(PADRAO_ADULTO).forEach((campo) => {
+    const perto = maisPerto(registros, campo, data, ignorar);
+    const mediana = crianca ? medianaDaIdade(campo, sexo, meses) : null;
+    r[campo] = arred(perto ? perto.valor : mediana ?? PADRAO_ADULTO[campo], campo === 'peso' ? 2 : 1);
+  });
+  return r;
+}
+
+// Avisos antes de salvar ("Confere?"): valor muito longe do esperado para a
+// idade (criança, |escore-z| > 4), muito diferente da medida mais próxima
+// (adulto; criança com mais de 2 anos), altura de criança que diminuiu, ou
+// sinal fora do possível. `nova`: { data, medidas, sinais } já limpa.
+// Só pergunta — a pessoa pode salvar assim mesmo.
+export function avisosDaMedicao(nova, historico, ignorar = null) {
+  if (!nova?.data) return [];
+  const { registros = [], sexo = null, nascimento = null } = historico || {};
+  const meses = mesesEntre(nascimento, nova.data);
+  const crianca = meses !== null && meses < 228;
+  const avisos = [];
+  const m = nova.medidas || {};
+  const texto = (campo, v) => textoDoValor(CAMPO_DO_INDICADOR[campo], { valor: v });
+  const dataCurta = (iso) => iso.split('-').reverse().join('/');
+
+  ['peso', 'altura', 'perimetroCefalico', 'cintura'].forEach((campo) => {
+    const v = m[campo];
+    if (!v) return;
+    const lms = crianca && (sexo === 'masculino' || sexo === 'feminino') ? lmsNaIdade(CAMPO_DO_INDICADOR[campo], sexo, meses) : null;
+    if (lms && Math.abs(zDoValor(lms, v, CAMPO_DO_INDICADOR[campo])) > 4) {
+      avisos.push(`${texto(campo, v)} está muito longe do comum para a idade.`);
+      return;
+    }
+    const perto = maisPerto(registros, campo, nova.data, ignorar);
+    if (!perto) return;
+    const antes = `A medida mais próxima (${dataCurta(perto.data)}) é ${texto(campo, perto.valor)}.`;
+    if (crianca && campo === 'altura') {
+      if (perto.data < nova.data && v < perto.valor - 2) avisos.push(`A altura diminuiu. ${antes}`);
+      return;
+    }
+    if (crianca && meses < 24) return; // bebê cresce rápido: vale só o escore-z
+    const limite = campo === 'altura' ? 0.03 : 0.2;
+    if (diasEntre(perto.data, nova.data) <= 365 && Math.abs(v - perto.valor) / perto.valor > limite) {
+      avisos.push(`${texto(campo, v)} é bem diferente. ${antes}`);
+    }
+  });
+
+  const s = nova.sinais || {};
+  const fora = (v, min, max) => v !== null && v !== undefined && (v < min || v > max);
+  if (s.pressaoSistolica && s.pressaoDiastolica && s.pressaoSistolica <= s.pressaoDiastolica) {
+    avisos.push('A pressão máxima está menor que a mínima.');
+  } else if (fora(s.pressaoSistolica, 60, 260) || fora(s.pressaoDiastolica, 30, 160)) {
+    avisos.push(`Pressão ${textoDoValor('pressao', { valor: s.pressaoSistolica, valor2: s.pressaoDiastolica })} é fora do comum.`);
+  }
+  if (fora(s.frequencia, 30, 230)) avisos.push(`Batimentos ${s.frequencia} bpm é fora do comum.`);
+  if (fora(s.saturacao, 70, 100)) avisos.push(`Saturação ${s.saturacao}% é fora do comum.`);
+  if (fora(s.glicemia, 20, 600)) avisos.push(`Glicemia ${s.glicemia} mg/dL é fora do comum.`);
+  if (fora(m.gordura, 2, 70)) avisos.push(`Gordura ${String(m.gordura).replace('.', ',')}% é fora do comum.`);
+  return avisos;
+}

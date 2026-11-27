@@ -395,10 +395,15 @@ Decisões do usuário:
 - **Região/país no perfil (ideia do usuário, 2026-11-25 — para adaptar depois):** perguntar no cadastro (e
   editável no perfil) o país/região onde a pessoa mora. Uso imediato: o calendário de vacinas do país (ex.: quem mora
   nos EUA vê o do CDC, não o do SUS).
-- **Acompanhamento completo da gestação (próximo, provável 1.20.0 — pedido do usuário, 2026-11-27):** ultrassons com
-  peso fetal estimado e percentil (curvas fetais — levantar fontes: OMS/INTERGROWTH/Hadlock), peso e pressão da gestante
-  com a curva da Caderneta da Gestante, exames por trimestre e comparação com a gestação anterior. Levantar curvas com
-  fontes e revisar com o usuário antes de programar. Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para
+- **Módulo Gestação (próximo, 1.20.0 — pedido do usuário, 2026-11-27; começa depois de terminar os ajustes da Saúde):**
+  módulo próprio no Início, com acompanhamento completo: semana a semana, ultrassons com peso fetal estimado e percentil
+  (curvas fetais — levantar fontes: OMS/INTERGROWTH/Hadlock), peso e pressão da gestante com a curva da Caderneta da
+  Gestante, exames por trimestre e comparação com a gestação anterior. Decisões do usuário: a gestante registra TUDO
+  dentro do módulo (não precisa ir à Saúde) — consultas e exames ficam guardados num lugar só (os itens da Saúde,
+  marcados como da gestação) e aparecem nos dois módulos; o calendário é reaproveitado, no módulo Gestação só com o
+  que é da gestação; na Ficha da Saúde, atalho "Gestação — semana N"; quando o bebê nasce, a gestação vira histórico
+  e o bebê pode virar membro já com peso e comprimento ao nascer. Mesmo aceite de dados de saúde da Saúde. Levantar
+  as curvas com fontes e revisar com o usuário antes de programar. Hoje o calendário é só o brasileiro (`src/data/calendarioVacinal.js`). Para
   preparar: o arquivo de calendário fica organizado por país (`BR` primeiro) e o app usa `BR` quando o perfil não tem
   país. Serve também, mais tarde, para moeda, formato de data e idioma — decidir junto com a publicação fora do Brasil.
 - **Membros (✅ 1.17.0):** ordem dono → mais velho → mais novo → sem data na ordem de cadastro, em todo o app;

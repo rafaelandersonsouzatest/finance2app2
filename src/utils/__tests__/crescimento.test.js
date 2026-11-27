@@ -16,6 +16,8 @@ import {
   textoIdadeNaData,
   comMedicao,
   semMedicao,
+  valoresIniciais,
+  avisosDaMedicao,
 } from '../crescimento';
 import { medicaoParaSalvar, medidasDoMembro, podeTerGestacao, sexoValido } from '../saude';
 
@@ -132,6 +134,51 @@ describe('registros de medidas', () => {
   it('última medida da Ficha considera os avulsos', () => {
     expect(medidasDoMembro(itens, 'm1', ficha).map((m) => m.data)).toEqual(['2026-05-10', '2026-02-01']);
     expect(medidasDoMembro(itens, 'm1')).toHaveLength(1);
+  });
+});
+
+describe('roleta das medidas e "Confere?"', () => {
+  const crianca = { sexo: 'masculino', nascimento: '2025-01-10', registros: [] };
+  const adulto = {
+    sexo: 'feminino',
+    nascimento: '1990-01-01',
+    registros: [
+      { id: 'a', data: '2026-10-01', medidas: { peso: 64.2, altura: 165 } },
+      { id: 'b', data: '2020-01-01', medidas: { peso: 50, cintura: 70 } },
+    ],
+  };
+
+  it('abre na medida mais perto da data; sem ela, na mediana da OMS ou num valor de adulto', () => {
+    expect(valoresIniciais(adulto, '2026-11-27')).toMatchObject({ peso: 64.2, altura: 165, cintura: 70 });
+    expect(valoresIniciais(adulto, '2026-11-27', 'a').peso).toBe(50);
+    const bebe = valoresIniciais(crianca, '2025-07-10'); // 6 meses
+    expect(bebe.peso).toBeCloseTo(7.9, 1);
+    expect(bebe.altura).toBeCloseTo(67.6, 0);
+    expect(valoresIniciais(null, '2026-11-27')).toEqual({ peso: 70, altura: 170, perimetroCefalico: 56, cintura: 85 });
+    // peso depois dos 10 anos (sem curva): IMC mediano × altura mediana²
+    expect(valoresIniciais({ sexo: 'feminino', nascimento: '2012-01-01' }, '2026-01-01').peso).toBeGreaterThan(40);
+  });
+
+  it('pergunta "Confere?" com valor muito longe do esperado (vírgula errada)', () => {
+    const nova = (medidas, sinais = null) => ({ data: '2026-01-10', medidas, sinais });
+    expect(avisosDaMedicao(nova({ peso: 124 }), crianca)).toHaveLength(1);
+    expect(avisosDaMedicao(nova({ peso: 12.4 }), crianca)).toEqual([]);
+    expect(avisosDaMedicao({ data: '2026-11-27', medidas: { peso: 642 } }, adulto)[0]).toContain('64,2 kg');
+    expect(avisosDaMedicao({ data: '2026-11-27', medidas: { peso: 66 } }, adulto)).toEqual([]);
+    expect(avisosDaMedicao({ data: '2026-11-27', medidas: { altura: 156 } }, adulto)).toHaveLength(1);
+    // editando o próprio registro: não compara com ele mesmo
+    expect(avisosDaMedicao({ data: '2026-10-01', medidas: { peso: 64.2 } }, adulto, 'a')).toEqual([]);
+  });
+
+  it('criança: altura que diminuiu; sinais fora do possível', () => {
+    const comAltura = { ...crianca, registros: [{ id: 'x', data: '2025-12-01', medidas: { altura: 80 } }] };
+    expect(avisosDaMedicao({ data: '2026-01-10', medidas: { altura: 76 } }, comAltura)[0]).toContain('diminuiu');
+    expect(avisosDaMedicao({ data: '2026-11-27', sinais: { pressaoSistolica: 80, pressaoDiastolica: 120 } }, adulto)[0]).toContain(
+      'menor que a mínima'
+    );
+    expect(avisosDaMedicao({ data: '2026-11-27', sinais: { pressaoSistolica: 120, pressaoDiastolica: 80 } }, adulto)).toEqual([]);
+    expect(avisosDaMedicao({ data: '2026-11-27', sinais: { glicemia: 950 } }, adulto)).toHaveLength(1);
+    expect(avisosDaMedicao({ data: '2026-11-27', sinais: { saturacao: 98 } }, adulto)).toEqual([]);
   });
 });
 

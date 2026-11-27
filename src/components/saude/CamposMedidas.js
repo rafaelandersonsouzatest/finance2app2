@@ -1,4 +1,5 @@
-import { View, Text, TextInput, Platform } from 'react-native';
+import { View, Text, TextInput } from 'react-native';
+import SeletorNumero from '../SeletorNumero';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 
@@ -8,14 +9,30 @@ import { colors } from '../../styles/colors';
 // dos óculos. `campos`: quais mostrar ({ peso: true, grau: true, ... } — ver
 // camposDaConsulta em utils/saude.js). `valores`: { medidas, sinais, grau }
 // em texto (valoresParaFormulario); quem chama converte com valoresParaSalvar.
+// Peso, altura, cabeça, cintura e grau são ROLETA (SeletorNumero — pedido do
+// usuário: digitar errava a vírgula, 124 em vez de 12,4); `iniciais`
+// ({ peso, altura, ... } — valoresIniciais em utils/crescimento.js) é onde
+// cada uma abre quando vazia. `bebe`: peso com 2 casas (3,25 kg). O resto
+// (números inteiros, sem vírgula para errar) continua digitado.
 
 const texto = (n) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
 const grauTexto = (n) => (n === null || n === undefined ? '' : (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ','));
 const olhoVazio = { esferico: '', cilindrico: '', eixo: '' };
-// Grau tem sinal de menos: no iPhone o teclado decimal não tem "-".
-const TECLADO_GRAU = Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' });
 const SO_NUMERO = /[^0-9,.]/g;
-const NUMERO_COM_SINAL = /[^0-9,.+\-−]/g;
+
+// Faixas das roletas (contas em utils/roletaNumero.js).
+const ROLETA = {
+  peso: { min: 0, max: 250, casas: 1 },
+  pesoBebe: { min: 0, max: 30, casas: 2 },
+  altura: { min: 30, max: 230, casas: 1 },
+  perimetroCefalico: { min: 20, max: 65, casas: 1 },
+  cintura: { min: 30, max: 200, casas: 1 },
+  esferico: { min: -20, max: 20, passo: 0.25, casas: 2, comSinal: true },
+  cilindrico: { min: -10, max: 10, passo: 0.25, casas: 2, comSinal: true },
+  adicao: { min: 0, max: 4, passo: 0.25, casas: 2, comSinal: true },
+  eixo: { min: 0, max: 180, passo: 1, casas: 0 },
+};
+const INICIAL_GRAU = { esferico: 0, cilindrico: 0, adicao: 1, eixo: 90 };
 
 // Registro salvo (consulta ou avulso) → textos do formulário.
 export function valoresParaFormulario(registro) {
@@ -47,40 +64,55 @@ export function valoresParaFormulario(registro) {
 export const temCampoDeMedida = (c) =>
   c.peso || c.altura || c.perimetroCefalico || c.cintura || c.gordura || c.pressao || c.frequencia || c.saturacao || c.glicemia || c.alturaUterina || c.bcf;
 
-export default function CamposMedidas({ campos, valores, setValores, comTitulos = true }) {
+export default function CamposMedidas({ campos, valores, setValores, comTitulos = true, iniciais = {}, bebe = false }) {
   const mudar = (grupo, chave, v) => setValores((x) => ({ ...x, [grupo]: { ...x[grupo], [chave]: v } }));
 
-  const numero = (chave, rotulo, valor, aoMudar, opcoes = {}) => {
-    const { exemplo = '—', teclado = 'decimal-pad', filtro = SO_NUMERO } = opcoes;
-    return (
-      <View style={{ flex: 1 }} key={chave}>
-        <Text style={globalStyles.label} numberOfLines={1}>
-          {rotulo}
-        </Text>
-        <TextInput
-          style={globalStyles.input}
-          value={valor || ''}
-          onChangeText={(v) => aoMudar(v.replace(filtro, ''))}
-          keyboardType={teclado}
-          placeholder={exemplo}
-          placeholderTextColor={colors.textSecondary}
-        />
-      </View>
+  const roleta = (chave, rotulo, valor, aoMudar, config, inicial, unidade = '') => (
+    <View style={{ flex: 1 }} key={chave}>
+      <Text style={globalStyles.label} numberOfLines={1}>
+        {rotulo}
+      </Text>
+      <SeletorNumero value={valor || ''} onChange={aoMudar} config={config} inicial={inicial} titulo={rotulo} unidade={unidade} />
+    </View>
+  );
+  const numero = (chave, rotulo, valor, aoMudar, exemplo = '—') => (
+    <View style={{ flex: 1 }} key={chave}>
+      <Text style={globalStyles.label} numberOfLines={1}>
+        {rotulo}
+      </Text>
+      <TextInput
+        style={globalStyles.input}
+        value={valor || ''}
+        onChangeText={(v) => aoMudar(v.replace(SO_NUMERO, ''))}
+        keyboardType="decimal-pad"
+        placeholder={exemplo}
+        placeholderTextColor={colors.textSecondary}
+      />
+    </View>
+  );
+  const medida = (chave, rotulo, exemplo) => numero(chave, rotulo, valores.medidas?.[chave], (v) => mudar('medidas', chave, v), exemplo);
+  const medidaRoleta = (chave, rotulo, unidade) =>
+    roleta(
+      chave,
+      rotulo,
+      valores.medidas?.[chave],
+      (v) => mudar('medidas', chave, v),
+      chave === 'peso' && bebe ? ROLETA.pesoBebe : ROLETA[chave],
+      iniciais[chave],
+      unidade
     );
-  };
-  const medida = (chave, rotulo, exemplo) =>
-    numero(chave, rotulo, valores.medidas?.[chave], (v) => mudar('medidas', chave, v), { exemplo });
-  const sinal = (chave, rotulo, exemplo) =>
-    numero(chave, rotulo, valores.sinais?.[chave], (v) => mudar('sinais', chave, v), { exemplo });
-  const comSinal = { teclado: TECLADO_GRAU, filtro: NUMERO_COM_SINAL };
+  const sinal = (chave, rotulo, exemplo) => numero(chave, rotulo, valores.sinais?.[chave], (v) => mudar('sinais', chave, v), exemplo);
   const grau = valores.grau || { od: olhoVazio, oe: olhoVazio, adicao: '' };
-  const grauCampo = (olho, chave, rotulo, exemplo) =>
-    numero(
+  const mudarGrau = (alterar) => setValores((x) => ({ ...x, grau: alterar(x.grau || { od: olhoVazio, oe: olhoVazio, adicao: '' }) }));
+  const grauCampo = (olho, chave, rotulo) =>
+    roleta(
       `${olho}-${chave}`,
       rotulo,
       grau[olho]?.[chave],
-      (v) => setValores((x) => ({ ...x, grau: { ...grau, [olho]: { ...grau[olho], [chave]: v } } })),
-      chave === 'eixo' ? { exemplo } : { exemplo, ...comSinal }
+      (v) => mudarGrau((g) => ({ ...g, [olho]: { ...g[olho], [chave]: v } })),
+      ROLETA[chave],
+      INICIAL_GRAU[chave],
+      chave === 'eixo' ? '°' : ''
     );
   const linha = (...filhos) => <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>{filhos.filter(Boolean)}</View>;
   const titulo = (t) => comTitulos && <Text style={[globalStyles.modalSectionTitle, { marginTop: 20 }]}>{t}</Text>;
@@ -92,13 +124,13 @@ export default function CamposMedidas({ campos, valores, setValores, comTitulos 
           {titulo('Medidas (opcional)')}
           {(campos.peso || campos.altura || campos.perimetroCefalico) &&
             linha(
-              campos.peso && medida('peso', 'Peso (kg)', 'Ex: 12,4'),
-              campos.altura && medida('altura', 'Altura (cm)', 'Ex: 85'),
-              campos.perimetroCefalico && medida('perimetroCefalico', 'Cabeça (cm)', 'Ex: 46')
+              campos.peso && medidaRoleta('peso', 'Peso', 'kg'),
+              campos.altura && medidaRoleta('altura', 'Altura', 'cm'),
+              campos.perimetroCefalico && medidaRoleta('perimetroCefalico', 'Cabeça', 'cm')
             )}
           {(campos.cintura || campos.gordura) &&
             linha(
-              campos.cintura && medida('cintura', 'Cintura (cm)', 'Ex: 82'),
+              campos.cintura && medidaRoleta('cintura', 'Cintura', 'cm'),
               campos.gordura && medida('gordura', 'Gordura (%)', 'Ex: 22')
             )}
           {campos.pressao &&
@@ -130,18 +162,11 @@ export default function CamposMedidas({ campos, valores, setValores, comTitulos 
           ].map(([olho, nome]) => (
             <View key={olho}>
               <Text style={[globalStyles.label, { marginTop: 8 }]}>{nome}</Text>
-              {linha(
-                grauCampo(olho, 'esferico', 'Esférico', '-2,50'),
-                grauCampo(olho, 'cilindrico', 'Cilíndrico', '-0,75'),
-                grauCampo(olho, 'eixo', 'Eixo (°)', '180')
-              )}
+              {linha(grauCampo(olho, 'esferico', 'Esférico'), grauCampo(olho, 'cilindrico', 'Cilíndrico'), grauCampo(olho, 'eixo', 'Eixo'))}
             </View>
           ))}
           {linha(
-            numero('adicao', 'Adição (perto)', grau.adicao, (v) => setValores((x) => ({ ...x, grau: { ...grau, adicao: v } })), {
-              exemplo: '+1,50',
-              ...comSinal,
-            }),
+            roleta('adicao', 'Adição (perto)', grau.adicao, (v) => mudarGrau((g) => ({ ...g, adicao: v })), ROLETA.adicao, INICIAL_GRAU.adicao),
             <View key="vazio1" style={{ flex: 1 }} />,
             <View key="vazio2" style={{ flex: 1 }} />
           )}

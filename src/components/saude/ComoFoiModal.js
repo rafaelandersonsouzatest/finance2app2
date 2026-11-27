@@ -6,6 +6,7 @@ import AreaFormulario from "../AreaFormulario";
 import ListaEditavel from "./ListaEditavel";
 import CamposMedidas, { valoresParaFormulario } from "./CamposMedidas";
 import SeletorMesAno from "../SeletorMesAno";
+import AlertaModal from "../AlertaModal";
 import { globalStyles } from "../../styles/globalStyles";
 import { colors } from "../../styles/colors";
 import { formatarDataParaExibicao } from "../../utils/formatarData";
@@ -16,7 +17,13 @@ import {
   textoSinais,
   textoGrau,
   camposDaConsulta,
+  valoresParaSalvar,
 } from "../../utils/saude";
+import {
+  valoresIniciais,
+  avisosDaMedicao,
+  mesesEntre,
+} from "../../utils/crescimento";
 
 // "Como foi" uma consulta ou exame (1.19.2, 2026-11-26) — abre depois de a
 // pessoa confirmar que foi (ConfirmarComparecimentoModal): o que foi
@@ -32,6 +39,8 @@ import {
 // e leva os remédios de uso contínuo para a Ficha.
 // `aoEditarAgendamento()`: troca para o formulário do agendamento (data, hora...).
 // `idadeMeses`: idade da pessoa (cabeça só até 3 anos).
+// `historico`: { registros, sexo, nascimento } — onde as roletas de medida
+// abrem e o "Confere?" antes de salvar (utils/crescimento.js).
 
 export default function ComoFoiModal({
   visivel,
@@ -39,6 +48,7 @@ export default function ComoFoiModal({
   anterior,
   hoje,
   idadeMeses = null,
+  historico = null,
   ocupado = false,
   aoSalvar,
   aoEditarAgendamento,
@@ -52,6 +62,7 @@ export default function ComoFoiModal({
   const [remedios, setRemedios] = useState([]);
   const [exames, setExames] = useState([]);
   const [retorno, setRetorno] = useState(null);
+  const [avisos, setAvisos] = useState([]);
 
   useEffect(() => {
     if (!visivel || !item) return;
@@ -62,6 +73,7 @@ export default function ComoFoiModal({
     setRemedios(item.remediosReceitados || []);
     setExames(item.examesPedidos || []);
     setRetorno(item.retorno || null);
+    setAvisos([]);
   }, [visivel]);
 
   if (!item) return null;
@@ -69,7 +81,10 @@ export default function ComoFoiModal({
   const retornoCriado = !!retorno?.itemId;
   const campos = camposDaConsulta(item, { idadeMeses, extraMedidas });
 
-  const salvar = () =>
+  const idadeNaData = mesesEntre(historico?.nascimento, item.data) ?? idadeMeses;
+  const iniciais = valoresIniciais(historico, item.data, item.id);
+
+  const gravar = () =>
     aoSalvar({
       comparecimento: "foi",
       anotacoes,
@@ -81,6 +96,26 @@ export default function ComoFoiModal({
       examesPedidos: consulta ? exames : [],
       retorno: consulta ? retorno : null,
     });
+
+  // Medida estranha (vírgula no lugar errado, máxima menor que a mínima...):
+  // pergunta antes, mas deixa salvar assim.
+  const salvar = () => {
+    const lista = consulta
+      ? avisosDaMedicao(
+          {
+            data: item.data,
+            ...valoresParaSalvar({
+              medidas: valores.medidas,
+              sinais: valores.sinais,
+            }),
+          },
+          historico,
+          item.id
+        )
+      : [];
+    if (lista.length) setAvisos(lista);
+    else gravar();
+  };
 
   const titulo = (t) => (
     <Text style={[globalStyles.modalSectionTitle, { marginTop: 20 }]}>{t}</Text>
@@ -216,6 +251,8 @@ export default function ComoFoiModal({
               campos={campos}
               valores={valores}
               setValores={setValores}
+              iniciais={iniciais}
+              bebe={idadeNaData !== null && idadeNaData < 24}
             />
           )}
 
@@ -314,6 +351,25 @@ export default function ComoFoiModal({
             </>
           )}
         </AreaFormulario>
+
+        <AlertaModal
+          visible={avisos.length > 0}
+          onClose={() => setAvisos([])}
+          titulo="Confere?"
+          mensagem={avisos.join("\n\n")}
+          icone="alert-circle-outline"
+          corIcone={colors.pending}
+          botoes={[
+            { texto: "Corrigir", onPress: () => setAvisos([]) },
+            {
+              texto: "Salvar assim",
+              onPress: () => {
+                setAvisos([]);
+                gravar();
+              },
+            },
+          ]}
+        />
       </View>
     </JanelaModal>
   );

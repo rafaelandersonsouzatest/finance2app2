@@ -118,22 +118,31 @@ export default function MedidasSaudeScreen({ route, navigation }) {
   }
 
   // ---------- Gráfico ----------
+  // Balão ao tocar num ponto: valor, data e (criança) idade na época.
+  const textoDoPonto = (p) =>
+    [
+      textoDoValor(atual, p),
+      [dataCurta(p.registro.data), crianca ? textoIdadeNaData(nascimento, p.registro.data) : null].filter(Boolean).join(' · '),
+    ].join('\n');
   let grafico = null;
   let frase = null;
   if (comCurva && faixa) {
     const curvas = curvaNaFaixa(atual, sexoCurva, faixa);
     const [zMin, zMax] = ind.faixaEsperada;
-    const pontos = serie
-      .map((p) => [mesesEntre(nascimento, p.registro.data), p.valor])
-      .filter(([m, v]) => m !== null && m >= 0 && m <= ind.curva && v !== null);
+    const naCurva = serie.filter((p) => {
+      const m = mesesEntre(nascimento, p.registro.data);
+      return m !== null && m >= 0 && m <= ind.curva && p.valor !== null;
+    });
+    const pontos = naCurva.map((p) => [mesesEntre(nascimento, p.registro.data), p.valor]);
     grafico = (
       <GraficoMedidas
+        key={`${atual}-${faixa.id}-${sexoCurva}`}
         xMin={faixa.de}
         xMax={faixa.ate}
         ticksX={ticksDaFaixa(faixa)}
         linhas={linhasZ(atual).map((z) => ({ pontos: curvas[z], cor: corDaLinha(z), rotulo: rotuloDaLinha(z) }))}
         faixa={{ baixo: curvas[zMin], alto: curvas[Math.min(zMax, 3)] }}
-        series={[{ pontos, cor: colors.chartPoint }]}
+        series={[{ pontos, cor: colors.chartPoint, rotulos: naCurva.map(textoDoPonto) }]}
       />
     );
     const ultimo = pontos[pontos.length - 1];
@@ -157,15 +166,24 @@ export default function MedidasSaudeScreen({ route, navigation }) {
       return { x: d, rotulo: mesAnoDoDia(d) };
     });
     const duas = atual === 'pressao' || atual === 'grau';
+    const com1 = serie.filter((p) => p.valor !== null);
+    const com2 = serie.filter((p) => p.valor2 !== null && p.valor2 !== undefined);
     grafico = (
       <GraficoMedidas
+        key={atual}
         xMin={xMin}
         xMax={xMax}
         ticksX={ticks}
         series={[
-          { pontos: serie.filter((p) => p.valor !== null).map((p) => [diaDe(p.registro.data), p.valor]), cor: colors.chartPoint },
+          { pontos: com1.map((p) => [diaDe(p.registro.data), p.valor]), cor: colors.chartPoint, rotulos: com1.map(textoDoPonto) },
           ...(duas
-            ? [{ pontos: serie.filter((p) => p.valor2 !== null).map((p) => [diaDe(p.registro.data), p.valor2]), cor: colors.chartSecondSeries }]
+            ? [
+                {
+                  pontos: com2.map((p) => [diaDe(p.registro.data), p.valor2]),
+                  cor: colors.chartSecondSeries,
+                  rotulos: com2.map(textoDoPonto),
+                },
+              ]
             : []),
         ]}
       />
@@ -268,6 +286,9 @@ export default function MedidasSaudeScreen({ route, navigation }) {
                       <Text style={globalStyles.graficoLegenda2}>● {atual === 'pressao' ? 'Mínima' : 'Olho esquerdo'}</Text>
                     </View>
                   )}
+                  {!!grafico && (
+                    <Text style={[globalStyles.helperText, { marginTop: 6 }]}>Toque num ponto para ver o valor e a data.</Text>
+                  )}
                   {comCurva && (
                     <Text style={[globalStyles.helperText, { marginTop: 6 }]}>
                       Curvas da OMS (as mesmas da Caderneta da Criança). A faixa colorida é a esperada para a idade.
@@ -331,6 +352,7 @@ export default function MedidasSaudeScreen({ route, navigation }) {
         medicao={editando}
         grupoInicial={ind?.grupo}
         idadeMeses={idadeHoje}
+        historico={{ registros, sexo: membro.sexo || null, nascimento }}
         hoje={hoje}
         ocupado={salvando}
         aoSalvar={salvarMedicao}
