@@ -23,11 +23,12 @@ export default ({ config }) => {
   // Firebase Console de cada projeto e colar o valor aqui.
   const configs = {
     "meu-app": {
-      name: "Financeiro DEV",
+      // Nome e ícone novos (2026-11-27, pedido do usuário; antes "Financeiro DEV").
+      name: "Organize U",
       slug: "meu-app",
       projectId: "559b4f2b-514f-42d8-bf1c-fca02444f277", // ID do projeto DEV no Expo
       updatesUrl: "https://u.expo.dev/559b4f2b-514f-42d8-bf1c-fca02444f277",
-      icon: "./assets/icon.png",
+      icon: "./assets/icone-organize-u.png",
       owner: "rafael.anderson.souza",
       googleWebClientId:
         "235824014044-5jri4robn2smlpaf6q46g4hin7bv8rlq.apps.googleusercontent.com",
@@ -185,9 +186,12 @@ export default ({ config }) => {
       [
         "expo-splash-screen",
         {
-          image: "./assets/splash-icon.png",
+          // Abertura com as 4 formas do ícone novo sobre o mesmo fundo escuro
+          // (cardBackground) — 2026-11-27.
+          image: "./assets/icone-organize-u-abertura.png",
+          imageWidth: 220,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#1E1E1E",
         },
       ],
     ],
@@ -195,6 +199,12 @@ export default ({ config }) => {
     ios: { ...config.ios },
     android: {
       ...config.android,
+      // Ícone adaptativo: as formas menores (cabem no círculo/quadrado que cada
+      // celular recorta) sobre o fundo do ícone.
+      adaptiveIcon: {
+        foregroundImage: "./assets/icone-organize-u-adaptativo.png",
+        backgroundColor: "#1E1E1E",
+      },
       // Contatos: o app só LÊ (escolher o contato de emergência).
       blockedPermissions: ["android.permission.WRITE_CONTACTS"],
     },
