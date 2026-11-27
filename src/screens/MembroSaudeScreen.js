@@ -182,7 +182,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
     }
   };
 
-  // Resposta do "Como ficou?": fui → Como foi; remarcada → agendamento (nova
+  // Resposta do "Você foi?": fui → Como foi; remarcada → agendamento (nova
   // data, volta a ser só agendada); cancelada / não fui → só marca.
   const confirmarComparecimento = (opcao) => {
     const item = comoFoiItem;

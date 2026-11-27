@@ -1,4 +1,4 @@
-# Status do Projeto
+﻿# Status do Projeto
 
 > Última atualização: 2026-10-15
 > Este documento reflete o estado real do código no momento da análise, não intenções ou memória de conversas anteriores. Atualize-o sempre que o estado mudar de forma relevante.
@@ -328,7 +328,7 @@ Conforme `git status` no momento desta análise:
 - **Ficha completa** (1.19.1): tipo sanguíneo, alergias (tipo e reação; ou "sem alergias conhecidas"), condições,
   remédios de uso contínuo, contato de emergência e médico (telefone liga), outras informações — tudo em
   `fichasSaude` (`fichaCompletaParaSalvar`). `ResumoFicha` mostra na aba e na tela **Mostrar ficha** (letra grande).
-- **Como foi a consulta** (1.19.2, `ComoFoiModal`): consulta/exame de hoje ou passado pergunta antes **"Como ficou?"**
+- **Como foi a consulta** (1.19.2, `ComoFoiModal`): consulta/exame de hoje ou passado pergunta antes **"Você foi?"**
   (`ConfirmarComparecimentoModal`, pedido do usuário: fui / remarcada → agendamento / cancelada / não consegui ir —
   `comparecimento`); já confirmada "fui" abre direto o "Como foi" ("Agendamento" troca de janela): o que foi dito (exame: resultado), medidas
   (peso, altura; cabeça até 3 anos), o que fazer (checklist), remédios receitados ("uso contínuo" vai sozinho para a
