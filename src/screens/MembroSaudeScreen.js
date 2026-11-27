@@ -569,7 +569,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         item={comoFoiItem}
         anterior={comoFoiItem ? ultimaVez(itens, comoFoiItem) : null}
         hoje={hoje}
-        mostrarPerimetro={(idadeEmMeses(membro.dataNascimento, hoje) ?? 99) < 36}
+        idadeMeses={idadeEmMeses(membro.dataNascimento, hoje)}
         ocupado={salvando}
         aoSalvar={salvarComoFoi}
         aoEditarAgendamento={comoFoiParaAgendamento}

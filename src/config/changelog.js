@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.19.3',
+    data: '2026-11-26',
+    texto: 'Saúde: ao agendar uma consulta, escolha a especialidade numa lista (pediatra, dentista, oftalmologista e mais de 50 outras — ou "Outra") e, se quiser, o motivo. O "Como foi" pede o que faz sentido para cada uma: peso e altura no pediatra e na nutricionista, pressão no cardiologista e no clínico, grau dos óculos no oftalmologista, peso, pressão, altura uterina e batimentos do bebê no pré-natal. Nas outras, dá para registrar peso e altura se precisar. "O que fazer" virou "Recomendações", e o retorno agora se escolhe por mês e ano (com atalhos de 1 mês a 2 anos), inclusive para mais de 1 ano. Consultas antigas são reconhecidas pelo nome.',
+  },
+  {
     versao: '1.19.2',
     data: '2026-11-26',
     texto: 'Saúde: ao tocar numa consulta ou exame que já aconteceu, o app pergunta como ficou — fui, remarcada, cancelada ou não consegui ir. Se você foi, registre como foi: o que o médico disse (ou o resultado do exame), peso e altura, o que fazer, remédios receitados, exames pedidos e o retorno. Retorno sem dia certo ("voltar em abril") e exames pedidos ficam nos próximos como "a agendar" até você marcar o dia. Remédio de uso contínuo vai sozinho para a Ficha, que também mostra a última medida. Ao registrar, aparece o que foi dito na última vez com o mesmo médico.',

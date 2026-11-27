@@ -2098,6 +2098,10 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Especialidades (1.19.3):** lista e campos de cada especialidade são DADO (`src/data/especialidades.js`); regras em
+  `utils/saude.js` (`especialidadeDoItem`, `camposDaConsulta`, `buscarEspecialidades`). Consulta guarda `especialidade`
+  (id ou 'outra') + `motivo` + `titulo` (nome a mostrar). A escolha abre dentro do `ConsultaExameModal` (sem modal por
+  cima — iPhone). Mês/ano (retorno): `components/SeletorMesAno.js`, mesma `Roda` do `SeletorData`.
 - **Vacinas (1.19.0):** conteúdo do calendário é DADO num arquivo (`src/data/calendarioVacinal.js`, por país — `BR`;
   muda por OTA), regras puras em `utils/vacinas.js` (estado de cada dose pela idade em meses; alterações devolvem um
   registro novo), dados em `hooks/useVacinas.js` (`users/{uid}/vacinas/{membroId}`, gravado inteiro com `setDoc` sem

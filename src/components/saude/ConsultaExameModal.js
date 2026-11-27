@@ -10,16 +10,33 @@ import AlertaModal from '../AlertaModal';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { TIPOS_SAUDE, tipoSaude, ATENDIMENTOS, atendimentoInicial, textoMes } from '../../utils/saude';
+import {
+  TIPOS_SAUDE,
+  tipoSaude,
+  ATENDIMENTOS,
+  atendimentoInicial,
+  textoMes,
+  especialidadePorId,
+  especialidadeParaFormulario,
+  buscarEspecialidades,
+  nomeCompleto,
+} from '../../utils/saude';
+import { ESPECIALIDADE_OUTRA } from '../../data/especialidades';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
 // roleta, dd-mm-aaaa); quem chama converte com dadosParaSalvar (utils/saude.js).
 // `ficha`: a ficha do membro — define o atendimento já marcado numa consulta
 // nova (Plano para quem tem plano, SUS para quem não tem). Valor só no particular.
+// 1.19.3: consulta escolhe a especialidade numa lista (aberta aqui dentro —
+// nada de janela por cima, por causa do iPhone) + motivo opcional; "Outra"
+// abre texto livre. Exame continua com o nome digitado.
 const formVazio = (ficha, dataInicial) => ({
   tipo: 'consulta',
   titulo: '',
+  especialidade: null,
+  outra: '',
+  motivo: '',
   data: formatarDataParaExibicao(dataInicial || normalizarParaISO(new Date())),
   hora: '',
   profissional: '',
@@ -36,16 +53,22 @@ const formVazio = (ficha, dataInicial) => ({
 export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, gestacao, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
   const [form, setForm] = useState(() => formVazio(ficha));
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [busca, setBusca] = useState('');
 
   // Só recarrega ao abrir (não a cada mudança do item na lista).
   useEffect(() => {
     if (!visivel) return;
     setConfirmarExclusao(false);
+    setBusca('');
+    // Consulta nova começa com a lista aberta (é a primeira coisa a escolher).
+    setEscolhendo(!item);
     setForm(
       item
         ? {
             tipo: item.tipo || 'consulta',
-            titulo: item.titulo || '',
+            titulo: item.tipo === 'exame' ? item.titulo || '' : '',
+            ...especialidadeParaFormulario(item),
             // A agendar (1.19.2): sem dia ainda — o campo começa vazio.
             data: item.aAgendar ? '' : formatarDataParaExibicao(item.data),
             hora: item.hora || '',
@@ -65,7 +88,13 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
   // A agendar: pode salvar sem dia (continua a agendar); com dia, vira normal.
   const aAgendar = !!item?.aAgendar && !form.data;
-  const pronto = !!form.titulo.trim() && (!!form.data || aAgendar) && !ocupado;
+  const pronto = nomeCompleto(form) && (!!form.data || aAgendar) && !ocupado;
+  const escolhida = especialidadePorId(form.especialidade);
+  const escolher = (id) => {
+    setForm((f) => ({ ...f, especialidade: id }));
+    setEscolhendo(false);
+    setBusca('');
+  };
   const tipo = tipoSaude(form.tipo);
   // Ligada a um lançamento (financasRef): pergunta se exclui os dois.
   // Registrada antes do vínculo existir: só avisa que fica lá.
@@ -153,7 +182,66 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             })}
           </View>
 
-          {campo(form.tipo === 'exame' ? 'Qual exame?' : 'Especialidade ou motivo', 'titulo', tipo.exemplo)}
+          {form.tipo === 'exame' ? (
+            campo('Qual exame?', 'titulo', tipo.exemplo)
+          ) : (
+            <>
+              <Text style={[globalStyles.label, { marginTop: 14 }]}>Especialidade</Text>
+              <TouchableOpacity style={globalStyles.dataButton} onPress={() => setEscolhendo((e) => !e)}>
+                <MaterialCommunityIcons name="stethoscope" size={22} color={colors.primary} style={globalStyles.dataIcon} />
+                <Text style={[form.especialidade ? globalStyles.dataValue : globalStyles.dataValueVazio, { flex: 1 }]}>
+                  {escolhida ? escolhida.rotulo : form.especialidade === ESPECIALIDADE_OUTRA ? 'Outra' : 'Escolher'}
+                </Text>
+                <MaterialCommunityIcons
+                  name={escolhendo ? 'chevron-up' : 'chevron-down'}
+                  size={22}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+
+              {escolhendo && (
+                <View style={[globalStyles.mercadoOpcao, { padding: 10, marginTop: 6 }]}>
+                  <TextInput
+                    style={globalStyles.input}
+                    value={busca}
+                    onChangeText={setBusca}
+                    placeholder="Buscar. Ex: pediatra, dentista"
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                  {buscarEspecialidades(busca).map((grupo) => (
+                    <View key={grupo.id}>
+                      <Text style={[globalStyles.fichaRotulo, { marginTop: 10, marginBottom: 2 }]}>{grupo.rotulo}</Text>
+                      {grupo.itens.map((e) => (
+                        <TouchableOpacity key={e.id} onPress={() => escolher(e.id)} style={{ paddingVertical: 9 }}>
+                          <Text
+                            style={[
+                              globalStyles.dataValue,
+                              form.especialidade === e.id && globalStyles.modalOptionTextSelected,
+                            ]}
+                          >
+                            {e.rotulo}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  ))}
+                  <TouchableOpacity onPress={() => escolher(ESPECIALIDADE_OUTRA)} style={{ paddingVertical: 9, marginTop: 6 }}>
+                    <Text
+                      style={[
+                        globalStyles.dataValue,
+                        form.especialidade === ESPECIALIDADE_OUTRA && globalStyles.modalOptionTextSelected,
+                      ]}
+                    >
+                      Outra (digitar)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {form.especialidade === ESPECIALIDADE_OUTRA && campo('Qual?', 'outra', 'Ex: Nutricionista esportivo')}
+              {campo('Motivo (opcional)', 'motivo', 'Ex: rotina, dor de garganta')}
+            </>
+          )}
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 3 }}>

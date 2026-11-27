@@ -336,6 +336,13 @@ Conforme `git status` no momento desta análise:
   mês ou null, `origemId`; ficam nos próximos até ganhar dia; no calendário, seção "A agendar neste mês"; criados uma
   vez só — `itensACriar`/`comIdsCriados`). "Última vez" com o mesmo nome (`ultimaVez`). Medidas: lugar único é a
   consulta (`medidasDoMembro`); a Ficha mostra a última. `ListaEditavel` comum à Ficha e ao Como foi.
+- **Especialidades** (1.19.3): consulta escolhe a especialidade numa lista pré-definida (`src/data/especialidades.js`,
+  4 grupos, revisada pelo usuário; "Outra" = texto livre) + `motivo` opcional; `titulo` continua salvo (= nome da
+  especialidade) para listas/calendário/Finanças. Cada especialidade tem `campos` a mais no "Como foi" (`camposDaConsulta`:
+  peso/altura, cintura, % gordura, pressão, batimentos, saturação, glicemia, grau dos óculos; pré-natal: peso, pressão,
+  altura uterina, batimentos do bebê) → salvos em `medidas`, `sinais` e `grau`. Antigas (só texto) reconhecidas pelo nome
+  na hora (`especialidadeDoItem`, palavra inteira, sinônimo mais comprido), sem regravar. "Última vez" compara pela
+  especialidade. "O que fazer" → "Recomendações"; retorno em `SeletorMesAno` (atalhos 1 mês–2 anos + roleta mês/ano).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina

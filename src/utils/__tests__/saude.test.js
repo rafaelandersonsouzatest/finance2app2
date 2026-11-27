@@ -25,7 +25,15 @@ import {
   fichaCompletaParaSalvar,
   telefoneParaDiscar,
   textoMes,
-  proximosMeses,
+  mesesDepois,
+  reconhecerEspecialidade,
+  especialidadeDoItem,
+  especialidadeParaFormulario,
+  camposDaConsulta,
+  buscarEspecialidades,
+  nomeCompleto,
+  textoSinais,
+  textoGrau,
   comoFoiParaSalvar,
   itensACriar,
   comIdsCriados,
@@ -110,6 +118,8 @@ describe('saude', () => {
       membroId: 'm1',
       tipo: 'exame',
       titulo: 'Hemograma',
+      especialidade: null,
+      motivo: null,
       data: '2026-12-03',
       aAgendar: false,
       hora: null,
@@ -361,11 +371,12 @@ describe('a agendar (retorno sem dia, exame pedido)', () => {
     expect(dadosParaSalvar(base, 'm1')).toMatchObject({ aAgendar: false, data: '2027-04-10' });
   });
 
-  it('próximos 12 meses a partir do seguinte, virando o ano', () => {
-    const meses = proximosMeses(HOJE);
-    expect(meses[0]).toBe('2026-12');
-    expect(meses[1]).toBe('2027-01');
-    expect(meses).toHaveLength(12);
+  it('retorno: mês daqui a N meses, inclusive mais de 1 ano', () => {
+    expect(mesesDepois(HOJE, 1)).toBe('2026-12');
+    expect(mesesDepois(HOJE, 2)).toBe('2027-01');
+    expect(mesesDepois(HOJE, 12)).toBe('2027-11');
+    expect(mesesDepois(HOJE, 24)).toBe('2028-11');
+    expect(mesesDepois('2026-01-31', 11)).toBe('2026-12');
   });
 });
 
@@ -383,7 +394,7 @@ describe('como foi a consulta', () => {
     expect(r.comparecimento).toBe('foi');
     expect(r.anotacoes).toBe('Otite leve');
     expect(r.tarefas).toEqual([{ id: expect.any(String), texto: 'Lavar o nariz', feita: false }]);
-    expect(r.medidas).toEqual({ peso: 12.4, altura: 85, perimetroCefalico: null });
+    expect(r.medidas).toEqual({ peso: 12.4, altura: 85, perimetroCefalico: null, cintura: null, gordura: null });
     expect(r.remediosReceitados).toHaveLength(1);
     expect(r.examesPedidos).toEqual([{ id: expect.any(String), nome: 'Audiometria', itemId: null }]);
     expect(r.retorno).toEqual({ mes: '2027-04', itemId: null });
@@ -415,6 +426,15 @@ describe('como foi a consulta', () => {
     expect(novo.adicionados).toEqual([{ id: expect.any(String), nome: 'Vitamina D', uso: '2 gotas', consultaId: 'c1' }]);
   });
 
+  it('última vez: pela especialidade (reconhece as antigas pelo nome)', () => {
+    const itens = [
+      item('antiga', '2026-03-01', { tipo: 'consulta', titulo: 'Otorrino dor de ouvido' }),
+      item('nova', '2026-11-25', { tipo: 'consulta', titulo: 'Otorrinolaringologista', especialidade: 'otorrino' }),
+      item('outra', '2026-06-01', { tipo: 'consulta', titulo: 'Pediatra', especialidade: 'pediatra' }),
+    ];
+    expect(ultimaVez(itens, itens[1]).id).toBe('antiga');
+  });
+
   it('última vez: mesma pessoa, mesmo nome, antes desta', () => {
     const itens = [
       item('velha', '2026-04-01', { tipo: 'consulta', titulo: 'Otorrino' }),
@@ -442,5 +462,115 @@ describe('como foi a consulta', () => {
     expect(podeRegistrarComoFoi({ data: HOJE }, HOJE)).toBe(true);
     expect(podeRegistrarComoFoi({ data: '2026-12-01' }, HOJE)).toBe(false);
     expect(podeRegistrarComoFoi({ data: '2026-04-01', aAgendar: true }, HOJE)).toBe(false);
+  });
+});
+
+describe('especialidades (1.19.3)', () => {
+  it('reconhece o texto antigo: sem acento, maiúscula, palavra inteira, sinônimo mais comprido', () => {
+    expect(reconhecerEspecialidade('Pediatra')).toBe('pediatra');
+    expect(reconhecerEspecialidade('pediatria - rotina')).toBe('pediatra');
+    expect(reconhecerEspecialidade('OTORRINO')).toBe('otorrino');
+    expect(reconhecerEspecialidade('Ginecologista')).toBe('ginecologista');
+    expect(reconhecerEspecialidade('Cirurgia plástica')).toBe('cirurgiaoPlastico');
+    expect(reconhecerEspecialidade('Oftalmo')).toBe('oftalmologista');
+    expect(reconhecerEspecialidade('Consulta de rotina')).toBeNull(); // "to" só como palavra inteira
+    expect(reconhecerEspecialidade('Neuropediatra')).toBe('neuropediatra');
+    expect(reconhecerEspecialidade('')).toBeNull();
+  });
+
+  it('especialidade do item: salva, reconhecida, outra; exame não tem', () => {
+    expect(especialidadeDoItem({ tipo: 'consulta', especialidade: 'dentista', titulo: 'Dentista' })).toBe('dentista');
+    expect(especialidadeDoItem({ tipo: 'consulta', titulo: 'Dentista' })).toBe('dentista');
+    expect(especialidadeDoItem({ tipo: 'consulta', titulo: 'Doutor Fulano' })).toBe('outra');
+    expect(especialidadeDoItem({ tipo: 'exame', titulo: 'Hemograma' })).toBeNull();
+  });
+
+  it('formulário de uma consulta antiga guarda o texto que era mais que o nome', () => {
+    expect(especialidadeParaFormulario({ tipo: 'consulta', titulo: 'Pediatra' })).toEqual({ especialidade: 'pediatra', outra: '', motivo: '' });
+    expect(especialidadeParaFormulario({ tipo: 'consulta', titulo: 'Otorrino dor de ouvido' })).toEqual({
+      especialidade: 'otorrino',
+      outra: '',
+      motivo: 'Otorrino dor de ouvido',
+    });
+    expect(especialidadeParaFormulario({ tipo: 'consulta', titulo: 'Dr. Fulano' })).toEqual({ especialidade: 'outra', outra: 'Dr. Fulano', motivo: '' });
+  });
+
+  it('salvar: título vem da especialidade; "Outra" usa o texto; motivo opcional', () => {
+    const base = { tipo: 'consulta', data: '03-12-2026', atendimento: 'plano' };
+    expect(dadosParaSalvar({ ...base, especialidade: 'pediatra', motivo: ' rotina ' }, 'm1')).toMatchObject({
+      titulo: 'Pediatra',
+      especialidade: 'pediatra',
+      motivo: 'rotina',
+    });
+    expect(dadosParaSalvar({ ...base, especialidade: 'outra', outra: ' Doula ' }, 'm1')).toMatchObject({
+      titulo: 'Doula',
+      especialidade: 'outra',
+      motivo: null,
+    });
+    expect(nomeCompleto({ tipo: 'consulta', especialidade: null })).toBe(false);
+    expect(nomeCompleto({ tipo: 'consulta', especialidade: 'outra', outra: ' ' })).toBe(false);
+    expect(nomeCompleto({ tipo: 'consulta', especialidade: 'dentista' })).toBe(true);
+    expect(nomeCompleto({ tipo: 'exame', titulo: 'Hemograma' })).toBe(true);
+  });
+
+  it('campos a mais por especialidade, pré-natal e idade', () => {
+    const pediatra = camposDaConsulta({ tipo: 'consulta', especialidade: 'pediatra' }, { idadeMeses: 10 });
+    expect(pediatra).toMatchObject({ peso: true, altura: true, perimetroCefalico: true, pressao: false, grau: false });
+    expect(camposDaConsulta({ tipo: 'consulta', especialidade: 'pediatra' }, { idadeMeses: 60 }).perimetroCefalico).toBe(false);
+    expect(camposDaConsulta({ tipo: 'consulta', especialidade: 'cardiologista' })).toMatchObject({ pressao: true, frequencia: true });
+    expect(camposDaConsulta({ tipo: 'consulta', especialidade: 'oftalmologista' })).toMatchObject({ grau: true, peso: false });
+    const dentista = camposDaConsulta({ tipo: 'consulta', especialidade: 'dentista' });
+    expect(dentista.algumaMedida).toBe(false);
+    expect(camposDaConsulta({ tipo: 'consulta', especialidade: 'dentista' }, { extraMedidas: true }).peso).toBe(true);
+    expect(camposDaConsulta({ tipo: 'consulta', especialidade: 'dentista', preNatal: true })).toMatchObject({
+      peso: true,
+      pressao: true,
+      alturaUterina: true,
+      bcf: true,
+    });
+    // Antiga, só texto: reconhecida pelo nome
+    expect(camposDaConsulta({ tipo: 'consulta', titulo: 'Oftalmo' }).grau).toBe(true);
+  });
+
+  it('busca na lista: sem acento, por sinônimo, em grupos', () => {
+    const r = buscarEspecialidades('otorrino');
+    expect(r.flatMap((g) => g.itens.map((e) => e.id))).toEqual(['otorrino']);
+    expect(buscarEspecialidades('nutri').flatMap((g) => g.itens.map((e) => e.id))).toContain('nutricionista');
+    expect(buscarEspecialidades('').length).toBe(4);
+  });
+
+  it('pressão, sinais e grau: limpa, aceita vírgula e sinal, "12 por 8" vira 120/80', () => {
+    const r = comoFoiParaSalvar({
+      sinais: { pressaoSistolica: '12', pressaoDiastolica: '80', frequencia: '72', saturacao: '' },
+      grau: { od: { esferico: '-2,50', cilindrico: '-0,75', eixo: '190' }, oe: { esferico: '0' }, adicao: '+1,5' },
+      medidas: { cintura: '82' },
+    });
+    expect(r.sinais).toEqual({
+      pressaoSistolica: 120,
+      pressaoDiastolica: 80,
+      frequencia: 72,
+      saturacao: null,
+      glicemia: null,
+      alturaUterina: null,
+      bcf: null,
+    });
+    expect(r.grau).toEqual({
+      od: { esferico: -2.5, cilindrico: -0.75, eixo: 180 },
+      oe: { esferico: 0, cilindrico: null, eixo: null },
+      adicao: 1.5,
+    });
+    expect(r.medidas).toMatchObject({ cintura: 82, peso: null });
+    expect(textoSinais(r.sinais)).toBe('Pressão 12 por 8 · 72 bpm');
+    expect(textoGrau(r.grau)).toBe('OD -2,50 -0,75 x 180° · OE 0,00 · adição +1,50');
+    const vazio = comoFoiParaSalvar({ sinais: {}, grau: { od: {}, oe: {} } });
+    expect(vazio.sinais).toBeNull();
+    expect(vazio.grau).toBeNull();
+    expect(JSON.stringify(r)).not.toContain('undefined');
+  });
+
+  it('retorno criado leva a especialidade e "Retorno" como motivo', () => {
+    const consulta = { id: 'c1', membroId: 'm1', tipo: 'consulta', titulo: 'Pediatra', especialidade: 'pediatra', atendimento: 'plano' };
+    const criar = itensACriar(consulta, comoFoiParaSalvar({ retorno: { mes: '2028-11' } }));
+    expect(criar[0].dados).toMatchObject({ especialidade: 'pediatra', motivo: 'Retorno', data: '2028-11-01' });
   });
 });

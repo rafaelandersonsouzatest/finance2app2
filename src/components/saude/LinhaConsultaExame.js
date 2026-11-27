@@ -13,7 +13,8 @@ export default function LinhaConsultaExame({ item, hoje, nomeMembro, aoTocar }) 
   const detalhes = [
     textoQuando(item, hoje),
     item.comparecimento === 'naoFoi' ? 'Não foi' : item.comparecimento === 'cancelada' ? 'Cancelada' : null,
-    aFazer > 0 ? (aFazer === 1 ? '1 coisa a fazer' : `${aFazer} coisas a fazer`) : null,
+    item.motivo,
+    aFazer > 0 ? (aFazer === 1 ? '1 recomendação' : `${aFazer} recomendações`) : null,
     item.profissional,
     item.local,
   ]

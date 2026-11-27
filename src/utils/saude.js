@@ -1,4 +1,5 @@
 import { normalizarParaISO } from './formatarData';
+import { ESPECIALIDADES, ESPECIALIDADE_OUTRA, GRUPOS_ESPECIALIDADE } from '../data/especialidades';
 
 // Módulo Saúde (2026-11-25) — entrega 1: consultas e exames de cada membro.
 // Regras do usuário: data passada vai sozinha para o histórico (o dia de hoje
@@ -105,6 +106,112 @@ export function horaValida(hora) {
   return !!m && Number(m[1]) < 24 && Number(m[2]) < 60;
 }
 
+// ---------- Especialidades (1.19.3, 2026-11-26) ----------
+// Consulta: `especialidade` (id da lista em data/especialidades.js ou 'outra')
+// + `motivo` (texto livre, opcional). `titulo` continua salvo — é o nome da
+// especialidade (ou o texto de "Outra") — e é o que listas, calendário e
+// Finanças mostram. Exame: só `titulo` (texto livre).
+// Consultas antigas (só texto) são reconhecidas pelo nome na hora de mostrar
+// (`especialidadeDoItem`), sem regravar nada.
+
+export const especialidadePorId = (id) => ESPECIALIDADES.find((e) => e.id === id) || null;
+
+const escaparRegex = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Texto livre → id da especialidade (palavra inteira, sem acento; o sinônimo
+// mais comprido ganha: "cirurgia plástica" é Cirurgião plástico, não geral).
+export function reconhecerEspecialidade(texto) {
+  const t = semAcento(texto);
+  if (!t) return null;
+  let melhor = null;
+  ESPECIALIDADES.forEach((e) =>
+    e.sinonimos.forEach((s) => {
+      if (new RegExp(`(^|[^a-z])${escaparRegex(s)}([^a-z]|$)`).test(t) && (!melhor || s.length > melhor.tamanho)) {
+        melhor = { id: e.id, tamanho: s.length };
+      }
+    })
+  );
+  return melhor?.id || null;
+}
+
+// Especialidade de uma consulta (salva ou reconhecida pelo nome); 'outra'
+// quando não reconhece; null para exame.
+export function especialidadeDoItem(item) {
+  if (!item || item.tipo === 'exame') return null;
+  if (item.especialidade && (item.especialidade === ESPECIALIDADE_OUTRA || especialidadePorId(item.especialidade))) {
+    return item.especialidade;
+  }
+  return reconhecerEspecialidade(item.titulo) || ESPECIALIDADE_OUTRA;
+}
+
+// Campos do formulário de agendamento para uma consulta já salva: as antigas
+// reconhecidas guardam o texto original no motivo (se era mais que o nome).
+export function especialidadeParaFormulario(item) {
+  const id = especialidadeDoItem(item);
+  if (!id) return { especialidade: null, outra: '', motivo: '' };
+  if (id === ESPECIALIDADE_OUTRA) return { especialidade: id, outra: item.titulo || '', motivo: item.motivo || '' };
+  if (item.especialidade) return { especialidade: id, outra: '', motivo: item.motivo || '' };
+  const esp = especialidadePorId(id);
+  const soONome = [semAcento(esp.rotulo), ...esp.sinonimos].includes(semAcento(item.titulo));
+  return { especialidade: id, outra: '', motivo: soONome ? '' : item.titulo || '' };
+}
+
+// titulo/especialidade/motivo a salvar. Sem `especialidade` no formulário
+// (exame, ou chamada antiga) vale o `titulo` digitado.
+function tituloEEspecialidade(form) {
+  const texto = (v) => (v || '').trim() || null;
+  if (tipoSaude(form.tipo).id === 'exame' || !form.especialidade) {
+    return { titulo: (form.titulo || '').trim(), especialidade: null, motivo: null };
+  }
+  const esp = especialidadePorId(form.especialidade);
+  return esp
+    ? { titulo: esp.rotulo, especialidade: esp.id, motivo: texto(form.motivo) }
+    : { titulo: (form.outra || '').trim(), especialidade: ESPECIALIDADE_OUTRA, motivo: texto(form.motivo) };
+}
+
+// Lista para escolher, já filtrada pela busca (nome ou sinônimo, sem acento),
+// em grupos: [{ grupo, rotulo, itens }]. "Outra" fica sempre no fim.
+export function buscarEspecialidades(busca) {
+  const b = semAcento(busca);
+  const passa = (e) => !b || semAcento(e.rotulo).includes(b) || e.sinonimos.some((s) => s.includes(b));
+  return GRUPOS_ESPECIALIDADE.map((g) => ({
+    ...g,
+    itens: ESPECIALIDADES.filter((e) => e.grupo === g.id && passa(e)),
+  })).filter((g) => g.itens.length > 0);
+}
+
+// Pode salvar o nome: exame com texto; consulta com especialidade (e texto, se "Outra").
+export function nomeCompleto(form) {
+  if (tipoSaude(form.tipo).id === 'exame') return !!(form.titulo || '').trim();
+  if (!form.especialidade) return false;
+  return form.especialidade !== ESPECIALIDADE_OUTRA || !!(form.outra || '').trim();
+}
+
+// O que o "Como foi" pede a mais (data/especialidades.js → `campos`).
+// Pré-natal: peso, pressão, altura uterina e batimentos do bebê. Cabeça só
+// até 3 anos. `extraMedidas`: a pessoa tocou em "+ Registrar peso e altura".
+export function camposDaConsulta(item, { idadeMeses = null, extraMedidas = false } = {}) {
+  const lista = new Set(especialidadePorId(especialidadeDoItem(item))?.campos || []);
+  const c = {
+    peso: lista.has('medidas') || extraMedidas,
+    altura: lista.has('medidas') || extraMedidas,
+    perimetroCefalico: false,
+    cintura: lista.has('cintura'),
+    gordura: lista.has('gordura'),
+    pressao: lista.has('pressao'),
+    frequencia: lista.has('frequencia'),
+    saturacao: lista.has('saturacao'),
+    glicemia: lista.has('glicemia'),
+    grau: lista.has('grau'),
+    alturaUterina: false,
+    bcf: false,
+  };
+  if (item?.preNatal) Object.assign(c, { peso: true, pressao: true, alturaUterina: true, bcf: true });
+  c.perimetroCefalico = (c.peso || c.altura) && idadeMeses !== null && idadeMeses < 36;
+  c.algumaMedida = c.peso || c.altura;
+  return c;
+}
+
 // O que vai para o Firestore a partir do formulário (data dd-mm-aaaa da
 // roleta → ISO; campos vazios viram null, nunca undefined).
 export function dadosParaSalvar(form, membroId) {
@@ -113,7 +220,7 @@ export function dadosParaSalvar(form, membroId) {
   return {
     membroId,
     tipo: tipoSaude(form.tipo).id,
-    titulo: (form.titulo || '').trim(),
+    ...tituloEEspecialidade(form),
     // A agendar (1.19.2): sem dia marcado — guarda o mês (1º dia) ou nada.
     data: form.aAgendar ? form.dataAgendar || null : normalizarParaISO(form.data),
     aAgendar: !!form.aAgendar,
@@ -367,8 +474,11 @@ export const telefoneParaDiscar = (telefone) => {
 //   comparecimento: 'foi' | 'naoFoi' | 'cancelada' | null — confirmado ao
 //            tocar na consulta (ConfirmarComparecimentoModal)
 //   anotacoes: o que foi dito (no exame, o resultado)
-//   tarefas: [{ id, texto, feita }] — o que fazer
-//   medidas: { peso (kg), altura (cm), perimetroCefalico (cm) } | null — a
+//   tarefas: [{ id, texto, feita }] — recomendações (o que fazer)
+//   sinais: { pressaoSistolica, pressaoDiastolica (mmHg), frequencia (bpm),
+//            saturacao (%), glicemia (mg/dL), alturaUterina (cm), bcf (bpm) } | null
+//   grau: { od: { esferico, cilindrico, eixo }, oe: {...}, adicao } | null
+//   medidas: { peso (kg), altura (cm), perimetroCefalico, cintura (cm), gordura (%) } | null — a
 //            consulta é o lugar único das medidas (regra do usuário);
 //            o histórico sai das consultas (medidasDoMembro)
 //   remediosReceitados: [{ id, nome, uso, duracao, continuo }] — uso
@@ -400,13 +510,59 @@ export function textoMes(anoMes, hoje) {
   return a === hoje.slice(0, 4) ? nome : `${nome} de ${a}`;
 }
 
-// Os próximos `n` meses a partir do seguinte ("aaaa-mm"), para o retorno.
-export function proximosMeses(hoje, n = 12) {
+// O mês "aaaa-mm" daqui a `n` meses (retorno: 1 mês, 6 meses, 2 anos...).
+export function mesesDepois(hoje, n) {
   const [a, m] = hoje.split('-').map(Number);
-  return Array.from({ length: n }, (_, i) => {
-    const total = m + i; // m vai de 1 a 12; em base 0, m + 0 já é o mês seguinte
-    return `${a + Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+  const total = m - 1 + n;
+  return `${a + Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
+// Grau dos óculos: aceita negativo e zero ("-2,50", "+1", "0"); vazio → null.
+export function numeroDoGrau(texto) {
+  const t = String(texto ?? '')
+    .trim()
+    .replace(/[−–]/g, '-')
+    .replace(',', '.')
+    .replace(/^\+/, '');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Pressão: "12" (como se fala, "12 por 8") vira 120; "120" fica.
+const valorDaPressao = (texto) => {
+  const n = numeroDecimal(texto);
+  if (!n) return null;
+  return n < 30 ? Math.round(n * 10) : Math.round(n);
+};
+
+const semVazios = (obj) => (Object.values(obj).some((v) => v !== null) ? obj : null);
+
+function sinaisParaSalvar(s = {}) {
+  return semVazios({
+    pressaoSistolica: valorDaPressao(s.pressaoSistolica),
+    pressaoDiastolica: valorDaPressao(s.pressaoDiastolica),
+    frequencia: numeroDecimal(s.frequencia),
+    saturacao: numeroDecimal(s.saturacao),
+    glicemia: numeroDecimal(s.glicemia),
+    alturaUterina: numeroDecimal(s.alturaUterina),
+    bcf: numeroDecimal(s.bcf),
   });
+}
+
+function grauParaSalvar(g = {}) {
+  const olho = (o = {}) => {
+    const eixo = numeroDoGrau(o.eixo);
+    return semVazios({
+      esferico: numeroDoGrau(o.esferico),
+      cilindrico: numeroDoGrau(o.cilindrico),
+      eixo: eixo === null ? null : Math.min(180, Math.max(0, Math.round(eixo))),
+    });
+  };
+  const od = olho(g.od);
+  const oe = olho(g.oe);
+  const adicao = numeroDoGrau(g.adicao);
+  return od || oe || adicao !== null ? { od, oe, adicao } : null;
 }
 
 // "12,4" / "12.4" → 12.4; vazio ou inválido → null.
@@ -426,11 +582,15 @@ export function comoFoiParaSalvar(form) {
   const peso = numeroDecimal(form.medidas?.peso);
   const altura = numeroDecimal(form.medidas?.altura);
   const perimetroCefalico = numeroDecimal(form.medidas?.perimetroCefalico);
+  const cintura = numeroDecimal(form.medidas?.cintura);
+  const gordura = numeroDecimal(form.medidas?.gordura);
   return {
     comparecimento: ['foi', 'naoFoi', 'cancelada'].includes(form.comparecimento) ? form.comparecimento : null,
     anotacoes: texto(form.anotacoes),
     tarefas: lista(form.tarefas, (t) => texto(t.texto) && { id: t.id || idNovo(), texto: texto(t.texto), feita: !!t.feita }),
-    medidas: peso || altura || perimetroCefalico ? { peso, altura, perimetroCefalico } : null,
+    medidas: semVazios({ peso, altura, perimetroCefalico, cintura, gordura }),
+    sinais: sinaisParaSalvar(form.sinais),
+    grau: grauParaSalvar(form.grau),
     remediosReceitados: lista(
       form.remediosReceitados,
       (r) =>
@@ -475,6 +635,8 @@ export function itensACriar(item, comoFoi) {
         ...base,
         tipo: item.tipo,
         titulo: item.titulo,
+        especialidade: especialidadeDoItem(item),
+        motivo: 'Retorno',
         data: `${comoFoi.retorno.mes}-01`,
         profissional: item.profissional || null,
         local: item.local || null,
@@ -483,7 +645,9 @@ export function itensACriar(item, comoFoi) {
   }
   comoFoi.examesPedidos
     .filter((e) => !e.itemId)
-    .forEach((e) => criar.push({ chave: e.id, dados: { ...base, tipo: 'exame', titulo: e.nome, data: null } }));
+    .forEach((e) =>
+      criar.push({ chave: e.id, dados: { ...base, tipo: 'exame', titulo: e.nome, especialidade: null, motivo: null, data: null } })
+    );
   return criar;
 }
 
@@ -513,7 +677,14 @@ export function remediosParaFicha(remediosDaFicha, receitados, consultaId) {
   return { lista: [...(remediosDaFicha || []), ...adicionados], adicionados };
 }
 
-// A consulta anterior com o mesmo nome (especialidade/exame) da mesma pessoa.
+// Chave para comparar consultas: a especialidade (reconhecida nas antigas);
+// "Outra" e exame, pelo nome.
+const chaveDoItem = (i) => {
+  const esp = especialidadeDoItem(i);
+  return esp && esp !== ESPECIALIDADE_OUTRA ? `esp:${esp}` : `nome:${semAcento(i.titulo)}`;
+};
+
+// A consulta anterior da mesma especialidade (exame: mesmo nome) da mesma pessoa.
 export function ultimaVez(itens, item) {
   return (
     itens
@@ -523,7 +694,7 @@ export function ultimaVez(itens, item) {
           !i.aAgendar &&
           i.membroId === item.membroId &&
           i.tipo === item.tipo &&
-          semAcento(i.titulo) === semAcento(item.titulo) &&
+          chaveDoItem(i) === chaveDoItem(item) &&
           i.data &&
           item.data &&
           i.data < item.data
@@ -543,7 +714,45 @@ export const medidasDoMembro = (itens, membroId) =>
 // "12,4 kg · 85 cm · PC 46 cm"
 export function textoMedidas(m) {
   const num = (n) => String(n).replace('.', ',');
-  return [m.peso && `${num(m.peso)} kg`, m.altura && `${num(m.altura)} cm`, m.perimetroCefalico && `PC ${num(m.perimetroCefalico)} cm`]
+  return [
+    m.peso && `${num(m.peso)} kg`,
+    m.altura && `${num(m.altura)} cm`,
+    m.perimetroCefalico && `PC ${num(m.perimetroCefalico)} cm`,
+    m.cintura && `cintura ${num(m.cintura)} cm`,
+    m.gordura && `${num(m.gordura)}% de gordura`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+// "Pressão 12 por 8 · 72 bpm · ..." (pressão como se fala: 120/80 → 12 por 8)
+export function textoSinais(s) {
+  if (!s) return '';
+  const num = (n) => String(n).replace('.', ',');
+  const fala = (n) => num(n / 10);
+  return [
+    (s.pressaoSistolica || s.pressaoDiastolica) &&
+      `Pressão ${s.pressaoSistolica ? fala(s.pressaoSistolica) : '?'} por ${s.pressaoDiastolica ? fala(s.pressaoDiastolica) : '?'}`,
+    s.frequencia && `${num(s.frequencia)} bpm`,
+    s.saturacao && `saturação ${num(s.saturacao)}%`,
+    s.glicemia && `glicemia ${num(s.glicemia)} mg/dL`,
+    s.alturaUterina && `altura uterina ${num(s.alturaUterina)} cm`,
+    s.bcf && `batimentos do bebê ${num(s.bcf)} bpm`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+// "OD -2,50 -0,75 x 180 · OE -2,25 · adição +1,50"
+export function textoGrau(g) {
+  if (!g) return '';
+  const sinal = (n) => (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ',');
+  const olho = (rotulo, o) =>
+    o &&
+    [rotulo, o.esferico !== null && o.esferico !== undefined ? sinal(o.esferico) : null, o.cilindrico ? sinal(o.cilindrico) : null, o.eixo !== null && o.eixo !== undefined && o.cilindrico ? `x ${o.eixo}°` : null]
+      .filter(Boolean)
+      .join(' ');
+  return [olho('OD', g.od), olho('OE', g.oe), g.adicao !== null && g.adicao !== undefined ? `adição ${sinal(g.adicao)}` : null]
     .filter(Boolean)
     .join(' · ');
 }
