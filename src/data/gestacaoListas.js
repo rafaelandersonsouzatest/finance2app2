@@ -1,0 +1,55 @@
+// Listas prontas da gestação (1.20.0): a mala da maternidade (vira uma mala
+// no módulo Malas) e o enxoval básico (vira uma lista no Mercado). Base: o
+// que as maternidades e a Caderneta da Gestante costumam pedir. Depois de
+// criadas, a pessoa mexe à vontade (são listas normais dos outros módulos).
+// Categorias da mala: utils/malas.js (CATEGORIAS_MALA).
+export const MALA_MATERNIDADE = [
+  ['Documento com foto', 'documentos'],
+  ['Cartão do SUS ou do plano de saúde', 'documentos'],
+  ['Caderneta da gestante', 'documentos'],
+  ['Exames do pré-natal e ultrassons', 'documentos'],
+  ['Plano de parto', 'documentos'],
+  ['Camisolas ou pijamas que abrem na frente', 'roupas'],
+  ['Sutiãs de amamentação', 'roupas'],
+  ['Calcinhas confortáveis', 'roupas'],
+  ['Roupa para a saída da maternidade', 'roupas'],
+  ['Chinelo', 'roupas'],
+  ['Meias', 'roupas'],
+  ['Bodies do bebê', 'roupas'],
+  ['Macacões do bebê', 'roupas'],
+  ['Meias, luvas e touca do bebê', 'roupas'],
+  ['Manta do bebê', 'roupas'],
+  ['Roupa de saída do bebê', 'roupas'],
+  ['Absorventes pós-parto', 'higiene'],
+  ['Protetores para os seios', 'higiene'],
+  ['Escova e pasta de dente', 'higiene'],
+  ['Sabonete, xampu e desodorante', 'higiene'],
+  ['Toalha', 'higiene'],
+  ['Pente ou escova de cabelo', 'higiene'],
+  ['Fraldas de recém-nascido', 'higiene'],
+  ['Lenços umedecidos ou algodão', 'higiene'],
+  ['Fraldas de pano', 'higiene'],
+  ['Remédios de uso contínuo', 'remedios'],
+  ['Carregador do celular', 'eletronicos'],
+  ['Lanche leve e garrafa de água', 'outros'],
+];
+
+export const ENXOVAL = [
+  'Fraldas RN',
+  'Fraldas P',
+  'Lenços umedecidos',
+  'Pomada para assaduras',
+  'Algodão',
+  'Sabonete líquido para bebê',
+  'Álcool 70% (umbigo)',
+  'Bodies RN',
+  'Bodies P',
+  'Macacões',
+  'Calças (mijões)',
+  'Meias e luvinhas',
+  'Mantas',
+  'Fraldas de pano',
+  'Toalha com capuz',
+  'Cortador de unhas para bebê',
+  'Termômetro',
+];

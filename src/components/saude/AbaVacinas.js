@@ -203,7 +203,7 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
 
       {podeGestacao && !gestacao?.ativa && (
         <Text style={[globalStyles.helperText, { marginBottom: 8 }]}>
-          Está grávida? Registre a gestação na Ficha para ver as vacinas da gestação.
+          Está grávida? Comece a acompanhar no módulo Gestação (ou na Ficha) para ver as vacinas da gestação.
         </Text>
       )}
       <Text style={globalStyles.helperText}>

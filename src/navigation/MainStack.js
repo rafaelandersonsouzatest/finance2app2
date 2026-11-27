@@ -36,6 +36,12 @@ import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
 import AgendaSaudeScreen from '../screens/AgendaSaudeScreen';
 import MostrarFichaScreen from '../screens/MostrarFichaScreen';
 import MedidasSaudeScreen from '../screens/MedidasSaudeScreen';
+import GestacaoScreen from '../screens/GestacaoScreen';
+import GestacaoPreNatalScreen from '../screens/GestacaoPreNatalScreen';
+import GestacaoUltrassonsScreen from '../screens/GestacaoUltrassonsScreen';
+import GestacaoGestanteScreen from '../screens/GestacaoGestanteScreen';
+import GestacaoFerramentasScreen from '../screens/GestacaoFerramentasScreen';
+import GestacaoGuiaScreen from '../screens/GestacaoGuiaScreen';
 import SeloTestador from '../components/SeloTestador';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
@@ -149,6 +155,17 @@ export default function MainStack() {
       <Stack.Screen name="MostrarFicha" component={MostrarFichaScreen} options={{ title: 'Ficha de saúde' }} />
       <Stack.Screen name="MedidasSaude" component={MedidasSaudeScreen} options={{ title: 'Medidas' }} />
       <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Configurar módulo Saúde' }} />
+      {/* Módulo Gestação (1.20.0): semana a semana, pré-natal, ultrassons, a gestante, ferramentas e dúvidas. */}
+      <Stack.Screen
+        name="Gestacao"
+        component={GestacaoScreen}
+        options={{ title: 'Gestação', headerRight: () => <SeloTestador recurso="gestacao" /> }}
+      />
+      <Stack.Screen name="GestacaoPreNatal" component={GestacaoPreNatalScreen} options={{ title: 'Pré-natal' }} />
+      <Stack.Screen name="GestacaoUltrassons" component={GestacaoUltrassonsScreen} options={{ title: 'Ultrassons' }} />
+      <Stack.Screen name="GestacaoGestante" component={GestacaoGestanteScreen} options={{ title: 'Peso e pressão' }} />
+      <Stack.Screen name="GestacaoFerramentas" component={GestacaoFerramentasScreen} options={{ title: 'Ferramentas' }} />
+      <Stack.Screen name="GestacaoGuia" component={GestacaoGuiaScreen} options={{ title: 'Dúvidas e dicas' }} />
       <Stack.Screen name="Conta" component={ContaScreen} options={{ title: 'Conta' }} />
       <Stack.Screen
         name="AlterarSenha"

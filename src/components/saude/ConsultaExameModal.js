@@ -54,7 +54,9 @@ const formVazio = (ficha, dataInicial) => ({
 
 // `dataInicial` (ISO): data já escolhida para um item novo (calendário).
 // `gestacao`: a gestação ativa da ficha (mostra a opção "Pré-natal").
-export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, gestacao, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
+// `preNatalInicial` (1.20.0): id da gestação — item novo já marcado "pré-natal"
+// (veio do módulo Gestação).
+export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, gestacao, preNatalInicial = null, ocupado = false, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
   const [form, setForm] = useState(() => formVazio(ficha));
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [escolhendo, setEscolhendo] = useState(false);
@@ -85,7 +87,7 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             preNatal: !!item.preNatal,
             gestacaoId: item.gestacaoId || null,
           }
-        : formVazio(ficha, dataInicial)
+        : { ...formVazio(ficha, dataInicial), ...(preNatalInicial ? { preNatal: true, gestacaoId: preNatalInicial } : {}) }
     );
   }, [visivel]);
 

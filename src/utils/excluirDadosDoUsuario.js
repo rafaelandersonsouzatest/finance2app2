@@ -40,6 +40,7 @@ export const SUBCOLECOES_DO_USUARIO = [
   'consultasExames',
   'fichasSaude', // plano de saúde de cada membro (id = id do membro)
   'vacinas', // vacinas de cada membro (id = id do membro)
+  'gestacoes', // gestações (1.20.0), com membroId
 ];
 
 // Limite do Firestore é 500 operações por lote; fica uma folga.

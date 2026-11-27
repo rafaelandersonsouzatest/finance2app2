@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.0',
+    data: '2026-11-27',
+    texto: 'Novo módulo Gestação, no Início: semana e dias, o tamanho do bebê comparado a um alimento (dá para ver todas as semanas), textos de cada semana sobre o bebê, o seu corpo e uma dica, e os próximos compromissos. Pré-natal com as consultas feitas e os exames de cada trimestre (a rotina do Ministério da Saúde e o que o médico pode pedir), já ligado à Saúde e ao calendário. Ultrassons com o peso do bebê no gráfico e o percentil (curva de Hadlock), comparando com a gestação anterior e sugerindo a data do ultrassom quando a diferença é grande. Ganho de peso com a faixa do seu IMC e pressão com a referência da gestação. Cronômetro de contrações, contador de movimentos, sinais de alerta com o SAMU e contatos de emergência escolhidos da agenda. Mala da maternidade e enxoval prontos (nos módulos Malas e Mercado), "Dúvidas e dicas" (direitos, alimentação e mais) e, quando o bebê nasce, ele vira membro da família com as medidas do nascimento.',
+  },
+  {
     versao: '1.19.7',
     data: '2026-11-27',
     texto: 'Saúde: exames agora vêm de uma lista pronta (sangue, urina e fezes, imagem, coração, mulher e gestação, testes do bebê e outros), com busca — dá para achar por apelido, como "HMG" ou "RX" — e "Outro" para o que não estiver lá. Dá para marcar vários de uma vez. No "Como foi", os exames de laboratório pedidos juntos (sangue, urina, fezes) viram um item só "a agendar", porque a coleta é numa ida; os outros continuam um por item.',

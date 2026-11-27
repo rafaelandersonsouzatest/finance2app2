@@ -21,7 +21,7 @@ import {
   EXAMES_POR_TRIMESTRE,
   TRIMESTRES,
 } from '../data/gestacaoReferencias';
-import { examesDoItem, exameDoId } from './saude';
+import { examesDoItem, exameDoId, ehLaboratorio, tituloDosExames, limparExames } from './saude';
 
 // ---------- Datas ----------
 const dia = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
@@ -237,6 +237,31 @@ export function examesDoTrimestre(itens, gestacao, numero, hoje, tipoSanguineo =
 
 // Os da rotina que ainda faltam (nem feitos, nem agendados).
 export const examesQueFaltam = (exames) => exames.filter((e) => e.grupo === 'rotina' && e.estado === 'falta');
+
+// "Agendar os que faltam": itens "a agendar" de pré-natal para os exames
+// escolhidos — os de laboratório juntos num item só (como no Como foi,
+// 1.19.7), os outros um cada. `exames`: [{ exame, nome }].
+export function itensParaAgendar(gestacao, exames, atendimento = 'particular') {
+  const base = {
+    membroId: gestacao.membroId,
+    tipo: 'exame',
+    especialidade: null,
+    motivo: null,
+    data: null,
+    aAgendar: true,
+    hora: null,
+    profissional: null,
+    local: null,
+    observacoes: null,
+    valor: null,
+    atendimento,
+    preNatal: true,
+    gestacaoId: gestacao.id,
+  };
+  const item = (lista) => ({ ...base, titulo: tituloDosExames(lista), exames: limparExames(lista) });
+  const lab = exames.filter(ehLaboratorio);
+  return [...(lab.length ? [item(lab)] : []), ...exames.filter((e) => !ehLaboratorio(e)).map((e) => item([e]))];
+}
 
 // ---------- Gestação na ficha (1.19.0) → coleção gestacoes ----------
 // A gestação que ainda só existe na ficha (ou null). Mantém o id.

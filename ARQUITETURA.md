@@ -2098,6 +2098,12 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
+- **Gestação (1.20.0):** `users/{uid}/gestacoes/{id}` — uma por gestação, com ultrassons, contrações, movimentos e
+  contatos de emergência dentro (listas pequenas, gravadas inteiras). O id é o da gestação que existia na Ficha
+  (`ficha.gestacao`, 1.19.0), copiada sozinha por `useGestacoes(fichas)`; `gestacaoAtivaDoMembro` dá preferência à
+  coleção (a da Ficha só vale enquanto não foi copiada). Consultas e exames continuam em `consultasExames`
+  (`preNatal` + `gestacaoId`) — um lugar só, mostrado nos dois módulos; medidas da gestante em `ficha.medicoes`. O bebê
+  que nasce vira membro (`adicionarMembro(nome, { dataNascimento, sexo })` devolve o id) com a primeira medida.
 - **Exames (1.19.7):** lista em `src/data/exames.js` (como as especialidades); o item de exame guarda `exames`
   [{ exame: id | null, nome }] e o `titulo` continua sendo o que listas/calendário/Finanças mostram. Exame antigo
   sem `exames` é lido pelo título (`examesDoItem`), sem regravar.

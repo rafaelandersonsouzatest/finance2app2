@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useLayoutEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -27,22 +27,33 @@ import EscolherMembroModal from '../components/saude/EscolherMembroModal';
 // Vacinas (1.19.0): as tomadas no dia da aplicação e as previstas do SUS no
 // dia em que a pessoa completa a idade (vacinasNoMes, utils/vacinas.js).
 // Cálculo das consultas: agendaSaudeDoMes (utils/saude.js).
+// Gestação (1.20.0, decisão do usuário: o mesmo calendário nos dois módulos):
+// com `gestacaoId` nos parâmetros, mostra só a gestante e o que é do pré-natal
+// dessa gestação; "Adicionar neste dia" já marca "pré-natal".
 
 const LEGENDA = [
   { estilo: globalStyles.limpezaLegendaPrevista, texto: 'Agendado' },
   { estilo: globalStyles.saudeLegendaPassado, texto: 'Já passou' },
 ];
 
-export default function AgendaSaudeScreen({ navigation }) {
+export default function AgendaSaudeScreen({ navigation, route }) {
+  const { gestacaoId = null, membroId: gestante = null } = route?.params || {};
   const { membros: todosMembros, loading: carregandoMembros } = useMembros();
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
-  const { itens, loading } = useConsultasExames();
+  const { itens: todosItens, loading } = useConsultasExames();
+  const itens = useMemo(
+    () => (gestacaoId ? todosItens.filter((i) => i.preNatal && i.gestacaoId === gestacaoId) : todosItens),
+    [todosItens, gestacaoId]
+  );
   const { registros, registroDe } = useVacinas();
   const hoje = normalizarParaISO(new Date());
   const [mes, setMes] = useState(Number(hoje.slice(5, 7)));
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)));
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
-  const [filtro, setFiltro] = useState(null); // null = todos
+  const [filtro, setFiltro] = useState(gestacaoId ? gestante : null); // null = todos
+  useLayoutEffect(() => {
+    if (gestacaoId) navigation.setOptions({ title: 'Calendário do pré-natal' });
+  }, [gestacaoId]);
   const [escolherVisivel, setEscolherVisivel] = useState(false);
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
 
@@ -105,7 +116,8 @@ export default function AgendaSaudeScreen({ navigation }) {
   };
 
   // Nova consulta/exame no dia escolhido: abre o formulário na tela do membro.
-  const novoPara = (membro) => navigation.navigate('MembroSaude', { membroId: membro.id, novaData: diaSelecionado });
+  const novoPara = (membro) =>
+    navigation.navigate('MembroSaude', { membroId: membro.id, novaData: diaSelecionado, novoPreNatal: gestacaoId || undefined });
 
   const adicionar = () => {
     vibrarLeve();
@@ -141,7 +153,7 @@ export default function AgendaSaudeScreen({ navigation }) {
   return (
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        {membros.length > 1 && (
+        {membros.length > 1 && !gestacaoId && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 12 }}>
             {chip(null, 'Todos', filtro === null)}
             {membros.map((m) => chip(m.id, m.nome, filtro === m.id))}

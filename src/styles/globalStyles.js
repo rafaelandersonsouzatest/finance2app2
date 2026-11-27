@@ -2195,4 +2195,135 @@ export const globalStyles = StyleSheet.create({
     color: colors.textSecondary,
     fontStyle: 'italic'
   },
+  // ── Gestação (1.20.0) ───────────────────────────────────────────────
+  // Semana e dias ("24 semanas e 3 dias") e o ganho de peso em destaque
+  gestacaoSemanaTitulo: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 2
+  },
+  // Barra do caminho até 40 semanas / das consultas recomendadas
+  gestacaoBarraFundo: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.progressBackground,
+    overflow: 'hidden'
+  },
+  gestacaoBarraCheia: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary
+  },
+  gestacaoBarraFeita: {
+    backgroundColor: colors.success
+  },
+  // Setas para ver outras semanas
+  gestacaoBotaoRedondo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  // Bolinha que cresce com o bebê e o nome do alimento da semana
+  gestacaoFrutaBola: {
+    borderRadius: 999,
+    backgroundColor: colors.chartMedian
+  },
+  gestacaoFruta: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.primary,
+    textAlign: 'center',
+    marginVertical: 2
+  },
+  // "O bebê" / "O seu corpo" / "Dica" e o texto de cada um
+  gestacaoBlocoTitulo: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+    marginBottom: 2
+  },
+  gestacaoTexto: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.textPrimary
+  },
+  gestacaoLink: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary
+  },
+  // Atalhos da tela principal (grade de 3)
+  gestacaoAtalho: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    alignItems: 'center'
+  },
+  gestacaoAtalhoTexto: {
+    fontSize: 12,
+    color: colors.textPrimary,
+    textAlign: 'center'
+  },
+  // Situação de exame / pressão (texto à direita da linha)
+  gestacaoEstadoFeito: {
+    fontSize: 13,
+    color: colors.success
+  },
+  gestacaoEstadoAgendado: {
+    fontSize: 13,
+    color: colors.primary
+  },
+  gestacaoEstadoAAgendar: {
+    fontSize: 13,
+    color: colors.pending
+  },
+  gestacaoEstadoUrgente: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.error
+  },
+  // Legenda do gráfico de ultrassons (esta gestação × a anterior)
+  gestacaoPonto: {
+    width: 10,
+    height: 10,
+    borderRadius: 5
+  },
+  gestacaoPontoAtual: {
+    backgroundColor: colors.chartPoint
+  },
+  gestacaoPontoAnterior: {
+    backgroundColor: colors.chartSecondSeries
+  },
+  // Cronômetro de contrações e contador de movimentos
+  gestacaoCronometro: {
+    fontSize: 44,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums']
+  },
+  gestacaoBotaoContracao: {
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  gestacaoBotaoContracaoAtivo: {
+    backgroundColor: colors.expense
+  },
+  gestacaoBotaoContracaoTexto: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.textOnColor
+  },
+  // Ligar para o SAMU
+  gestacaoBotaoEmergencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.error,
+    borderRadius: 10
+  },
 });

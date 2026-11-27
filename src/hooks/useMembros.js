@@ -77,7 +77,9 @@ export const useMembros = () => {
     return () => unsubscribe();
   }, [user?.uid]);
 
-  const adicionarMembro = async (nome) => {
+  // `extras` (1.20.0, nascimento na Gestação): dataNascimento e sexo já no
+  // cadastro. Devolve o id do membro novo.
+  const adicionarMembro = async (nome, extras = {}) => {
     if (!user?.uid) throw new Error('Usuário não autenticado.');
     const nomeTrim = (nome || '').trim();
     if (!nomeTrim) throw new Error('Digite um nome antes de adicionar.');
@@ -94,8 +96,11 @@ export const useMembros = () => {
         nome: nomeTrim,
         ativo: true,
         avatar: gerarAvatarPadrao(ref.id),
+        ...(extras.dataNascimento ? { dataNascimento: extras.dataNascimento } : {}),
+        ...(extras.sexo ? { sexo: extras.sexo } : {}),
         criadoEm: serverTimestamp(),
       });
+      return ref.id;
     } catch (err) {
       console.error('Erro ao adicionar membro:', err);
       setError(err.message);
@@ -169,7 +174,7 @@ export const useMembros = () => {
 
     try {
       const basePath = getBasePath(user);
-      const colecoes = [...DADOS_DO_MEMBRO.map((t) => t.colecao).filter((c) => apagar.includes(c)), 'consultasExames'];
+      const colecoes = [...DADOS_DO_MEMBRO.map((t) => t.colecao).filter((c) => apagar.includes(c)), 'consultasExames', 'gestacoes'];
       const refs = (await Promise.all(colecoes.map((c) => documentosDoMembro(c, id)))).flat().map((d) => d.ref);
       refs.push(doc(db, `${basePath}/fichasSaude`, id), doc(db, `${basePath}/vacinas`, id));
       // Limite do Firestore: 500 operações por lote; fica uma folga.

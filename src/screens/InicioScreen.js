@@ -44,6 +44,9 @@ const MODULOS_ATIVOS = [
   { chave: 'limpeza', nome: 'Limpeza', icone: 'broom', resumo: 'Cômodos e tarefas da casa', rota: 'Limpeza' },
   { chave: 'malas', nome: 'Malas', icone: 'bag-suitcase-outline', resumo: 'O que levar na viagem', rota: 'Malas' },
   { chave: 'saude', nome: 'Saúde', icone: 'heart-pulse', resumo: 'Consultas e exames da família', rota: 'Saude' },
+  // 1.20.0: aparece sempre (decisão do usuário: quem vê descobre o módulo);
+  // sem gestação ativa, a tela convida a começar.
+  { chave: 'gestacao', nome: 'Gestação', icone: 'human-pregnant', resumo: 'Semana a semana do bebê', rota: 'Gestacao' },
 ];
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [

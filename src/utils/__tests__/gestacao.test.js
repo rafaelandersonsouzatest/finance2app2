@@ -30,6 +30,7 @@ import {
   contatoValido,
   telefoneParaLigar,
   resumoDaGestacao,
+  itensParaAgendar,
 } from '../gestacao';
 import { SEMANAS, SEMANA_MINIMA, SEMANA_MAXIMA, semanaDaTabela } from '../../data/gestacaoSemanas';
 import { TEMAS_GUIA, temaDoGuia } from '../../data/gestacaoGuia';
@@ -206,6 +207,19 @@ describe('consultas e exames do pré-natal', () => {
     // agendado (futuro) no período do 3º trimestre
     const agendado = examesDoTrimestre([exame(['hemograma'], '2027-01-20')], G, 3, '2026-11-27', 'O+');
     expect(agendado.find((x) => x.exame === 'hemograma').estado).toBe('agendado');
+  });
+
+  it('agendar os que faltam: laboratório num item só, os outros um cada', () => {
+    const criar = itensParaAgendar(G, [
+      { exame: 'sifilis', nome: 'Sífilis (VDRL)' },
+      { exame: 'urina1', nome: 'Urina tipo 1 (EAS)' },
+      { exame: 'usObstetrico', nome: 'Ultrassom obstétrico' },
+    ]);
+    expect(criar).toHaveLength(2);
+    expect(criar[0]).toMatchObject({ membroId: 'm1', tipo: 'exame', aAgendar: true, preNatal: true, gestacaoId: 'g1', titulo: 'Exames de laboratório' });
+    expect(criar[0].exames.map((e) => e.exame)).toEqual(['sifilis', 'urina1']);
+    expect(criar[1]).toMatchObject({ titulo: 'Ultrassom obstétrico' });
+    expect(JSON.stringify(criar)).not.toContain('undefined');
   });
 
   it('todo exame dos pacotes existe na lista de exames', () => {

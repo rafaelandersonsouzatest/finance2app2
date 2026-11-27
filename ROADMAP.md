@@ -395,7 +395,7 @@ Decisões do usuário:
 - **Região/país no perfil (ideia do usuário, 2026-11-25 — para adaptar depois):** perguntar no cadastro (e
   editável no perfil) o país/região onde a pessoa mora. Uso imediato: o calendário de vacinas do país (ex.: quem mora
   nos EUA vê o do CDC, não o do SUS).
-- **Módulo Gestação (próximo, 1.20.0 — pedido do usuário, 2026-11-27; começa depois de terminar os ajustes da Saúde):**
+- **Módulo Gestação (✅ 1.20.0 implementado em 2026-11-27, a testar — pendentes em `PROJECT_STATUS.md`; texto original do pedido abaixo):**
   módulo próprio no Início, com acompanhamento completo: semana a semana, ultrassons com peso fetal estimado e percentil
   (curvas fetais — levantar fontes: OMS/INTERGROWTH/Hadlock), peso e pressão da gestante com a curva da Caderneta da
   Gestante, exames por trimestre e comparação com a gestação anterior. Decisões do usuário: a gestante registra TUDO
