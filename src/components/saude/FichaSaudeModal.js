@@ -9,12 +9,13 @@ import EscolherSexo from './EscolherSexo';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { escolherContatoDaAgenda } from '../../utils/agendaDoCelular';
-import { planoParaSalvar, fichaCompletaParaSalvar, TIPOS_SANGUINEOS, TIPOS_ALERGIA } from '../../utils/saude';
+import ContatosEmergencia from './ContatosEmergencia';
+import ContatoEmergenciaModal from './ContatoEmergenciaModal';
+import { planoParaSalvar, fichaCompletaParaSalvar, contatosDaFicha, TIPOS_SANGUINEOS, TIPOS_ALERGIA } from '../../utils/saude';
 
 // Saúde: editar a ficha de um membro (2026-11-25; completa na 1.19.1) —
 // nascimento (fica no membro), plano, tipo sanguíneo, alergias, condições,
-// remédios de uso contínuo, contato de emergência, médico de referência e
+// remédios de uso contínuo, contatos de emergência (cards, 1.20.2), médico de referência e
 // outras informações (ficam em fichasSaude). Formato: utils/saude.js.
 // `aoSalvar({ dataNascimento, sexo, temPlano, plano, ...fichaCompleta })` —
 // sexo (1.19.4) também fica no membro.
@@ -36,11 +37,11 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const [semAlergias, setSemAlergias] = useState(false);
   const [condicoes, setCondicoes] = useState([]);
   const [remedios, setRemedios] = useState([]);
-  const [contato, setContato] = useState(vazio);
+  const [contatos, setContatos] = useState([]);
+  // Janela do contato, desenhada DENTRO desta (filha): { contato } | null.
+  const [contatoAberto, setContatoAberto] = useState(null);
   const [medico, setMedico] = useState(vazio);
   const [outrasInfos, setOutrasInfos] = useState('');
-  const [telefonesDaAgenda, setTelefonesDaAgenda] = useState([]);
-  const [agendaIndisponivel, setAgendaIndisponivel] = useState(false);
 
   useEffect(() => {
     if (!visivel) return;
@@ -57,22 +58,23 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
     setSemAlergias(!!ficha?.semAlergias);
     setCondicoes(ficha?.condicoes || []);
     setRemedios(ficha?.remedios || []);
-    setContato({ ...vazio, ...(ficha?.contato || {}) });
+    setContatos(contatosDaFicha(ficha));
+    setContatoAberto(null);
     setMedico({ ...vazio, ...(ficha?.medico || {}) });
     setOutrasInfos(ficha?.outrasInfos || '');
-    setTelefonesDaAgenda([]);
-    setAgendaIndisponivel(false);
   }, [visivel]);
 
-  // Contato de emergência da agenda do celular (1.20.1). Mais de um número:
-  // a pessoa escolhe qual nos chips. Sem agenda: continua digitando.
-  const escolherDaAgenda = async () => {
-    const r = await escolherContatoDaAgenda();
-    if (!r) return;
-    setAgendaIndisponivel(!!r.indisponivel);
-    if (r.indisponivel) return;
-    setTelefonesDaAgenda(r.telefones);
-    setContato((c) => ({ ...c, nome: r.nome || c.nome, telefone: r.telefones[0] || '' }));
+  // Contatos ficam na lista local e vão para a ficha no Salvar dela.
+  const salvarContato = (dados) => {
+    const id = dados.id || Date.now().toString(36);
+    setContatos((lista) =>
+      lista.some((c) => c.id === id) ? lista.map((c) => (c.id === id ? { ...dados, id } : c)) : [...lista, { ...dados, id }]
+    );
+    setContatoAberto(null);
+  };
+  const excluirContato = (id) => {
+    setContatos((lista) => lista.filter((c) => c.id !== id));
+    setContatoAberto(null);
   };
 
   const salvar = () =>
@@ -81,7 +83,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
       sexo,
       temPlano: !!temPlano,
       plano: temPlano ? planoParaSalvar(plano) : null,
-      ...fichaCompletaParaSalvar({ tipoSanguineo, alergias, semAlergias, condicoes, remedios, contato, medico, outrasInfos }),
+      ...fichaCompletaParaSalvar({ tipoSanguineo, alergias, semAlergias, condicoes, remedios, contatos, medico, outrasInfos }),
     });
 
   const entrada = (valor, mudar, exemplo, extra = {}) => (
@@ -210,30 +212,13 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
             rotuloAdicionar="Adicionar remédio"
           />
 
-          {titulo('Contato de emergência')}
-          <TouchableOpacity style={[globalStyles.botaoContorno, { paddingVertical: 10, marginBottom: 8 }]} onPress={escolherDaAgenda}>
-            <MaterialCommunityIcons name="account-search-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-            <Text style={globalStyles.botaoContornoTexto}>Escolher da agenda</Text>
-          </TouchableOpacity>
-          {agendaIndisponivel && (
-            <Text style={globalStyles.helperText}>Não deu para abrir a agenda. Digite o nome e o telefone.</Text>
-          )}
-          {entrada(contato.nome, (v) => setContato((c) => ({ ...c, nome: v })), 'Nome')}
-          {telefonesDaAgenda.length > 1 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {telefonesDaAgenda.map((t) =>
-                chip(t, t, contato.telefone === t, () => setContato((c) => ({ ...c, telefone: t })))
-              )}
-            </View>
-          )}
-          <View style={{ marginTop: 8 }}>
-            {entrada(contato.telefone, (v) => setContato((c) => ({ ...c, telefone: v })), 'Telefone', {
-              keyboardType: 'phone-pad',
-            })}
-          </View>
-          <View style={{ marginTop: 8 }}>
-            {entrada(contato.parentesco, (v) => setContato((c) => ({ ...c, parentesco: v })), 'Parentesco. Ex: mãe, tio')}
-          </View>
+          {titulo('Contatos de emergência')}
+          <ContatosEmergencia
+            contatos={contatos}
+            aoTocar={(c) => setContatoAberto({ contato: c })}
+            aoAdicionar={() => setContatoAberto({ contato: null })}
+            dica="Toque num contato para editar."
+          />
 
           {titulo('Médico de referência (opcional)')}
           {entrada(medico.nome, (v) => setMedico((m) => ({ ...m, nome: v })), 'Nome. Ex: Dra. Ana')}
@@ -267,6 +252,13 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
             style: [globalStyles.input, globalStyles.inputObservacoes],
           })}
         </AreaFormulario>
+        <ContatoEmergenciaModal
+          visivel={!!contatoAberto}
+          contato={contatoAberto?.contato || null}
+          aoSalvar={salvarContato}
+          aoExcluir={excluirContato}
+          aoFechar={() => setContatoAberto(null)}
+        />
       </View>
     </JanelaModal>
   );

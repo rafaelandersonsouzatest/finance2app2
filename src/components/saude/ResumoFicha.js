@@ -1,7 +1,8 @@
 import { View, Text, TouchableOpacity, Linking } from 'react-native';
 import { globalStyles } from '../../styles/globalStyles';
 import { formatarDataParaExibicao } from '../../utils/formatarData';
-import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA, textoMedidas } from '../../utils/saude';
+import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA, textoMedidas, contatosDaFicha } from '../../utils/saude';
+import { telefoneArrumado } from '../../utils/telefone';
 
 // O que está na ficha de saúde de um membro (1.19.1). `grande`: a tela
 // "Mostrar ficha" (letra grande, para mostrar no pronto-socorro); sem ele, a
@@ -28,6 +29,7 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande 
 
   const tipoAlergia = (id) => TIPOS_ALERGIA.find((t) => t.id === id)?.rotulo;
   const alergias = ficha?.alergias || [];
+  const contatos = contatosDaFicha(ficha);
   const plano = ficha?.temPlano && !planoPendente(ficha) ? ficha.plano : null;
 
   return (
@@ -76,13 +78,14 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande 
           ))
       )}
       {linha(
-        'Contato de emergência',
-        ficha?.contato && (
-          <>
-            <Text style={valor}>{[ficha.contato.nome, ficha.contato.parentesco && `(${ficha.contato.parentesco})`].filter(Boolean).join(' ')}</Text>
-            {telefone(ficha.contato.telefone)}
-          </>
-        )
+        contatos.length > 1 ? 'Contatos de emergência' : 'Contato de emergência',
+        contatos.length > 0 &&
+          contatos.map((c, i) => (
+            <View key={c.id} style={i > 0 ? { marginTop: 8 } : null}>
+              <Text style={valor}>{[c.nome, c.relacao && `(${c.relacao})`].filter(Boolean).join(' ')}</Text>
+              {telefone(c.telefone && telefoneArrumado(c.telefone))}
+            </View>
+          ))
       )}
       {linha(
         'Plano de saúde',

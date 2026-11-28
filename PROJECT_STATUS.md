@@ -363,6 +363,12 @@ Conforme `git status` no momento desta análise:
   `saude`). Curvas do peso fetal: Hadlock (padrão) ou OMS 2017 (Tabela 11 de Kiserud et al., transcrita em
   `gestacaoReferencias.js`; escolha em `gestacao.curva`). Contagem de movimentos em andamento salva a cada toque
   (`gestacao.contagemMovimentos`). **Pendente:** diário/fotos (Storage/Blaze).
+- **Contatos de emergência em cards** (1.20.1–1.20.2, pedido do usuário): Ficha e Gestação usam
+  `components/saude/ContatosEmergencia` (cards + "Adicionar" pontilhado) e `ContatoEmergenciaModal` ("Escolher da
+  agenda" via `utils/agendaDoCelular.js`, "Qual telefone?", "Quem é"). A ficha guarda `contatos: [{ id, nome,
+  telefone, relacao }]`; o `contato` antigo (um só, com `parentesco`) é lido por `contatosDaFicha` e apagado no próximo
+  salvar. Números da agenda sem repetição e arrumados (`utils/telefone.js`: tira 0, operadora, +55, põe o 9 do celular
+  antigo; testes em `telefone.test.js`).
 - **Lista de exames** (1.19.7, lista revisada pelo usuário): `src/data/exames.js` (`GRUPOS_EXAME` — `laboratorio` em
   sangue e urina/fezes —, `EXAMES` com sinônimos); exame guarda `exames: [{ exame, nome }]` + `titulo` montado
   (`tituloDosExames`); antigos (só título) lidos por `examesDoItem`. Escolha inline com busca e vários de uma vez

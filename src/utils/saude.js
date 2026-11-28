@@ -518,7 +518,9 @@ export const preNatalDaGestacao = (itens, gestacaoId) => itens.filter((i) => i.p
 //   remedios: [{ id, nome, uso|null, consultaId|null }] — uso contínuo; a
 //             consulta (1.19.2) acrescenta aqui sozinha (regra do usuário:
 //             um lugar só para mexer)
-//   contato: { nome, telefone, parentesco } | null
+//   contatos: [{ id, nome, telefone|null, relacao|null }] — contatos de
+//             emergência (1.20.2; antes `contato: { nome, telefone,
+//             parentesco }`, um só — lido por contatosDaFicha e apagado ao salvar)
 //   medico: { nome, especialidade, telefone } | null
 //   outrasInfos: string | null
 export const TIPOS_SANGUINEOS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -561,10 +563,20 @@ export function fichaCompletaParaSalvar(form) {
     semAlergias: alergias.length === 0 && !!form.semAlergias,
     condicoes: listaLimpa(form.condicoes, ['nome']),
     remedios: listaLimpa(form.remedios, ['nome', 'uso', 'consultaId']),
-    contato: objetoOuNull(form.contato, ['nome', 'telefone', 'parentesco']),
+    contatos: listaLimpa(form.contatos, ['nome', 'telefone', 'relacao']),
+    contato: null, // formato antigo (até 1.20.1): já está em `contatos`
     medico: objetoOuNull(form.medico, ['nome', 'especialidade', 'telefone']),
     outrasInfos: textoOuNull(form.outrasInfos),
   };
+}
+
+// Contatos de emergência da ficha; a ficha antiga (até 1.20.1) tinha um só,
+// em `contato`, com `parentesco` — vira o primeiro da lista.
+export function contatosDaFicha(ficha) {
+  if (Array.isArray(ficha?.contatos)) return ficha.contatos;
+  const c = ficha?.contato;
+  if (!c || !(c.nome || c.telefone)) return [];
+  return [{ id: 'contato', nome: c.nome || '', telefone: c.telefone || null, relacao: c.parentesco || null }];
 }
 
 // Telefone para discar (só números e o + do começo).

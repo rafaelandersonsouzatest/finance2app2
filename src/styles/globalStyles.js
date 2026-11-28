@@ -2326,4 +2326,47 @@ export const globalStyles = StyleSheet.create({
     backgroundColor: colors.error,
     borderRadius: 10
   },
+
+  // ---------- Contatos de emergência (Ficha de Saúde e Gestação, 1.20.2) ----------
+  contatoCard: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 12,
+    backgroundColor: colors.surface
+  },
+  contatoCardNovo: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.textSecondary,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  contatoCardNome: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary
+  },
+  contatoCardTexto: {
+    fontSize: 13,
+    color: colors.textSecondary
+  },
+  contatoCardTelefone: {
+    fontSize: 14,
+    color: colors.textPrimary
+  },
+  // "Qual telefone?" quando o contato da agenda tem mais de um número
+  contatoTelefoneLista: {
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: 10,
+    overflow: 'hidden'
+  },
+  contatoTelefoneOpcaoDivisoria: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight
+  },
+  contatoTelefoneOpcaoAtiva: {
+    backgroundColor: colors.primary + '15'
+  },
 });

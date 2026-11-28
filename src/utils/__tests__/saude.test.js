@@ -23,6 +23,7 @@ import {
   podeTerGestacao,
   preNatalDaGestacao,
   fichaCompletaParaSalvar,
+  contatosDaFicha,
   telefoneParaDiscar,
   textoMes,
   mesesDepois,
@@ -330,7 +331,7 @@ describe('ficha completa', () => {
       semAlergias: true,
       condicoes: [{ nome: 'Asma' }],
       remedios: [{ id: 'r1', nome: 'Vitamina D', uso: '2 gotas por dia' }],
-      contato: { nome: ' Ana ', telefone: '', parentesco: '' },
+      contatos: [{ id: 'c1', nome: ' Ana ', telefone: '', relacao: 'Mãe' }, { nome: '' }],
       medico: { nome: '', especialidade: '', telefone: '' },
       outrasInfos: '  ',
     });
@@ -339,7 +340,8 @@ describe('ficha completa', () => {
     expect(r.semAlergias).toBe(false); // tem alergia na lista
     expect(r.condicoes).toEqual([{ id: expect.any(String), nome: 'Asma' }]);
     expect(r.remedios).toEqual([{ id: 'r1', nome: 'Vitamina D', uso: '2 gotas por dia', consultaId: null }]);
-    expect(r.contato).toEqual({ nome: 'Ana', telefone: null, parentesco: null });
+    expect(r.contatos).toEqual([{ id: 'c1', nome: 'Ana', telefone: null, relacao: 'Mãe' }]);
+    expect(r.contato).toBeNull(); // formato antigo apagado
     expect(r.medico).toBeNull();
     expect(r.outrasInfos).toBeNull();
     expect(JSON.stringify(r)).not.toContain('undefined');
@@ -349,6 +351,15 @@ describe('ficha completa', () => {
     expect(fichaCompletaParaSalvar({ tipoSanguineo: 'X' }).tipoSanguineo).toBeNull();
     expect(fichaCompletaParaSalvar({ tipoSanguineo: 'naoSei' }).tipoSanguineo).toBe('naoSei');
     expect(fichaCompletaParaSalvar({ semAlergias: true }).semAlergias).toBe(true);
+  });
+
+  it('contatos da ficha: lista nova, ou o contato antigo vira o primeiro', () => {
+    expect(contatosDaFicha({ contatos: [{ id: 'a', nome: 'Ana' }], contato: { nome: 'Velho' } })).toEqual([{ id: 'a', nome: 'Ana' }]);
+    expect(contatosDaFicha({ contato: { nome: 'Maria', telefone: '31 99999-0000', parentesco: 'mãe' } })).toEqual([
+      { id: 'contato', nome: 'Maria', telefone: '31 99999-0000', relacao: 'mãe' },
+    ]);
+    expect(contatosDaFicha({ contato: { nome: '', telefone: '' } })).toEqual([]);
+    expect(contatosDaFicha(null)).toEqual([]);
   });
 
   it('telefone para discar', () => {

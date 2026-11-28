@@ -3,7 +3,6 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Linking } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { escolherContatoDaAgenda } from '../utils/agendaDoCelular';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
@@ -18,8 +17,12 @@ import { useMalas } from '../hooks/useMalas';
 import { useMercado } from '../hooks/useMercado';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
-import ContatoModal from '../components/gestacao/ContatoModal';
+import ContatoEmergenciaModal, { RELACOES_CONTATO } from '../components/saude/ContatoEmergenciaModal';
+import ContatosEmergencia from '../components/saude/ContatosEmergencia';
 import AlertaModal from '../components/AlertaModal';
+
+// Na gestação a doula também entra (antes de "Outro").
+const RELACOES_GESTACAO = [...RELACOES_CONTATO.slice(0, -1), 'Doula', 'Outro'];
 
 // Ferramentas da gestação (1.20.0): cronômetro de contrações (a tela fica
 // acesa enquanto conta), contador de movimentos (opcional, sem meta — as
@@ -48,7 +51,7 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   const hoje = normalizarParaISO(new Date());
   const [agora, setAgora] = useState(Date.now());
   const [contagem, setContagem] = useState(null); // { inicio, quantidade } — sessão de movimentos
-  const [contatoAberto, setContatoAberto] = useState(null); // { contato, telefones }
+  const [contatoAberto, setContatoAberto] = useState(null); // { contato }
   const [erro, setErro] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
@@ -156,15 +159,6 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   const ligar = (telefone) => {
     vibrarLeve();
     Linking.openURL(`tel:${telefoneParaLigar(telefone)}`).catch((e) => falhou(e, 'Não foi possível abrir a ligação neste aparelho.'));
-  };
-  const escolherDaAgenda = async () => {
-    const r = await escolherContatoDaAgenda();
-    if (!r) return;
-    if (r.indisponivel) {
-      setContatoAberto({ contato: null, telefones: [] });
-      return;
-    }
-    setContatoAberto({ contato: { nome: r.nome, telefone: r.telefones[0] || '' }, telefones: r.telefones });
   };
   const salvarContato = async (dados) => {
     const id = dados.id || Date.now().toString(36);
@@ -336,33 +330,14 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
           </TouchableOpacity>
 
           <Text style={[globalStyles.fichaRotulo, { marginTop: 16, marginBottom: 6 }]}>Contatos de emergência</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {(gestacao.contatos || []).map((c) => (
-              <TouchableOpacity
-                key={c.id}
-                style={[globalStyles.botaoContorno, { flexDirection: 'column', paddingVertical: 8, paddingHorizontal: 14, minWidth: 110 }]}
-                onPress={() => ligar(c.telefone)}
-                onLongPress={() => setContatoAberto({ contato: c, telefones: [] })}
-                accessibilityLabel={`Ligar para ${c.nome}`}
-              >
-                <Text style={globalStyles.botaoContornoTexto}>{c.nome}</Text>
-                {!!c.relacao && <Text style={globalStyles.listItemSubtitle}>{c.relacao}</Text>}
-              </TouchableOpacity>
-            ))}
-          </View>
-          {(gestacao.contatos || []).length > 0 && (
-            <Text style={[globalStyles.listItemSubtitle, { marginTop: 6 }]}>Um toque liga. Segure para editar.</Text>
-          )}
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            <TouchableOpacity style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]} onPress={escolherDaAgenda}>
-              <MaterialCommunityIcons name="account-search-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text style={globalStyles.botaoContornoTexto}>Da agenda</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]} onPress={() => setContatoAberto({ contato: null, telefones: [] })}>
-              <MaterialCommunityIcons name="keyboard-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text style={globalStyles.botaoContornoTexto}>Digitar</Text>
-            </TouchableOpacity>
-          </View>
+          <ContatosEmergencia
+            contatos={gestacao.contatos || []}
+            icone="phone-outline"
+            aoTocar={(c) => ligar(c.telefone)}
+            aoSegurar={(c) => setContatoAberto({ contato: c })}
+            aoAdicionar={() => setContatoAberto({ contato: null })}
+            dica="Um toque liga. Segure para editar."
+          />
         </View>
 
         {/* Mala, enxoval e gastos */}
@@ -404,10 +379,10 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
         </View>
       </ScrollView>
 
-      <ContatoModal
+      <ContatoEmergenciaModal
         visivel={!!contatoAberto}
         contato={contatoAberto?.contato || null}
-        telefones={contatoAberto?.telefones || []}
+        relacoes={RELACOES_GESTACAO}
         aoSalvar={salvarContato}
         aoExcluir={excluirContato}
         aoFechar={() => setContatoAberto(null)}
