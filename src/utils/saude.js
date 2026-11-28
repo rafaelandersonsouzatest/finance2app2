@@ -257,6 +257,28 @@ export function buscarExames(busca) {
   );
 }
 
+// ---------- Busca rápida (1.20.4, pedido do usuário) ----------
+// No lugar da lista inteira aberta: um campo de busca e alguns botões dos mais
+// comuns. Busca: lista simples, no máximo `max`; quem começa com o texto vem
+// primeiro; sem texto, nada (a tela mostra os comuns).
+export const ESPECIALIDADES_COMUNS = ['clinicoGeral', 'pediatra', 'dentista', 'ginecologista', 'oftalmologista', 'dermatologista'];
+export const EXAMES_COMUNS = ['hemograma', 'glicemiaJejum', 'colesterol', 'urina1', 'usAbdome', 'raioX'];
+
+function buscaRapida(lista, busca, max) {
+  const b = semAcento(busca);
+  if (!b) return [];
+  const comeca = [];
+  const contem = [];
+  lista.forEach((x) => {
+    const nome = semAcento(x.rotulo);
+    if (nome.startsWith(b) || x.sinonimos.some((s) => s.startsWith(b))) comeca.push(x);
+    else if (nome.includes(b) || x.sinonimos.some((s) => s.includes(b))) contem.push(x);
+  });
+  return [...comeca, ...contem].slice(0, max);
+}
+export const buscaRapidaEspecialidades = (busca, max = 8) => buscaRapida(ESPECIALIDADES, busca, max);
+export const buscaRapidaExames = (busca, max = 8) => buscaRapida(EXAMES, busca, max);
+
 // Novo exame escolhido (com id — no "Como foi" cada pedido tem o seu).
 export const exameEscolhido = (exameId, nome) => {
   const x = exameDoId(exameId);

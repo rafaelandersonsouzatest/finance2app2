@@ -182,23 +182,43 @@ export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, p
 
 export const chaveGestacao = (doseId, gestacaoId) => `gest-${doseId}-${gestacaoId}`;
 
-// Grupos da tela, na ordem. `recolhido`: começa fechado.
+// Grupos da tela, na ordem. `recolhido`: começava fechado (até 1.20.3); desde
+// a 1.20.4 a tela mostra um grupo por vez (filtros com `curto`) e abre no
+// primeiro que não é recolhido (filtroInicial).
 export const GRUPOS_VACINA = [
-  { id: 'atrasada', titulo: 'Atrasadas', estados: ['atrasada'] },
-  { id: 'agora', titulo: 'Para agora', estados: ['agora', 'paraTomar'] },
-  { id: 'semRegistro', titulo: 'Sem registro', estados: ['semRegistro'] },
-  { id: 'proxima', titulo: 'Próximas', estados: ['proxima'] },
-  { id: 'recomendada', titulo: 'Recomendadas na rede particular', estados: ['recomendada'], recolhido: true },
-  { id: 'tomada', titulo: 'Tomadas', estados: ['tomada'], recolhido: true },
-  { id: 'futura', titulo: 'Mais para frente', estados: ['futura'], recolhido: true },
-  { id: 'foraDaIdade', titulo: 'Passaram da idade', estados: ['foraDaIdade'], recolhido: true },
-  { id: 'naoMarcada', titulo: 'Calendário do SUS', estados: ['naoMarcada'] },
+  { id: 'atrasada', titulo: 'Atrasadas', curto: 'Atrasadas', estados: ['atrasada'] },
+  { id: 'agora', titulo: 'Para agora', curto: 'Para agora', estados: ['agora', 'paraTomar'] },
+  { id: 'semRegistro', titulo: 'Sem registro', curto: 'Sem registro', estados: ['semRegistro'] },
+  { id: 'proxima', titulo: 'Próximas', curto: 'Próximas', estados: ['proxima'] },
+  { id: 'recomendada', titulo: 'Recomendadas na rede particular', curto: 'Particular', estados: ['recomendada'], recolhido: true },
+  { id: 'tomada', titulo: 'Tomadas', curto: 'Tomadas', estados: ['tomada'], recolhido: true },
+  { id: 'futura', titulo: 'Mais para frente', curto: 'Mais tarde', estados: ['futura'], recolhido: true },
+  { id: 'foraDaIdade', titulo: 'Passaram da idade', curto: 'Passaram da idade', estados: ['foraDaIdade'], recolhido: true },
+  { id: 'naoMarcada', titulo: 'Calendário do SUS', curto: 'Calendário do SUS', estados: ['naoMarcada'] },
 ];
 
 export function agruparVacinas(itens) {
   return GRUPOS_VACINA.map((g) => ({ ...g, itens: itens.filter((i) => g.estados.includes(i.estado)) })).filter(
     (g) => g.itens.length > 0
   );
+}
+
+// Filtro marcado ao abrir (1.20.4): o escolhido, se ainda existe; senão o
+// mais urgente (primeiro grupo não recolhido); senão o primeiro.
+export function filtroInicial(grupos, escolhido = null) {
+  if (escolhido && grupos.some((g) => g.id === escolhido)) return escolhido;
+  return (grupos.find((g) => !g.recolhido) || grupos[0])?.id || null;
+}
+
+// Busca em todos os grupos (1.20.4): nome da vacina, o que previne e a dose
+// (sem acento). Mantém a ordem dos grupos (o mais urgente primeiro).
+const semAcentoVacina = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export function buscarVacinas(grupos, busca) {
+  const b = semAcentoVacina(busca);
+  if (!b) return [];
+  return grupos
+    .flatMap((g) => g.itens)
+    .filter((i) => [i.vacina?.nome, i.vacina?.previne, i.def?.rotulo].some((t) => semAcentoVacina(t).includes(b)));
 }
 
 // ---------- Alterações no registro (sempre devolvem um registro novo) ----------

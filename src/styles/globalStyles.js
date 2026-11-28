@@ -2369,4 +2369,45 @@ export const globalStyles = StyleSheet.create({
   contatoTelefoneOpcaoAtiva: {
     backgroundColor: colors.primary + '15'
   },
+
+  // ---------- Busca no lugar das listas abertas (1.20.4) ----------
+  campoBusca: {
+    backgroundColor: colors.background,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.borderLight
+  },
+  campoBuscaAtivo: {
+    borderColor: colors.primary
+  },
+  campoBuscaTexto: {
+    color: colors.textPrimary,
+    fontSize: 16
+  },
+  buscaResultados: {
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    overflow: 'hidden'
+  },
+  buscaResultadoDivisoria: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight
+  },
+  // Filtro de vacinas marcado: a cor do grupo (atrasada, para agora, tomada...)
+  vacinaFiltroAtrasada: {
+    borderColor: colors.error,
+    backgroundColor: colors.error + '22'
+  },
+  vacinaFiltroAgora: {
+    borderColor: colors.pending,
+    backgroundColor: colors.pending + '22'
+  },
+  vacinaFiltroTomada: {
+    borderColor: colors.success,
+    backgroundColor: colors.success + '22'
+  },
+  vacinaFiltroParticular: {
+    borderColor: colors.decorativePurple,
+    backgroundColor: colors.decorativePurple + '22'
+  },
 });

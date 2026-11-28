@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.4',
+    data: '2026-11-28',
+    texto: 'Saúde: menos listas enormes na tela. Na consulta, a especialidade é um campo de busca com as mais comuns em botões (Pediatra, Dentista...); ao digitar, aparecem só as que combinam. Nos exames, o mesmo, e dá para marcar vários. Nas vacinas, uma busca no topo (procura em todas, com a situação de cada uma) e uma fileira de filtros — Atrasadas, Próximas, Tomadas... —, um grupo por vez, já abrindo no mais urgente.',
+  },
+  {
     versao: '1.20.3',
     data: '2026-11-28',
     texto: 'Saúde, Medidas e gráficos: a escolha entre a curva de menina ou de menino agora fica salva e não é perguntada de novo. Ela vai para o cadastro do membro; quem marcou "Prefiro não informar" continua assim, e a escolha vale só para os gráficos ("Curva de menina · Trocar").',

@@ -51,6 +51,12 @@ import {
   textoMedidas,
   tarefasPendentes,
   podeRegistrarComoFoi,
+  buscaRapidaEspecialidades,
+  buscaRapidaExames,
+  ESPECIALIDADES_COMUNS,
+  EXAMES_COMUNS,
+  especialidadePorId,
+  exameDoId,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -671,5 +677,26 @@ describe('lista de exames (1.19.7)', () => {
     const grupos = buscarExames('eco');
     expect(grupos.flatMap((g) => g.itens.map((x) => x.id))).toContain('ecocardiograma');
     expect(buscarExames('').reduce((n, g) => n + g.itens.length, 0)).toBeGreaterThan(70);
+  });
+});
+
+describe('busca rápida de especialidades e exames (1.20.4)', () => {
+  it('sem texto não mostra nada; quem começa com o texto vem primeiro; no máximo 8', () => {
+    expect(buscaRapidaEspecialidades('')).toEqual([]);
+    const ped = buscaRapidaEspecialidades('ped').map((e) => e.id);
+    expect(ped[0]).toBe('pediatra');
+    expect(ped).toEqual(expect.arrayContaining(['neuropediatra', 'odontopediatra', 'ortopedista']));
+    expect(buscaRapidaEspecialidades('a').length).toBeLessThanOrEqual(8);
+    expect(buscaRapidaEspecialidades('cardio').map((e) => e.id)).toContain('cardiologista'); // sinônimo
+  });
+
+  it('exames por nome ou apelido, sem acento', () => {
+    expect(buscaRapidaExames('hemog').map((x) => x.id)[0]).toBe('hemograma');
+    expect(buscaRapidaExames('ultrassom').length).toBeGreaterThan(1);
+  });
+
+  it('os comuns existem nas listas', () => {
+    ESPECIALIDADES_COMUNS.forEach((id) => expect(especialidadePorId(id)).toBeTruthy());
+    EXAMES_COMUNS.forEach((id) => expect(exameDoId(id)).toBeTruthy());
   });
 });

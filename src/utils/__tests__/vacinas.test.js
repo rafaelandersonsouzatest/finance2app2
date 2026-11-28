@@ -16,6 +16,8 @@ import {
   chaveGestacao,
   vacinasNoMes,
   registroVazio,
+  filtroInicial,
+  buscarVacinas,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -197,5 +199,28 @@ describe('arquivo do calendário', () => {
     const ids = doses.map((d) => d.id);
     expect(new Set(ids).size).toBe(ids.length);
     [...doses, ...recorrentes, ...gestacao].forEach((d) => expect(VACINAS[d.vacina]).toBeDefined());
+  });
+});
+
+describe('filtros e busca da tela (1.20.4)', () => {
+  const grupos = agruparVacinas(vacinasDoMembro({ nascimento: '2025-08-01', hoje: HOJE, registro: null })); // 15 meses
+
+  it('abre no grupo mais urgente; mantém o escolhido enquanto ele existir', () => {
+    expect(filtroInicial(grupos)).toBe(grupos.find((g) => !g.recolhido).id);
+    expect(filtroInicial(grupos)).toBe('atrasada');
+    expect(filtroInicial(grupos, 'futura')).toBe('futura');
+    expect(filtroInicial(grupos, 'naoExiste')).toBe('atrasada');
+    expect(filtroInicial([{ id: 'tomada', recolhido: true, itens: [] }])).toBe('tomada');
+    expect(filtroInicial([])).toBeNull();
+  });
+
+  it('busca em todos os grupos, sem acento, pelo nome ou pelo que previne', () => {
+    const hep = buscarVacinas(grupos, 'HEPATITE');
+    expect(hep.length).toBeGreaterThan(0);
+    expect(hep.every((i) => /hepatite/i.test(i.vacina.nome + i.vacina.previne))).toBe(true);
+    expect(new Set(hep.map((i) => i.estado)).size).toBeGreaterThan(0);
+    expect(buscarVacinas(grupos, 'paralisia').some((i) => i.vacina.nome.includes('VIP'))).toBe(true);
+    expect(buscarVacinas(grupos, 'rotavirus').length).toBeGreaterThan(0); // sem acento
+    expect(buscarVacinas(grupos, '')).toEqual([]);
   });
 });

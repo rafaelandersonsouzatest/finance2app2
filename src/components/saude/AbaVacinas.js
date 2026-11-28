@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
@@ -20,7 +20,10 @@ import {
   semOutra,
   aplicacoesDe,
   idadeEmMeses,
+  filtroInicial,
+  buscarVacinas,
 } from '../../utils/vacinas';
+import CampoBusca from '../CampoBusca';
 import VacinaDoseModal from './VacinaDoseModal';
 import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
 import OutraVacinaModal from './OutraVacinaModal';
@@ -31,6 +34,8 @@ import OutraVacinaModal from './OutraVacinaModal';
 // Quem é dono dos dados (a tela do membro) passa `registro` e
 // `aoSalvar(novoRegistro)`; aqui só se monta o registro novo.
 // `aoErro(mensagem)`: aviso de falha ao salvar.
+// 1.20.4 (pedido do usuário): busca no topo (em todos os grupos) e uma fileira
+// de filtros, um grupo por vez, no lugar dos grupos que abriam e fechavam.
 
 const ESTADO = {
   atrasada: { texto: 'Atrasada', estilo: globalStyles.vacinaEstadoAtrasada, cor: colors.error, icone: 'alert-circle-outline' },
@@ -45,6 +50,15 @@ const ESTADO = {
   naoMarcada: { texto: 'Não marcada', estilo: globalStyles.vacinaEstadoNeutro, cor: colors.textSecondary, icone: 'checkbox-blank-circle-outline' },
 };
 
+// Filtro marcado com a cor do grupo (o resto usa o azul).
+const FILTRO_ATIVO = {
+  atrasada: [globalStyles.vacinaFiltroAtrasada, globalStyles.vacinaEstadoAtrasada],
+  agora: [globalStyles.vacinaFiltroAgora, globalStyles.vacinaEstadoAgora],
+  tomada: [globalStyles.vacinaFiltroTomada, globalStyles.vacinaEstadoTomada],
+  recomendada: [globalStyles.vacinaFiltroParticular, globalStyles.vacinaEstadoParticular],
+};
+const FILTRO_ATIVO_PADRAO = [globalStyles.mercadoChipAtivo, globalStyles.modalOptionTextSelected];
+
 const ondeTexto = (onde) => (onde === 'sus' ? 'SUS' : onde === 'particular' ? 'Particular' : null);
 const dataTexto = (iso) => (iso ? formatarDataParaExibicao(iso).replace(/-/g, '/') : 'Data não lembrada');
 
@@ -55,7 +69,8 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
     [membro.dataNascimento, hoje, registro, gestacao]
   );
   const grupos = useMemo(() => agruparVacinas(itens), [itens]);
-  const [abertos, setAbertos] = useState({});
+  const [filtro, setFiltro] = useState(null);
+  const [busca, setBusca] = useState('');
   const [dose, setDose] = useState(null);
   const [doseVisivel, setDoseVisivel] = useState(false);
   const [variasVisivel, setVariasVisivel] = useState(false);
@@ -70,6 +85,10 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   const paraMarcar = itens.filter(
     (i) => i.tipo === 'dose' && !['tomada', 'futura', 'proxima'].includes(i.estado)
   );
+
+  const filtroAtual = filtroInicial(grupos, filtro);
+  const grupoAtual = grupos.find((g) => g.id === filtroAtual);
+  const encontradas = useMemo(() => buscarVacinas(grupos, busca), [grupos, busca]);
 
   const gravar = (novo) => {
     vibrarSucesso();
@@ -156,23 +175,45 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         </TouchableOpacity>
       </View>
 
-      {grupos.map((g) => {
-        const aberto = abertos[g.id] ?? !g.recolhido;
-        return (
-          <View key={g.id} style={{ marginBottom: 12 }}>
-            <TouchableOpacity
-              style={[globalStyles.rowBetween, { marginBottom: 8 }]}
-              onPress={() => setAbertos((a) => ({ ...a, [g.id]: !aberto }))}
-            >
-              <Text style={globalStyles.mercadoSecaoTitulo}>
-                {g.titulo} ({g.itens.length})
-              </Text>
-              <MaterialCommunityIcons name={aberto ? 'chevron-up' : 'chevron-down'} size={22} color={colors.textSecondary} />
-            </TouchableOpacity>
-            {aberto && g.itens.map(linha)}
-          </View>
-        );
-      })}
+      <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar vacina. Ex: BCG, gripe" ativo={!!busca.trim()} />
+
+      {busca.trim() ? (
+        <View style={{ marginTop: 12, marginBottom: 12 }}>
+          {encontradas.length === 0 ? (
+            <Text style={globalStyles.listItemSubtitle}>Nenhuma vacina com "{busca.trim()}". Se não está no calendário, use "Outra vacina".</Text>
+          ) : (
+            encontradas.map(linha)
+          )}
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
+          >
+            {grupos.map((g) => {
+              const ativo = g.id === filtroAtual;
+              const [estiloChip, estiloTexto] = FILTRO_ATIVO[g.id] || FILTRO_ATIVO_PADRAO;
+              return (
+                <TouchableOpacity
+                  key={g.id}
+                  style={[globalStyles.mercadoChip, { paddingHorizontal: 12, paddingVertical: 8 }, ativo && estiloChip]}
+                  onPress={() => {
+                    vibrarLeve();
+                    setFiltro(g.id);
+                  }}
+                >
+                  <Text style={[globalStyles.modalOptionText, ativo && estiloTexto]}>
+                    {g.curto} {g.itens.length}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          <View style={{ marginBottom: 12 }}>{grupoAtual?.itens.map(linha)}</View>
+        </>
+      )}
 
       {outras.length > 0 && (
         <View style={{ marginBottom: 12 }}>
