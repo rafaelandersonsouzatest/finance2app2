@@ -31,7 +31,7 @@ import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
 import ResumoFicha from '../components/saude/ResumoFicha';
 import ComoFoiModal from '../components/saude/ComoFoiModal';
-import { registrosDoMembro } from '../utils/crescimento';
+import { registrosDoMembro, sexoDaCurva } from '../utils/crescimento';
 import ConfirmarComparecimentoModal from '../components/saude/ConfirmarComparecimentoModal';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
@@ -600,7 +600,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         idadeMeses={idadeEmMeses(membro.dataNascimento, hoje)}
         historico={
           comoFoiVisivel
-            ? { registros: registrosDoMembro(itens, ficha, membroId), sexo: membro.sexo || null, nascimento: membro.dataNascimento || null }
+            ? { registros: registrosDoMembro(itens, ficha, membroId), sexo: sexoDaCurva(membro, ficha).sexo, nascimento: membro.dataNascimento || null }
             : null
         }
         ocupado={salvando}

@@ -33,6 +33,8 @@ import {
   situacaoDaPressao,
   usaReferenciaDePressao,
   diaComHora,
+  sexoDaCurva,
+  ondeSalvarSexoDaCurva,
 } from '../utils/crescimento';
 import GraficoMedidas from '../components/saude/GraficoMedidas';
 import AdicionarMedidaModal from '../components/saude/AdicionarMedidaModal';
@@ -77,7 +79,7 @@ function ticksDaFaixa(faixa) {
 
 export default function MedidasSaudeScreen({ route, navigation }) {
   const { membroId } = route.params || {};
-  const { membros, loading } = useMembros();
+  const { membros, loading, atualizarMembro } = useMembros();
   const { fichaDe, salvarFicha } = useFichasSaude();
   const { itens } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
@@ -109,7 +111,10 @@ export default function MedidasSaudeScreen({ route, navigation }) {
 
   const atual = abas.includes(indicador) ? indicador : abas[0] || null;
   const ind = indicadorPorId(atual);
-  const sexoCurva = membro?.sexo === 'masculino' || membro?.sexo === 'feminino' ? membro.sexo : sexoTemp;
+  // Curva de menina/menino (1.20.3): a escolha fica salva — no cadastro, ou
+  // só nos gráficos para quem preferiu não informar (sexoDaCurva).
+  const curvaSalva = sexoDaCurva(membro, ficha);
+  const sexoCurva = curvaSalva.sexo || sexoTemp;
   const usaCurva = !!ind?.curva && nascimento && idadeHoje !== null && idadeHoje <= ind.curva;
   const comCurva = usaCurva && temCurva(atual, sexoCurva, idadeHoje);
   const faixas = usaCurva ? faixasDoIndicador(atual) : [];
@@ -225,6 +230,19 @@ export default function MedidasSaudeScreen({ route, navigation }) {
     setEditando(null);
     setModalVisivel(true);
   };
+  const escolherCurva = async (sexo) => {
+    if (!sexo) return;
+    setSexoTemp(sexo); // mostra na hora, enquanto salva
+    setErro(null);
+    try {
+      if (ondeSalvarSexoDaCurva(membro) === 'ficha') await salvarFicha(membroId, { sexoCurva: sexo });
+      else await atualizarMembro(membroId, { sexo });
+    } catch (e) {
+      console.error('Erro ao salvar a curva:', e);
+      setErro('Não foi possível guardar a escolha. Confira a internet e tente de novo.');
+    }
+  };
+
   const salvarMedicao = async (medicao) => {
     setSalvando(true);
     setErro(null);
@@ -297,13 +315,27 @@ export default function MedidasSaudeScreen({ route, navigation }) {
                 <>
                   <Text style={globalStyles.listItemTitle}>Qual curva mostrar?</Text>
                   <Text style={globalStyles.listItemSubtitle}>
-                    As curvas de crescimento são diferentes para meninos e meninas. Para não perguntar de novo, informe o sexo na
-                    Ficha.
+                    {ondeSalvarSexoDaCurva(membro) === 'ficha'
+                      ? 'As curvas de crescimento são diferentes para meninos e meninas. A escolha vale só para os gráficos (o cadastro continua "Prefiro não informar").'
+                      : `As curvas de crescimento são diferentes para meninos e meninas. A escolha fica salva no cadastro de ${membro.nome} (dá para mudar na Ficha).`}
                   </Text>
-                  <EscolherSexo valor={sexoTemp} aoEscolher={setSexoTemp} opcoes={SEXO_DA_CURVA} />
+                  <EscolherSexo valor={sexoTemp} aoEscolher={escolherCurva} opcoes={SEXO_DA_CURVA} />
                 </>
               ) : (
                 <>
+                  {usaCurva && curvaSalva.soNosGraficos && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                      <Text style={globalStyles.listItemSubtitle}>
+                        Curva de {curvaSalva.sexo === 'feminino' ? 'menina' : 'menino'} ·{' '}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => escolherCurva(curvaSalva.sexo === 'feminino' ? 'masculino' : 'feminino')}
+                        style={{ paddingVertical: 4 }}
+                      >
+                        <Text style={globalStyles.gestacaoLink}>Trocar</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                   {usaCurva && faixas.length > 1 && (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
                       {faixas.map((f) => chip(f.id, f.rotulo, f.id === faixa?.id, () => setFaixaId(f.id)))}
@@ -389,7 +421,7 @@ export default function MedidasSaudeScreen({ route, navigation }) {
         medicao={editando}
         grupoInicial={ind?.grupo}
         idadeMeses={idadeHoje}
-        historico={{ registros, sexo: membro.sexo || null, nascimento }}
+        historico={{ registros, sexo: sexoCurva, nascimento }}
         hoje={hoje}
         ocupado={salvando}
         aoSalvar={salvarMedicao}

@@ -114,6 +114,19 @@ export function curvaNaFaixa(indicador, sexo, faixa, passo = 0.5) {
 export const temCurva = (indicador, sexo, meses) =>
   !!indicadorPorId(indicador)?.curva && (sexo === 'masculino' || sexo === 'feminino') && meses !== null && meses <= indicadorPorId(indicador).curva;
 
+// Qual curva (menina/menino) usar para o membro (1.20.3). O sexo do cadastro
+// vale primeiro. Quem marcou "Prefiro não informar" escolhe a curva nos
+// gráficos e ela fica só na ficha (`ficha.sexoCurva`), sem mexer no cadastro
+// (decisão do usuário). `soNosGraficos`: a tela mostra "Curva de ... · Trocar".
+const ehSexoDaCurva = (s) => s === 'masculino' || s === 'feminino';
+export function sexoDaCurva(membro, ficha) {
+  if (ehSexoDaCurva(membro?.sexo)) return { sexo: membro.sexo, soNosGraficos: false };
+  if (membro?.sexo === 'naoInformar' && ehSexoDaCurva(ficha?.sexoCurva)) return { sexo: ficha.sexoCurva, soNosGraficos: true };
+  return { sexo: null, soNosGraficos: false };
+}
+// Onde guardar a escolha feita nos gráficos.
+export const ondeSalvarSexoDaCurva = (membro) => (membro?.sexo === 'naoInformar' ? 'ficha' : 'membro');
+
 // Frase neutra sobre um ponto (decisão do usuário: sem diagnóstico).
 export function situacaoDoPonto(indicador, z) {
   const [min, max] = indicadorPorId(indicador)?.faixaEsperada || [-2, 2];
@@ -274,7 +287,7 @@ export const semMedicao = (lista, id) => (lista || []).filter((m) => m.id !== id
 // nascimento } (registrosDoMembro + dados do membro).
 const CAMPO_DO_INDICADOR = { peso: 'peso', altura: 'altura', perimetroCefalico: 'cabeca', cintura: 'cintura' };
 const PADRAO_ADULTO = { peso: 70, altura: 170, perimetroCefalico: 56, cintura: 85 };
-const sexoDaCurva = (sexo) => (sexo === 'masculino' || sexo === 'feminino' ? sexo : 'feminino');
+const sexoDaRoleta = (sexo) => (sexo === 'masculino' || sexo === 'feminino' ? sexo : 'feminino');
 const diasEntre = (a, b) => Math.abs(diaJuliano(a) - diaJuliano(b));
 
 // Registro com valor do campo mais perto da data (fora o de id `ignorar`).
@@ -291,7 +304,7 @@ function maisPerto(registros, campo, data, ignorar) {
 // Mediana da OMS para a idade (peso depois dos 10 anos: IMC mediano × altura mediana²).
 function medianaDaIdade(campo, sexo, meses) {
   if (meses === null || meses < 0) return null;
-  const s = sexoDaCurva(sexo);
+  const s = sexoDaRoleta(sexo);
   const lms = lmsNaIdade(CAMPO_DO_INDICADOR[campo], s, meses);
   if (lms) return valorNoZ(lms, 0);
   if (campo === 'peso') {

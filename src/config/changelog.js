@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.3',
+    data: '2026-11-28',
+    texto: 'Saúde, Medidas e gráficos: a escolha entre a curva de menina ou de menino agora fica salva e não é perguntada de novo. Ela vai para o cadastro do membro; quem marcou "Prefiro não informar" continua assim, e a escolha vale só para os gráficos ("Curva de menina · Trocar").',
+  },
+  {
     versao: '1.20.2',
     data: '2026-11-27',
     texto: 'Contatos de emergência em cards, na Ficha de Saúde e na Gestação: dá para ter vários, e o card pontilhado "Adicionar" abre uma janelinha com "Escolher da agenda", o nome que aparece no app, quem é e o telefone. Quando o contato da agenda tem o mesmo número salvo de vários jeitos (com 0, operadora, +55, sem o 9), o app junta e mostra cada número uma vez só, arrumado. O contato que já estava na Ficha vira o primeiro card.',

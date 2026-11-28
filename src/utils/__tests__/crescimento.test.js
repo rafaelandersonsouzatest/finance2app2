@@ -1,4 +1,6 @@
 import {
+  sexoDaCurva,
+  ondeSalvarSexoDaCurva,
   lmsNaIdade,
   valorNoZ,
   zDoValor,
@@ -219,5 +221,20 @@ describe('sexo', () => {
     expect(podeTerGestacao('1990-01-01', '2026-11-27')).toBe(true);
     expect(sexoValido('feminino')).toBe('feminino');
     expect(sexoValido('x')).toBeNull();
+  });
+});
+
+describe('qual curva usar (1.20.3)', () => {
+  it('cadastro primeiro; "prefiro não informar" usa a escolha dos gráficos; sem nada, pergunta', () => {
+    expect(sexoDaCurva({ sexo: 'feminino' }, { sexoCurva: 'masculino' })).toEqual({ sexo: 'feminino', soNosGraficos: false });
+    expect(sexoDaCurva({ sexo: 'naoInformar' }, { sexoCurva: 'masculino' })).toEqual({ sexo: 'masculino', soNosGraficos: true });
+    expect(sexoDaCurva({ sexo: 'naoInformar' }, null)).toEqual({ sexo: null, soNosGraficos: false });
+    expect(sexoDaCurva({ sexo: null }, { sexoCurva: 'feminino' })).toEqual({ sexo: null, soNosGraficos: false });
+  });
+
+  it('a escolha vai para o cadastro, menos de quem preferiu não informar', () => {
+    expect(ondeSalvarSexoDaCurva({ sexo: null })).toBe('membro');
+    expect(ondeSalvarSexoDaCurva({})).toBe('membro');
+    expect(ondeSalvarSexoDaCurva({ sexo: 'naoInformar' })).toBe('ficha');
   });
 });
