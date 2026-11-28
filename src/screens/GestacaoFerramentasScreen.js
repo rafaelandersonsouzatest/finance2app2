@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Linking } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Contact, requestPermissionsAsync } from 'expo-contacts';
+import { escolherContatoDaAgenda } from '../utils/agendaDoCelular';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
@@ -158,21 +158,13 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
     Linking.openURL(`tel:${telefoneParaLigar(telefone)}`).catch((e) => falhou(e, 'Não foi possível abrir a ligação neste aparelho.'));
   };
   const escolherDaAgenda = async () => {
-    try {
-      const { granted } = await requestPermissionsAsync();
-      if (!granted) {
-        setContatoAberto({ contato: null, telefones: [] });
-        return;
-      }
-      const c = await Contact.presentPicker();
-      if (!c) return;
-      const [nome, fones] = await Promise.all([c.getFullName(), c.getPhones()]);
-      const telefones = [...new Set((fones || []).map((f) => f.number).filter(Boolean))];
-      setContatoAberto({ contato: { nome: nome || '', telefone: telefones[0] || '' }, telefones });
-    } catch (e) {
-      console.warn('Agenda indisponível:', e?.message);
+    const r = await escolherContatoDaAgenda();
+    if (!r) return;
+    if (r.indisponivel) {
       setContatoAberto({ contato: null, telefones: [] });
+      return;
     }
+    setContatoAberto({ contato: { nome: r.nome, telefone: r.telefones[0] || '' }, telefones: r.telefones });
   };
   const salvarContato = async (dados) => {
     const id = dados.id || Date.now().toString(36);

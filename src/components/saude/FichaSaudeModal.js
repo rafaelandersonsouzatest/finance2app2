@@ -9,6 +9,7 @@ import EscolherSexo from './EscolherSexo';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
+import { escolherContatoDaAgenda } from '../../utils/agendaDoCelular';
 import { planoParaSalvar, fichaCompletaParaSalvar, TIPOS_SANGUINEOS, TIPOS_ALERGIA } from '../../utils/saude';
 
 // Saúde: editar a ficha de um membro (2026-11-25; completa na 1.19.1) —
@@ -38,6 +39,8 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const [contato, setContato] = useState(vazio);
   const [medico, setMedico] = useState(vazio);
   const [outrasInfos, setOutrasInfos] = useState('');
+  const [telefonesDaAgenda, setTelefonesDaAgenda] = useState([]);
+  const [agendaIndisponivel, setAgendaIndisponivel] = useState(false);
 
   useEffect(() => {
     if (!visivel) return;
@@ -57,7 +60,20 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
     setContato({ ...vazio, ...(ficha?.contato || {}) });
     setMedico({ ...vazio, ...(ficha?.medico || {}) });
     setOutrasInfos(ficha?.outrasInfos || '');
+    setTelefonesDaAgenda([]);
+    setAgendaIndisponivel(false);
   }, [visivel]);
+
+  // Contato de emergência da agenda do celular (1.20.1). Mais de um número:
+  // a pessoa escolhe qual nos chips. Sem agenda: continua digitando.
+  const escolherDaAgenda = async () => {
+    const r = await escolherContatoDaAgenda();
+    if (!r) return;
+    setAgendaIndisponivel(!!r.indisponivel);
+    if (r.indisponivel) return;
+    setTelefonesDaAgenda(r.telefones);
+    setContato((c) => ({ ...c, nome: r.nome || c.nome, telefone: r.telefones[0] || '' }));
+  };
 
   const salvar = () =>
     aoSalvar({
@@ -195,7 +211,21 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
           />
 
           {titulo('Contato de emergência')}
+          <TouchableOpacity style={[globalStyles.botaoContorno, { paddingVertical: 10, marginBottom: 8 }]} onPress={escolherDaAgenda}>
+            <MaterialCommunityIcons name="account-search-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+            <Text style={globalStyles.botaoContornoTexto}>Escolher da agenda</Text>
+          </TouchableOpacity>
+          {agendaIndisponivel && (
+            <Text style={globalStyles.helperText}>Não deu para abrir a agenda. Digite o nome e o telefone.</Text>
+          )}
           {entrada(contato.nome, (v) => setContato((c) => ({ ...c, nome: v })), 'Nome')}
+          {telefonesDaAgenda.length > 1 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {telefonesDaAgenda.map((t) =>
+                chip(t, t, contato.telefone === t, () => setContato((c) => ({ ...c, telefone: t })))
+              )}
+            </View>
+          )}
           <View style={{ marginTop: 8 }}>
             {entrada(contato.telefone, (v) => setContato((c) => ({ ...c, telefone: v })), 'Telefone', {
               keyboardType: 'phone-pad',

@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.1',
+    data: '2026-11-27',
+    texto: 'Saúde: na Ficha, o contato de emergência pode ser escolhido da agenda do celular ("Escolher da agenda"), sem precisar digitar. Se o contato tiver mais de um número, é só tocar no que vale. Continua dando para digitar.',
+  },
+  {
     versao: '1.20.0',
     data: '2026-11-27',
     texto: 'Novo módulo Gestação, no Início: semana e dias, o tamanho do bebê comparado a um alimento (dá para ver todas as semanas), textos de cada semana sobre o bebê, o seu corpo e uma dica, e os próximos compromissos. Pré-natal com as consultas feitas e os exames de cada trimestre (a rotina do Ministério da Saúde e o que o médico pode pedir), já ligado à Saúde e ao calendário. Ultrassons com o peso do bebê no gráfico e o percentil (curva de Hadlock ou da OMS, à sua escolha), comparando com a gestação anterior e sugerindo a data do ultrassom quando a diferença é grande. Ganho de peso com a faixa do seu IMC e pressão com a referência da gestação. Cronômetro de contrações, contador de movimentos, sinais de alerta com o SAMU e contatos de emergência escolhidos da agenda. Mala da maternidade e enxoval prontos (nos módulos Malas e Mercado), "Dúvidas e dicas" (direitos, alimentação e mais) e, quando o bebê nasce, ele vira membro da família com as medidas do nascimento.',
