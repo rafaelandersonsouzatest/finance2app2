@@ -150,6 +150,13 @@ export default function VacinaDoseModal({
                 variante,
                 setVariante
               )}
+              {/* 1.20.6: a mais comum no lugar marcado em "Onde?" (nenhuma opção some) */}
+              {!!item.vacina?.dicas?.[onde] && (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 8 }}>
+                  <MaterialCommunityIcons name="lightbulb-on-outline" size={18} color={colors.textSecondary} style={{ marginRight: 6, marginTop: 1 }} />
+                  <Text style={[globalStyles.helperText, { flex: 1 }]}>{item.vacina.dicas[onde]}</Text>
+                </View>
+              )}
             </>
           )}
 

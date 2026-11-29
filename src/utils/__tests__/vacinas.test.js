@@ -222,6 +222,16 @@ describe('arquivo do calendário', () => {
     expect(new Set(ids).size).toBe(ids.length);
     [...doses, ...recorrentes, ...gestacao].forEach((d) => expect(VACINAS[d.vacina]).toBeDefined());
   });
+
+  it('toda vacina com "Qual vacina?" tem dica do SUS e do particular (1.20.6)', () => {
+    Object.entries(VACINAS)
+      .filter(([, v]) => v.variantes)
+      .forEach(([id, v]) => {
+        expect([id, typeof v.dicas?.sus, typeof v.dicas?.particular]).toEqual([id, 'string', 'string']);
+        expect(v.dicas.sus.length).toBeGreaterThan(5);
+        expect(v.dicas.particular.length).toBeGreaterThan(5);
+      });
+  });
 });
 
 describe('filtros e busca da tela (1.20.4)', () => {

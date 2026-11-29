@@ -29,6 +29,10 @@
 //       registrada com essa variante (1.20.5: 3ª do rotavírus, só da
 //       pentavalente); aí ela é cobrada como rotina (próxima, atrasada...).
 
+// `dicas` (1.20.6, ideia do usuário): qual é a mais comum em cada lugar,
+// mostrada embaixo de "Qual vacina?" conforme o "Onde?". Nenhuma opção some —
+// o SUS às vezes aplica outra (ex.: ACWY no lugar da Meningo C). Toda vacina
+// com `variantes` tem as duas (teste). Textos com "normalmente": isso muda.
 export const VACINAS = {
   bcg: { nome: 'BCG', previne: 'formas graves de tuberculose' },
   hepb: { nome: 'Hepatite B', previne: 'hepatite B' },
@@ -36,29 +40,94 @@ export const VACINAS = {
     nome: 'Penta',
     previne: 'difteria, tétano, coqueluche, Hib e hepatite B',
     variantes: ['Penta', 'Hexa'],
+    dicas: { sus: 'No posto, é a Penta.', particular: 'Na clínica, normalmente é a Hexa (protege também da pólio).' },
   },
   vip: { nome: 'Poliomielite (VIP)', previne: 'paralisia infantil' },
-  rota: { nome: 'Rotavírus', previne: 'diarreia grave por rotavírus', variantes: ['Monovalente', 'Pentavalente'] },
+  rota: {
+    nome: 'Rotavírus',
+    previne: 'diarreia grave por rotavírus',
+    variantes: ['Monovalente', 'Pentavalente'],
+    dicas: {
+      sus: 'No posto, é a Monovalente (2 doses).',
+      particular: 'Na clínica, veja a etiqueta: Rotarix (GSK) é a Monovalente; RotaTeq (MSD) é a Pentavalente (3 doses).',
+    },
+  },
   pneumo: {
     nome: 'Pneumocócica',
     previne: 'pneumonia, meningite e otite',
     variantes: ['VPC10', 'VPC13', 'VPC15', 'VPC20', 'VPP23'],
+    dicas: {
+      sus: 'No posto, a de criança é a VPC10 (o SUS está passando para a VPC20). A VPP23 é para grupos especiais.',
+      particular: 'Na clínica, normalmente VPC13, VPC15 ou VPC20 — o número está no nome (ex.: Prevenar 20 = VPC20).',
+    },
   },
   // ACWY: muitos postos aplicam no lugar da Meningo C (cobre a C) — 1.20.5
-  menc: { nome: 'Meningocócica C', previne: 'meningite C', variantes: ['Meningo C', 'ACWY'] },
+  menc: {
+    nome: 'Meningocócica C',
+    previne: 'meningite C',
+    variantes: ['Meningo C', 'ACWY'],
+    dicas: {
+      sus: 'No posto, é a Meningo C — ou a ACWY em alguns lugares (ela também protege da C).',
+      particular: 'Na clínica, normalmente é a ACWY (protege também da C).',
+    },
+  },
   menacwy: { nome: 'Meningocócica ACWY', previne: 'meningite A, C, W e Y' },
   menb: { nome: 'Meningocócica B', previne: 'meningite B' },
-  influenza: { nome: 'Gripe (Influenza)', previne: 'gripe', variantes: ['Trivalente', 'Tetravalente', 'Alta concentração'] },
+  influenza: {
+    nome: 'Gripe (Influenza)',
+    previne: 'gripe',
+    variantes: ['Trivalente', 'Tetravalente', 'Alta concentração'],
+    dicas: {
+      sus: 'No posto, é a Trivalente (Butantan).',
+      particular: 'Na clínica, Trivalente ou Tetravalente — o nome está na etiqueta. Alta concentração é só a partir de 60 anos.',
+    },
+  },
   covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19' },
   fa: { nome: 'Febre amarela', previne: 'febre amarela' },
-  scr: { nome: 'Tríplice viral', previne: 'sarampo, caxumba e rubéola', variantes: ['Tríplice viral', 'Tetraviral'] },
-  varicela: { nome: 'Varicela', previne: 'catapora', variantes: ['Varicela', 'Tetraviral'] },
+  scr: {
+    nome: 'Tríplice viral',
+    previne: 'sarampo, caxumba e rubéola',
+    variantes: ['Tríplice viral', 'Tetraviral'],
+    dicas: {
+      sus: 'No posto, normalmente é a Tríplice viral; a Tetraviral (com a varicela junto) aparece em alguns lugares.',
+      particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',
+    },
+  },
+  varicela: {
+    nome: 'Varicela',
+    previne: 'catapora',
+    variantes: ['Varicela', 'Tetraviral'],
+    dicas: {
+      sus: 'No posto, normalmente é a Varicela; a Tetraviral (com a tríplice viral junto) aparece em alguns lugares.',
+      particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',
+    },
+  },
   hepa: { nome: 'Hepatite A', previne: 'hepatite A' },
-  dtp: { nome: 'DTP (tríplice bacteriana)', previne: 'difteria, tétano e coqueluche', variantes: ['DTP', 'DTPa'] },
-  dt: { nome: 'Dupla adulto (dT)', previne: 'difteria e tétano', variantes: ['dT', 'dTpa'] },
+  dtp: {
+    nome: 'DTP (tríplice bacteriana)',
+    previne: 'difteria, tétano e coqueluche',
+    variantes: ['DTP', 'DTPa'],
+    dicas: { sus: 'No posto, é a DTP.', particular: 'Na clínica, normalmente é a DTPa (acelular, costuma dar menos reação).' },
+  },
+  dt: {
+    nome: 'Dupla adulto (dT)',
+    previne: 'difteria e tétano',
+    variantes: ['dT', 'dTpa'],
+    dicas: { sus: 'No posto, é a dT.', particular: 'Na clínica, normalmente é a dTpa (protege também da coqueluche).' },
+  },
   dtpa: { nome: 'dTpa', previne: 'difteria, tétano e coqueluche (protege o bebê)' },
-  hpv: { nome: 'HPV', previne: 'HPV (câncer de colo do útero, ânus, pênis e garganta)', variantes: ['HPV4', 'HPV9'] },
-  dengue: { nome: 'Dengue', previne: 'dengue', variantes: ['Qdenga', 'Butantan-DV'] },
+  hpv: {
+    nome: 'HPV',
+    previne: 'HPV (câncer de colo do útero, ânus, pênis e garganta)',
+    variantes: ['HPV4', 'HPV9'],
+    dicas: { sus: 'No posto, é a HPV4.', particular: 'Na clínica, normalmente é a HPV9.' },
+  },
+  dengue: {
+    nome: 'Dengue',
+    previne: 'dengue',
+    variantes: ['Qdenga', 'Butantan-DV'],
+    dicas: { sus: 'No posto, é a Qdenga — ou a Butantan-DV, onde ela já chegou.', particular: 'Na clínica, é a Qdenga.' },
+  },
   zoster: { nome: 'Herpes zóster', previne: 'herpes-zóster (cobreiro)' },
   vsr: { nome: 'VSR', previne: 'bronquiolite e infecção grave pelo vírus sincicial respiratório' },
 };
@@ -164,6 +233,7 @@ const RECORRENTES_BR = [
     vacina: 'influenza',
     rotulo: 'Todo ano',
     porCampanha: true,
+    nota: 'Criança até 8 anos tomando pela primeira vez: 2 doses, com 30 dias de intervalo. Depois, 1 por ano.',
     faixas: [
       [6, 5 * ANO + 11],
       [60 * ANO, null],
