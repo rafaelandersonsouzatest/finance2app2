@@ -67,6 +67,28 @@ describe('estado de cada dose', () => {
     expect(estadoDe(itens, 'vip-reforco-1')).toBe('agora');
   });
 
+  it('3ª dose do rotavírus só aparece com a pentavalente (1.20.5)', () => {
+    const nasc = '2026-06-25'; // 5 meses
+    const semPenta = vacinasDoMembro({ nascimento: nasc, hoje: HOJE, registro: comDose(null, 'rota-1', { variante: 'Monovalente' }) });
+    expect(estadoDe(semPenta, 'rota-3')).toBeUndefined();
+    const nada = vacinasDoMembro({ nascimento: nasc, hoje: HOJE, registro: null });
+    expect(estadoDe(nada, 'rota-3')).toBeUndefined();
+    const penta = comDose(null, 'rota-2', { data: '2026-10-25', variante: 'Pentavalente' });
+    expect(estadoDe(vacinasDoMembro({ nascimento: nasc, hoje: HOJE, registro: penta }), 'rota-3')).toBe('proxima');
+    expect(estadoDe(vacinasDoMembro({ nascimento: '2026-04-01', hoje: HOJE, registro: penta }), 'rota-3')).toBe('atrasada'); // 7 meses
+    expect(estadoDe(vacinasDoMembro({ nascimento: '2026-01-01', hoje: HOJE, registro: penta }), 'rota-3')).toBe('foraDaIdade'); // 10 meses
+    const tomada = comDose(penta, 'rota-3', { data: '2026-11-20' });
+    expect(estadoDe(vacinasDoMembro({ nascimento: nasc, hoje: HOJE, registro: tomada }), 'rota-3')).toBe('tomada');
+  });
+
+  it('Meningo C pode ser registrada como ACWY (1.20.5)', () => {
+    expect(VACINAS.menc.variantes).toContain('ACWY');
+    const registro = comDose(null, 'menc-1', { data: '2026-01-10', variante: 'ACWY', onde: 'sus' });
+    const menc = vacinasDoMembro({ nascimento: '2025-10-01', hoje: HOJE, registro }).find((i) => i.chave === 'menc-1');
+    expect(menc.estado).toBe('tomada');
+    expect(menc.registro.variante).toBe('ACWY');
+  });
+
   it('tomada vale para o SUS e para o particular (uma dose só)', () => {
     const registro = comDose(null, 'penta-1', { data: '2026-11-20', variante: 'Hexa', onde: 'particular' });
     const penta = vacinasDoMembro({ nascimento: '2026-09-25', hoje: HOJE, registro }).find((i) => i.chave === 'penta-1');

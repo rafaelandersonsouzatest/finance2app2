@@ -79,10 +79,14 @@ function ultimaAplicacao(registro, recorrenteId) {
 function estadoDaDose(dose, meses, registro) {
   const tomada = registro.doses[dose.id];
   if (tomada) return { estado: 'tomada', registro: tomada };
-  if (meses === null) return dose.rede === 'particular' ? null : { estado: 'naoMarcada' };
+  // Dose que depende da vacina escolhida (3ª do rotavírus só da pentavalente):
+  // sem ela, não aparece; com ela, é cobrada como rotina.
+  if (dose.soSe && !dose.soSe.doses.some((id) => registro.doses[id]?.variante === dose.soSe.variante)) return null;
+  const rotina = dose.rede !== 'particular' || !!dose.soSe;
+  if (meses === null) return rotina ? { estado: 'naoMarcada' } : null;
 
   const noPrazo = dose.limite === undefined || meses <= dose.limite;
-  if (dose.rede === 'particular') {
+  if (!rotina) {
     return meses >= dose.idade && noPrazo ? { estado: 'recomendada' } : null;
   }
   if (dose.tipo === 'semRegistro') {

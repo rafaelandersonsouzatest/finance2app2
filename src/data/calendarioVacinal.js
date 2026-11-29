@@ -24,7 +24,10 @@
 //       como "Recomendada (particular)", nunca como atrasada);
 //   tipo: 'dose' (rotina com idade) ou 'semRegistro' (esquema que um
 //       adolescente/adulto pode ter feito lá atrás: o app não cobra, pergunta);
-//   nota: observação curta mostrada na tela.
+//   nota: observação curta mostrada na tela;
+//   soSe: { doses, variante } — a dose só existe se uma dessas doses foi
+//       registrada com essa variante (1.20.5: 3ª do rotavírus, só da
+//       pentavalente); aí ela é cobrada como rotina (próxima, atrasada...).
 
 export const VACINAS = {
   bcg: { nome: 'BCG', previne: 'formas graves de tuberculose' },
@@ -41,7 +44,8 @@ export const VACINAS = {
     previne: 'pneumonia, meningite e otite',
     variantes: ['VPC10', 'VPC13', 'VPC15', 'VPC20', 'VPP23'],
   },
-  menc: { nome: 'Meningocócica C', previne: 'meningite C' },
+  // ACWY: muitos postos aplicam no lugar da Meningo C (cobre a C) — 1.20.5
+  menc: { nome: 'Meningocócica C', previne: 'meningite C', variantes: ['Meningo C', 'ACWY'] },
   menacwy: { nome: 'Meningocócica ACWY', previne: 'meningite A, C, W e Y' },
   menb: { nome: 'Meningocócica B', previne: 'meningite B' },
   influenza: { nome: 'Gripe (Influenza)', previne: 'gripe', variantes: ['Trivalente', 'Tetravalente', 'Alta concentração'] },
@@ -74,6 +78,16 @@ const DOSES_BR = [
   { id: 'penta-2', vacina: 'penta', rotulo: '2ª dose', idade: 4, limite: 6 * ANO + 11, rede: 'sus' },
   { id: 'vip-2', vacina: 'vip', rotulo: '2ª dose', idade: 4, limite: 4 * ANO + 11, rede: 'sus' },
   { id: 'rota-2', vacina: 'rota', rotulo: '2ª dose', idade: 4, limite: 23, rede: 'sus' },
+  {
+    id: 'rota-3',
+    vacina: 'rota',
+    rotulo: '3ª dose (só da pentavalente)',
+    idade: 6,
+    limite: 7,
+    rede: 'particular',
+    soSe: { doses: ['rota-1', 'rota-2'], variante: 'Pentavalente' },
+    nota: 'A pentavalente (rede particular) tem 3 doses; a monovalente do SUS, 2. Até cerca de 8 meses.',
+  },
   { id: 'pneumo-2', vacina: 'pneumo', rotulo: '2ª dose', idade: 4, limite: 4 * ANO + 11, rede: 'sus' },
   { id: 'menc-2', vacina: 'menc', rotulo: '2ª dose', idade: 5, limite: 9 * ANO + 11, rede: 'sus' },
   { id: 'penta-3', vacina: 'penta', rotulo: '3ª dose', idade: 6, limite: 6 * ANO + 11, rede: 'sus' },

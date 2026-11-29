@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.5',
+    data: '2026-11-29',
+    texto: 'Vacinas: a Meningocócica C pode ser registrada como ACWY (muitos postos aplicam a ACWY no lugar dela — em "Qual vacina?", escolha ACWY). No rotavírus, quem marcar a Pentavalente (rede particular) passa a ver a 3ª dose, aos 6 meses; com a Monovalente do SUS, continuam 2 doses.',
+  },
+  {
     versao: '1.20.4',
     data: '2026-11-28',
     texto: 'Saúde: menos listas enormes na tela. Na consulta, a especialidade é um campo de busca com as mais comuns em botões (Pediatra, Dentista...); ao digitar, aparecem só as que combinam. Nos exames, o mesmo, e dá para marcar vários. Nas vacinas, uma busca no topo (procura em todas, com a situação de cada uma) e uma fileira de filtros — Atrasadas, Próximas, Tomadas... —, um grupo por vez, já abrindo no mais urgente.',
