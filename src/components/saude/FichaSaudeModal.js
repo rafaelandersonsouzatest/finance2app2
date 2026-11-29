@@ -4,6 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
+import SeletorHora from '../SeletorHora';
+import SeletorNumero from '../SeletorNumero';
 import ListaEditavel from './ListaEditavel';
 import EscolherSexo from './EscolherSexo';
 import { globalStyles } from '../../styles/globalStyles';
@@ -11,14 +13,33 @@ import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
 import ContatosEmergencia from './ContatosEmergencia';
 import ContatoEmergenciaModal from './ContatoEmergenciaModal';
-import { planoParaSalvar, fichaCompletaParaSalvar, contatosDaFicha, TIPOS_SANGUINEOS, TIPOS_ALERGIA } from '../../utils/saude';
+import {
+  planoParaSalvar,
+  fichaCompletaParaSalvar,
+  contatosDaFicha,
+  nascimentoParaFormulario,
+  nascimentoParaSalvar,
+  PARTOS,
+  IDADE_MAXIMA_NASCIMENTO,
+  TIPOS_SANGUINEOS,
+  TIPOS_ALERGIA,
+} from '../../utils/saude';
+import { idadeEmMeses } from '../../utils/vacinas';
+
+// Roletas das medidas do nascimento (as mesmas do "O bebê nasceu!").
+const ROLETA_NASCIMENTO = {
+  peso: { min: 0, max: 7, casas: 2 },
+  comprimento: { min: 20, max: 65, casas: 1 },
+  cabeca: { min: 20, max: 45, casas: 1 },
+};
 
 // Saúde: editar a ficha de um membro (2026-11-25; completa na 1.19.1) —
 // nascimento (fica no membro), plano, tipo sanguíneo, alergias, condições,
 // remédios de uso contínuo, contatos de emergência (cards, 1.20.2), médico de referência e
 // outras informações (ficam em fichasSaude). Formato: utils/saude.js.
 // `aoSalvar({ dataNascimento, sexo, temPlano, plano, ...fichaCompleta })` —
-// sexo (1.19.4) também fica no membro.
+// sexo (1.19.4) também fica no membro. 1.20.8: bloco "Nascimento" (só
+// criança) → { nascimento, medicoes } (utils/saude.js nascimentoParaSalvar).
 
 const vazio = { nome: '', telefone: '', parentesco: '', especialidade: '' };
 const SIM_NAO = [
@@ -42,6 +63,8 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const [contatoAberto, setContatoAberto] = useState(null);
   const [medico, setMedico] = useState(vazio);
   const [outrasInfos, setOutrasInfos] = useState('');
+  const [nasc, setNasc] = useState(nascimentoParaFormulario(null, null));
+  const mudarNasc = (campo) => (v) => setNasc((n) => ({ ...n, [campo]: v }));
 
   useEffect(() => {
     if (!visivel) return;
@@ -62,7 +85,13 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
     setContatoAberto(null);
     setMedico({ ...vazio, ...(ficha?.medico || {}) });
     setOutrasInfos(ficha?.outrasInfos || '');
+    setNasc(nascimentoParaFormulario(ficha, membro?.dataNascimento || null));
   }, [visivel]);
+
+  // Bloco "Nascimento": só com data de nascimento e menor de 18 anos.
+  const dataIso = data ? normalizarParaISO(data) : null;
+  const idade = dataIso ? idadeEmMeses(dataIso, normalizarParaISO(new Date())) : null;
+  const mostraNascimento = idade !== null && idade >= 0 && idade < IDADE_MAXIMA_NASCIMENTO;
 
   // Contatos ficam na lista local e vão para a ficha no Salvar dela.
   const salvarContato = (dados) => {
@@ -79,11 +108,12 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
 
   const salvar = () =>
     aoSalvar({
-      dataNascimento: data ? normalizarParaISO(data) : null,
+      dataNascimento: dataIso,
       sexo,
       temPlano: !!temPlano,
       plano: temPlano ? planoParaSalvar(plano) : null,
       ...fichaCompletaParaSalvar({ tipoSanguineo, alergias, semAlergias, condicoes, remedios, contatos, medico, outrasInfos }),
+      ...(mostraNascimento ? nascimentoParaSalvar(nasc, dataIso, ficha) : {}),
     });
 
   const entrada = (valor, mudar, exemplo, extra = {}) => (
@@ -153,6 +183,52 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
 
           <Text style={[globalStyles.label, { marginTop: 14 }]}>Sexo (opcional)</Text>
           <EscolherSexo valor={sexo} aoEscolher={setSexo} />
+
+          {mostraNascimento && (
+            <>
+              {titulo('Nascimento (opcional)')}
+              <Text style={globalStyles.helperText}>As medidas entram nas curvas de crescimento.</Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Peso</Text>
+                  <SeletorNumero value={nasc.peso} onChange={mudarNasc('peso')} config={ROLETA_NASCIMENTO.peso} inicial={3.2} titulo="Peso ao nascer" unidade="kg" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Comprimento</Text>
+                  <SeletorNumero value={nasc.comprimento} onChange={mudarNasc('comprimento')} config={ROLETA_NASCIMENTO.comprimento} inicial={49} titulo="Comprimento" unidade="cm" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Cabeça</Text>
+                  <SeletorNumero value={nasc.cabeca} onChange={mudarNasc('cabeca')} config={ROLETA_NASCIMENTO.cabeca} inicial={34} titulo="Perímetro da cabeça" unidade="cm" />
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Hora</Text>
+                  <SeletorHora value={nasc.hora} onChange={mudarNasc('hora')} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Semanas de gestação</Text>
+                  {entrada(nasc.semanas, mudarNasc('semanas'), 'Ex: 39', { keyboardType: 'number-pad', maxLength: 2 })}
+                </View>
+              </View>
+              <Text style={globalStyles.label}>Tipo de parto</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {PARTOS.map((p) => chip(p.id, p.rotulo, nasc.parto === p.id, () => mudarNasc('parto')(nasc.parto === p.id ? null : p.id)))}
+              </View>
+              <Text style={globalStyles.label}>Apgar</Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  {entrada(nasc.apgar1, mudarNasc('apgar1'), '1º minuto. Ex: 8', { keyboardType: 'number-pad', maxLength: 2 })}
+                </View>
+                <View style={{ flex: 1 }}>
+                  {entrada(nasc.apgar5, mudarNasc('apgar5'), '5º minuto. Ex: 9', { keyboardType: 'number-pad', maxLength: 2 })}
+                </View>
+              </View>
+              <Text style={globalStyles.label}>Maternidade (opcional)</Text>
+              {entrada(nasc.maternidade, mudarNasc('maternidade'), 'Nome do hospital')}
+            </>
+          )}
 
           {titulo('Tipo sanguíneo')}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

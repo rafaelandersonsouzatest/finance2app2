@@ -57,6 +57,10 @@ import {
   EXAMES_COMUNS,
   especialidadePorId,
   exameDoId,
+  medicaoDoNascimento,
+  nascimentoParaFormulario,
+  nascimentoParaSalvar,
+  textoNascimento,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -698,5 +702,51 @@ describe('busca rápida de especialidades e exames (1.20.4)', () => {
   it('os comuns existem nas listas', () => {
     ESPECIALIDADES_COMUNS.forEach((id) => expect(especialidadePorId(id)).toBeTruthy());
     EXAMES_COMUNS.forEach((id) => expect(exameDoId(id)).toBeTruthy());
+  });
+});
+
+describe('nascimento na ficha (1.20.8)', () => {
+  const NASC = '2024-05-10';
+  const daGestacao = { id: `nasc-${NASC}`, data: NASC, hora: '14:30', medidas: { peso: 3.25, altura: 49, perimetroCefalico: 34 } };
+
+  it('lê as medidas do "O bebê nasceu!" e mostra com vírgula', () => {
+    const f = nascimentoParaFormulario({ medicoes: [daGestacao] }, NASC);
+    expect(f).toMatchObject({ peso: '3,25', comprimento: '49', cabeca: '34', hora: '14:30', parto: null, semanas: '' });
+  });
+
+  it('usa a medição avulsa do mesmo dia quando não há a do nascimento', () => {
+    const avulsa = { id: 'x1', data: NASC, medidas: { peso: 3.1 } };
+    expect(medicaoDoNascimento({ medicoes: [avulsa] }, NASC)).toBe(avulsa);
+    expect(medicaoDoNascimento({ medicoes: [avulsa] }, null)).toBeNull();
+  });
+
+  it('salvar cria a medição nasc-<data> (sem duplicar) e guarda os dados do parto', () => {
+    const outra = { id: 'm2', data: '2024-08-10', medidas: { peso: 6 } };
+    const form = { peso: '3,3', comprimento: '50', cabeca: '', hora: '08:15', parto: 'cesarea', semanas: '39', apgar1: '8', apgar5: '9', maternidade: ' Santa Fé ' };
+    const r = nascimentoParaSalvar(form, NASC, { medicoes: [outra] });
+    expect(r.nascimento).toEqual({ hora: '08:15', parto: 'cesarea', semanas: 39, apgar1: 8, apgar5: 9, maternidade: 'Santa Fé' });
+    expect(r.medicoes).toEqual([outra, { id: `nasc-${NASC}`, data: NASC, hora: '08:15', medidas: { peso: 3.3, altura: 50 } }]);
+    const deNovo = nascimentoParaSalvar(form, NASC, { medicoes: r.medicoes });
+    expect(deNovo.medicoes.filter((m) => m.data === NASC)).toHaveLength(1);
+  });
+
+  it('troca só peso/comprimento/cabeça; tirar todas remove a medição do nascimento', () => {
+    const comCintura = { ...daGestacao, medidas: { ...daGestacao.medidas, cintura: 40 } };
+    const vazio = { peso: '', comprimento: '', cabeca: '' };
+    expect(nascimentoParaSalvar(vazio, NASC, { medicoes: [comCintura] }).medicoes[0].medidas).toEqual({ cintura: 40 });
+    expect(nascimentoParaSalvar(vazio, NASC, { medicoes: [daGestacao] }).medicoes).toEqual([]);
+  });
+
+  it('valores fora do comum viram vazio; sem nada, nascimento é null', () => {
+    const r = nascimentoParaSalvar({ semanas: '60', apgar1: '11', apgar5: 'x' }, NASC, {});
+    expect(r.nascimento).toBeNull();
+    expect(nascimentoParaSalvar({ apgar1: '0' }, NASC, {}).nascimento.apgar1).toBe(0);
+  });
+
+  it('texto do resumo', () => {
+    expect(textoNascimento({ parto: 'normal', semanas: 39, apgar1: 8, apgar5: 9, hora: '14:30', maternidade: 'Santa Fé' })).toBe(
+      'Parto normal · 39 semanas · Apgar 8/9 · às 14:30 · Santa Fé'
+    );
+    expect(textoNascimento(null)).toBe('');
   });
 });

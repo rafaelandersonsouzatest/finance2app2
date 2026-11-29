@@ -1,6 +1,7 @@
 import { normalizarParaISO } from './formatarData';
 import { ESPECIALIDADES, ESPECIALIDADE_OUTRA, GRUPOS_ESPECIALIDADE } from '../data/especialidades';
 import { EXAMES, GRUPOS_EXAME } from '../data/exames';
+import { lerNumero } from './roletaNumero';
 
 // Módulo Saúde (2026-11-25) — entrega 1: consultas e exames de cada membro.
 // Regras do usuário: data passada vai sozinha para o histórico (o dia de hoje
@@ -599,6 +600,102 @@ export function contatosDaFicha(ficha) {
   const c = ficha?.contato;
   if (!c || !(c.nome || c.telefone)) return [];
   return [{ id: 'contato', nome: c.nome || '', telefone: c.telefone || null, relacao: c.parentesco || null }];
+}
+
+// ---------- Nascimento na ficha (1.20.8, pedido do usuário) ----------
+// Para quem não veio pela Gestação ("O bebê nasceu!"). Só criança (< 18 anos).
+//   ficha.nascimento: { hora, parto: 'normal'|'cesarea', semanas, apgar1,
+//                       apgar5, maternidade } | null
+//   Medidas: em ficha.medicoes, com id `nasc-<data>` — o mesmo do "O bebê
+//   nasceu!", então entram nas curvas e nunca duplicam.
+export const PARTOS = [
+  { id: 'normal', rotulo: 'Normal' },
+  { id: 'cesarea', rotulo: 'Cesárea' },
+];
+export const IDADE_MAXIMA_NASCIMENTO = 18 * 12; // meses: a ficha mostra o bloco abaixo disso
+
+const numeroTexto = (v) => (Number.isFinite(v) ? String(v).replace('.', ',') : '');
+const inteiroEntre = (v, de, ate) => {
+  const n = Number(String(v ?? '').trim());
+  return String(v ?? '').trim() !== '' && Number.isInteger(n) && n >= de && n <= ate ? n : null;
+};
+const positivo = (v) => {
+  const n = lerNumero(v);
+  return n !== null && n > 0 ? n : null;
+};
+
+// A medição do dia do nascimento: a do "O bebê nasceu!" (id) ou uma avulsa
+// com a mesma data.
+export function medicaoDoNascimento(ficha, dataNascimento) {
+  if (!dataNascimento) return null;
+  const lista = ficha?.medicoes || [];
+  return lista.find((m) => m.id === `nasc-${dataNascimento}`) || lista.find((m) => m.data === dataNascimento) || null;
+}
+
+// Campos do formulário (texto, com vírgula) a partir da ficha.
+export function nascimentoParaFormulario(ficha, dataNascimento) {
+  const n = ficha?.nascimento || {};
+  const m = medicaoDoNascimento(ficha, dataNascimento);
+  const t = (v) => (v === null || v === undefined ? '' : String(v));
+  return {
+    peso: numeroTexto(m?.medidas?.peso),
+    comprimento: numeroTexto(m?.medidas?.altura),
+    cabeca: numeroTexto(m?.medidas?.perimetroCefalico),
+    hora: n.hora || m?.hora || '',
+    parto: n.parto || null,
+    semanas: t(n.semanas),
+    apgar1: t(n.apgar1),
+    apgar5: t(n.apgar5),
+    maternidade: n.maternidade || '',
+  };
+}
+
+// O que salvar na ficha: { nascimento, medicoes }. As medidas vão para a
+// medição do dia do nascimento (criada, trocada ou, se ficou vazia, tirada);
+// as outras medidas daquele registro ficam como estavam.
+export function nascimentoParaSalvar(form, dataNascimento, ficha) {
+  const nascimento = {
+    hora: form.hora || null,
+    parto: PARTOS.some((p) => p.id === form.parto) ? form.parto : null,
+    semanas: inteiroEntre(form.semanas, 20, 45),
+    apgar1: inteiroEntre(form.apgar1, 0, 10),
+    apgar5: inteiroEntre(form.apgar5, 0, 10),
+    maternidade: textoOuNull(form.maternidade),
+  };
+  const temAlgo = Object.values(nascimento).some((v) => v !== null);
+
+  const atual = medicaoDoNascimento(ficha, dataNascimento);
+  const outras = (ficha?.medicoes || []).filter((m) => m !== atual);
+  const { peso: _p, altura: _a, perimetroCefalico: _c, ...outrasMedidas } = atual?.medidas || {};
+  const novas = { peso: positivo(form.peso), altura: positivo(form.comprimento), perimetroCefalico: positivo(form.cabeca) };
+  const medidas = { ...outrasMedidas };
+  Object.entries(novas).forEach(([k, v]) => {
+    if (v !== null) medidas[k] = v;
+  });
+  const medicoes = Object.keys(medidas).length
+    ? [
+        ...outras,
+        { ...(atual || {}), id: atual?.id || `nasc-${dataNascimento}`, data: dataNascimento, hora: nascimento.hora || atual?.hora || null, medidas },
+      ].sort((a, b) => b.data.localeCompare(a.data))
+    : outras;
+
+  return { nascimento: temAlgo ? nascimento : null, medicoes };
+}
+
+// "Normal · 39 semanas · Apgar 8/9 · Maternidade X · 14:30" (resumo da ficha).
+export function textoNascimento(nascimento) {
+  if (!nascimento) return '';
+  const { hora, parto, semanas, apgar1, apgar5, maternidade } = nascimento;
+  const apgar = apgar1 !== null && apgar1 !== undefined ? `Apgar ${apgar1}${apgar5 !== null && apgar5 !== undefined ? `/${apgar5}` : ''}` : null;
+  return [
+    PARTOS.find((p) => p.id === parto)?.rotulo && `Parto ${PARTOS.find((p) => p.id === parto).rotulo.toLowerCase()}`,
+    semanas && `${semanas} semanas`,
+    apgar,
+    hora && `às ${hora}`,
+    maternidade,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // Telefone para discar (só números e o + do começo).

@@ -1,7 +1,16 @@
 import { View, Text, TouchableOpacity, Linking } from 'react-native';
 import { globalStyles } from '../../styles/globalStyles';
 import { formatarDataParaExibicao } from '../../utils/formatarData';
-import { textoIdade, planoPendente, telefoneParaDiscar, TIPOS_ALERGIA, textoMedidas, contatosDaFicha } from '../../utils/saude';
+import {
+  textoIdade,
+  planoPendente,
+  telefoneParaDiscar,
+  TIPOS_ALERGIA,
+  textoMedidas,
+  contatosDaFicha,
+  medicaoDoNascimento,
+  textoNascimento,
+} from '../../utils/saude';
 import { telefoneArrumado } from '../../utils/telefone';
 
 // O que está na ficha de saúde de um membro (1.19.1). `grande`: a tela
@@ -31,6 +40,9 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande 
   const alergias = ficha?.alergias || [];
   const contatos = contatosDaFicha(ficha);
   const plano = ficha?.temPlano && !planoPendente(ficha) ? ficha.plano : null;
+  // 1.20.8: medidas do dia do nascimento + dados do parto
+  const medidasNascimento = medicaoDoNascimento(ficha, membro.dataNascimento)?.medidas;
+  const nascimento = [medidasNascimento && textoMedidas(medidasNascimento), textoNascimento(ficha?.nascimento)].filter(Boolean).join(' · ');
 
   return (
     <View>
@@ -43,6 +55,7 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande 
             ? null
             : 'Não informada (só registrar)'
       )}
+      {linha('Nascimento', nascimento)}
       {linha(
         'Última medida',
         ultimaMedida &&
