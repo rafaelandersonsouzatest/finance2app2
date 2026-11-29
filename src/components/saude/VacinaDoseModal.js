@@ -103,7 +103,7 @@ export default function VacinaDoseModal({
           }
         >
           <Text style={globalStyles.helperText}>Previne: {item.vacina?.previne}.</Text>
-          {!!item.def?.nota && <Text style={globalStyles.helperText}>{item.def.nota}</Text>}
+          {!!(item.nota || item.def?.nota) && <Text style={globalStyles.helperText}>{item.nota || item.def.nota}</Text>}
 
           {recorrente && aplicacoes.length > 0 && (
             <>

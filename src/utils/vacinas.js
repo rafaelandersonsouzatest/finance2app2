@@ -98,6 +98,29 @@ function estadoDaDose(dose, meses, registro) {
   return { estado: meses < dose.idade + 1 ? 'agora' : 'atrasada' };
 }
 
+const somarDias = (iso, dias) => {
+  const [a, m, d] = iso.split('-').map(Number);
+  const x = new Date(a, m - 1, d + dias);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
+
+// Criança que tomou a 1ª dose da vida há menos de um ano (1.20.7, gripe):
+// falta a 2ª, 30 dias depois. Dose sem data ou antiga: o app não tem como
+// saber se foi a primeira vez — segue a regra de 1 por ano.
+function segundaDoseQueFalta(rec, meses, registro, hoje) {
+  if (rec.duasDosesAte === undefined || meses === null || meses > rec.duasDosesAte) return null;
+  const doRecorrente = registro.aplicacoes.filter((a) => a.recorrente === rec.id);
+  if (doRecorrente.length !== 1 || !doRecorrente[0].data) return null;
+  const primeira = doRecorrente[0];
+  if (somarMeses(primeira.data, 12) <= hoje) return null;
+  const aPartir = somarDias(primeira.data, 30);
+  return {
+    estado: aPartir <= hoje ? 'agora' : 'proxima',
+    registro: primeira,
+    quando: `2ª dose a partir de ${dataBR(aPartir)}`,
+  };
+}
+
 // Estado de uma vacina que se repete.
 function estadoDoRecorrente(rec, meses, registro, calendario, hoje) {
   const ultima = ultimaAplicacao(registro, rec.id);
@@ -105,6 +128,8 @@ function estadoDoRecorrente(rec, meses, registro, calendario, hoje) {
   const particular = !sus && naFaixa(rec.faixasParticular, meses);
   if (meses === null) return { estado: ultima ? 'tomada' : 'naoMarcada', registro: ultima };
   if (!sus && !particular) return ultima ? { estado: 'tomada', registro: ultima } : null;
+  const segunda = segundaDoseQueFalta(rec, meses, registro, hoje);
+  if (segunda) return segunda;
 
   if (rec.porCampanha) {
     const anoAtual = hoje.slice(0, 4);
@@ -160,6 +185,8 @@ export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, p
       vacina: VACINAS[rec.vacina],
       rede: r.estado === 'recomendada' ? 'particular' : 'sus',
       quando: rec.rotulo,
+      // Nota só para quem ela vale (gripe: criança até 8 anos)
+      nota: rec.notaCrianca && meses !== null && meses <= rec.duasDosesAte ? rec.notaCrianca : rec.nota,
       ...r,
     });
   });

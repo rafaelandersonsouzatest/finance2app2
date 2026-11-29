@@ -173,6 +173,41 @@ describe('estado de cada dose', () => {
   });
 });
 
+describe('gripe: 2 doses na primeira vez da criança (1.20.7)', () => {
+  const gripe = (nascimento, registro, hoje = HOJE) =>
+    vacinasDoMembro({ nascimento, hoje, registro }).find((i) => i.chave === 'influenza');
+  const crianca = '2024-05-10'; // 2 anos e meio
+
+  it('uma dose há 10 dias: 2ª é próxima, com a data', () => {
+    const g = gripe(crianca, comAplicacao(null, 'influenza', { data: '2026-11-15' }));
+    expect(g.estado).toBe('proxima');
+    expect(g.quando).toBe('2ª dose a partir de 15/12');
+  });
+
+  it('uma dose há mais de 30 dias: 2ª é para agora', () => {
+    const g = gripe(crianca, comAplicacao(null, 'influenza', { data: '2026-09-21' }));
+    expect(g.estado).toBe('agora');
+    expect(g.quando).toBe('2ª dose a partir de 21/10');
+  });
+
+  it('duas doses: volta à regra de 1 por ano', () => {
+    let r = comAplicacao(null, 'influenza', { data: '2026-09-21' });
+    r = comAplicacao(r, 'influenza', { data: '2026-10-21' });
+    expect(gripe(crianca, r).estado).toBe('tomada');
+  });
+
+  it('adulto com uma dose não é cobrado; dose sem data ou antiga também não', () => {
+    expect(gripe('1990-01-01', comAplicacao(null, 'influenza', { data: '2026-11-15' })).estado).toBe('tomada');
+    expect(gripe(crianca, comAplicacao(null, 'influenza', { data: null })).quando).not.toMatch(/2ª dose/);
+    expect(gripe(crianca, comAplicacao(null, 'influenza', { data: '2025-04-10' })).quando).not.toMatch(/2ª dose/);
+  });
+
+  it('nota das 2 doses só para criança até 8 anos', () => {
+    expect(gripe(crianca, null).nota).toMatch(/2 doses/);
+    expect(gripe('1990-01-01', null).nota).toBeUndefined();
+  });
+});
+
 describe('alterações no registro', () => {
   it('marcar, desmarcar e "não tomei" se substituem', () => {
     let r = comNaoTomou(null, 'hepb-esquema');

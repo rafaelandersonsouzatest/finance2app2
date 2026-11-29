@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.7',
+    data: '2026-11-29',
+    texto: 'Vacinas, gripe: a criança de até 8 anos que tomou a primeira dose da vida já não aparece como "Tomada" — o app lembra da 2ª dose, 30 dias depois ("2ª dose a partir de 21/10"). Com as duas, volta a ser 1 por ano. O aviso das 2 doses agora aparece só para crianças.',
+  },
+  {
     versao: '1.20.6',
     data: '2026-11-29',
     texto: 'Vacinas: ao registrar uma dose, embaixo de "Qual vacina?" aparece uma dica de qual é a mais comum no lugar marcado — no posto (ex.: gripe Trivalente, Penta) ou na clínica (ex.: Hexa, ACWY, VPC20), com como reconhecer pela etiqueta. Todas as opções continuam lá. Na gripe, o lembrete de que a criança que toma pela primeira vez precisa de 2 doses.',

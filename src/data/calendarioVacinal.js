@@ -226,14 +226,18 @@ const DOSES_BR = [
 // A pessoa registra cada aplicação; o app olha a última.
 //   intervalo: meses até a próxima; faixas: idades (meses) em que o SUS dá;
 //   faixasParticular: idades em que só a rede particular recomenda;
-//   porCampanha: segue a campanha do ano (gripe).
+//   porCampanha: segue a campanha do ano (gripe);
+//   duasDosesAte / notaCrianca: até essa idade, a primeira vez são 2 doses.
 const RECORRENTES_BR = [
   {
     id: 'influenza',
     vacina: 'influenza',
     rotulo: 'Todo ano',
     porCampanha: true,
-    nota: 'Criança até 8 anos tomando pela primeira vez: 2 doses, com 30 dias de intervalo. Depois, 1 por ano.',
+    // 1.20.7: criança até 8 anos com UMA dose na vida → o app cobra a 2ª,
+    // 30 dias depois (e só para ela aparece a nota).
+    duasDosesAte: 8 * ANO + 11,
+    notaCrianca: 'Criança até 8 anos tomando pela primeira vez: 2 doses, com 30 dias de intervalo. Depois, 1 por ano.',
     faixas: [
       [6, 5 * ANO + 11],
       [60 * ANO, null],
