@@ -31,6 +31,8 @@ const ROLETA_NASCIMENTO = {
   peso: { min: 0, max: 7, casas: 2 },
   comprimento: { min: 20, max: 65, casas: 1 },
   cabeca: { min: 20, max: 45, casas: 1 },
+  semanas: { min: 20, max: 45, passo: 1, casas: 0 },
+  apgar: { min: 0, max: 10, passo: 1, casas: 0 },
 };
 
 // Saúde: editar a ficha de um membro (2026-11-25; completa na 1.19.1) —
@@ -202,28 +204,26 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
                   <SeletorNumero value={nasc.cabeca} onChange={mudarNasc('cabeca')} config={ROLETA_NASCIMENTO.cabeca} inicial={34} titulo="Perímetro da cabeça" unidade="cm" />
                 </View>
               </View>
+              {/* 1.20.9: semanas e Apgar em roleta, todos com a mesma altura */}
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={globalStyles.label}>Hora</Text>
-                  <SeletorHora value={nasc.hora} onChange={mudarNasc('hora')} />
+                  <Text style={globalStyles.label}>Semanas</Text>
+                  <SeletorNumero value={nasc.semanas} onChange={mudarNasc('semanas')} config={ROLETA_NASCIMENTO.semanas} inicial={39} titulo="Semanas de gestação" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={globalStyles.label}>Semanas de gestação</Text>
-                  {entrada(nasc.semanas, mudarNasc('semanas'), 'Ex: 39', { keyboardType: 'number-pad', maxLength: 2 })}
+                  <Text style={globalStyles.label}>Apgar 1º min</Text>
+                  <SeletorNumero value={nasc.apgar1} onChange={mudarNasc('apgar1')} config={ROLETA_NASCIMENTO.apgar} inicial={8} titulo="Apgar no 1º minuto" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={globalStyles.label}>Apgar 5º min</Text>
+                  <SeletorNumero value={nasc.apgar5} onChange={mudarNasc('apgar5')} config={ROLETA_NASCIMENTO.apgar} inicial={9} titulo="Apgar no 5º minuto" />
                 </View>
               </View>
+              <Text style={globalStyles.label}>Hora</Text>
+              <SeletorHora value={nasc.hora} onChange={mudarNasc('hora')} />
               <Text style={globalStyles.label}>Tipo de parto</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {PARTOS.map((p) => chip(p.id, p.rotulo, nasc.parto === p.id, () => mudarNasc('parto')(nasc.parto === p.id ? null : p.id)))}
-              </View>
-              <Text style={globalStyles.label}>Apgar</Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  {entrada(nasc.apgar1, mudarNasc('apgar1'), '1º minuto. Ex: 8', { keyboardType: 'number-pad', maxLength: 2 })}
-                </View>
-                <View style={{ flex: 1 }}>
-                  {entrada(nasc.apgar5, mudarNasc('apgar5'), '5º minuto. Ex: 9', { keyboardType: 'number-pad', maxLength: 2 })}
-                </View>
               </View>
               <Text style={globalStyles.label}>Maternidade (opcional)</Text>
               {entrada(nasc.maternidade, mudarNasc('maternidade'), 'Nome do hospital')}

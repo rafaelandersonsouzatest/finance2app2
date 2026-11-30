@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.9',
+    data: '2026-11-29',
+    texto: 'Ficha, Nascimento: semanas de gestação e Apgar viraram roleta, numa linha só e com a mesma altura; a hora ficou numa linha própria.',
+  },
+  {
     versao: '1.20.8',
     data: '2026-11-29',
     texto: 'Saúde, Ficha: novo bloco "Nascimento" para crianças — peso, comprimento e cabeça ao nascer (entram nas curvas de crescimento), hora, tipo de parto, semanas de gestação, Apgar e maternidade. Tudo opcional. Para quem veio pela Gestação, as medidas do "O bebê nasceu!" já aparecem preenchidas.',
