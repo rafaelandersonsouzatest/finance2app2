@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.18',
+    data: '2026-11-30',
+    texto: 'Vacinas: nova visão "Por vacina", como na caderneta — um cartão por vacina e um quadradinho por dose (data de cada uma, ou o que falta, em cor). A gripe mostra todas as doses de todos os anos. As recomendadas na rede particular ficam em roxo, no cartão da própria vacina, e não contam como atrasadas. A lista de antes continua em "Por situação"; o app lembra a última que você usou.',
+  },
+  {
     versao: '1.20.17',
     data: '2026-11-30',
     texto: 'Vacinas: a gripe (e as outras que se repetem) mostra na lista quantas doses já estão registradas e a última — antes parecia que a dose tinha sumido. Ao abrir, aparecem todas as doses, de todos os anos; e, quando o app pede a 2ª dose da criança, explica por quê (só 1 registrada) e que dá para registrar as dos anos anteriores.',

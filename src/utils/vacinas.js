@@ -351,6 +351,125 @@ export function resumoAplicacoes(aplicacoes) {
   return comData ? `${n} doses registradas · última em ${dataCompleta(comData.data)}` : `${n} doses registradas`;
 }
 
+// ---------- Visão "Por vacina" (1.20.18, pedido do usuário) ----------
+// Como na caderneta: um cartão por vacina, um quadradinho por dose. Cartões
+// na ordem do calendário (idade da 1ª dose); as que se repetem (gripe) e as
+// da gestação vão para o fim. Dose da rede particular fica no cartão da
+// própria vacina (opção A do usuário), em roxo, e não entra na contagem.
+//   cartão: { id, vacina, celulas, resumo: { texto, tom } }
+//   célula: { chave, item, rotulo, texto, detalhe, estado, particular, registrar? }
+//   tom: 'atrasada' | 'agora' | 'ok' | 'particular' | 'neutro'
+const dataCurta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+const TEXTO_CELULA = {
+  atrasada: 'Atrasada',
+  agora: 'Para agora',
+  paraTomar: 'Para tomar',
+  semRegistro: 'Sem registro',
+  proxima: 'Próxima',
+  recomendada: 'Recomendada',
+  foraDaIdade: 'Passou da idade',
+  naoMarcada: 'Não marcada',
+};
+const textoTomada = (r) => (r?.data ? `✓ ${dataCurta(r.data)}` : '✓ Tomada');
+const detalheTomada = (r) => [r?.variante, r?.onde === 'particular' ? 'Particular' : null].filter(Boolean).join(' · ') || null;
+
+function celulaDaDose(item) {
+  const particular = item.rede === 'particular';
+  if (item.estado === 'tomada') {
+    return { chave: item.chave, item, rotulo: item.def.rotulo, texto: textoTomada(item.registro), detalhe: detalheTomada(item.registro), estado: 'tomada', particular };
+  }
+  if (item.estado === 'futura') return { chave: item.chave, item, rotulo: item.def.rotulo, texto: item.quando || 'Mais tarde', detalhe: null, estado: 'futura', particular };
+  return {
+    chave: item.chave,
+    item,
+    rotulo: item.def.rotulo,
+    texto: TEXTO_CELULA[item.estado] || '',
+    detalhe: item.estado === 'recomendada' ? 'Rede particular' : item.tipo === 'gestacao' ? item.quando : item.quando || null,
+    estado: item.estado,
+    particular,
+  };
+}
+
+// A gripe: uma célula por dose registrada (todos os anos), a que falta (se
+// falta) e "+ Registrar".
+function celulasDoRecorrente(item, registro) {
+  const aplicacoes = aplicacoesDe(registro, item.chave).reverse(); // mais antiga primeiro, como na caderneta
+  const celulas = aplicacoes.map((a) => ({
+    chave: `${item.chave}-${a.id}`,
+    item,
+    rotulo: a.data ? a.data.slice(0, 4) : 'Sem data',
+    texto: textoTomada(a),
+    detalhe: detalheTomada(a),
+    estado: 'tomada',
+    particular: false,
+  }));
+  if (item.estado !== 'tomada') {
+    celulas.push({
+      chave: `${item.chave}-falta`,
+      item,
+      rotulo: item.segundaDose ? '2ª dose' : item.def.rotulo,
+      texto: TEXTO_CELULA[item.estado] || '',
+      detalhe: item.estado === 'recomendada' ? 'Rede particular' : item.quando || null,
+      estado: item.estado,
+      particular: item.estado === 'recomendada',
+    });
+  }
+  celulas.push({ chave: `${item.chave}-novo`, item, rotulo: '', texto: '+ Registrar', detalhe: null, estado: 'registrar', particular: false, registrar: true });
+  return celulas;
+}
+
+function resumoDoCartao(celulas, soRecorrente) {
+  const doses = celulas.filter((c) => !c.registrar);
+  const tem = (estados) => doses.some((c) => estados.includes(c.estado));
+  if (soRecorrente) {
+    const n = doses.filter((c) => c.estado === 'tomada').length;
+    const base = n === 0 ? 'Nenhuma dose' : n === 1 ? '1 dose' : `${n} doses`;
+    if (tem(['atrasada'])) return { texto: `${base} · Atrasada`, tom: 'atrasada' };
+    if (tem(['agora', 'paraTomar'])) return { texto: `${base} · Para agora`, tom: 'agora' };
+    if (tem(['recomendada'])) return { texto: `${base} · Recomendada (particular)`, tom: 'particular' };
+    if (tem(['proxima'])) return { texto: `${base} · Próxima`, tom: 'neutro' };
+    return { texto: base, tom: n ? 'ok' : 'neutro' };
+  }
+  const recomendadas = doses.filter((c) => c.estado === 'recomendada').length;
+  const contam = doses.filter((c) => !(c.particular && c.estado !== 'tomada'));
+  const feitas = contam.filter((c) => c.estado === 'tomada').length;
+  if (contam.every((c) => c.particular)) {
+    return { texto: feitas ? `Rede particular · ${feitas} de ${doses.length}` : 'Só na rede particular', tom: 'particular' };
+  }
+  const extra = recomendadas ? ` · +${recomendadas} particular` : '';
+  const conta = `${feitas} de ${contam.length}`;
+  if (tem(['atrasada'])) return { texto: `${conta} · Atrasada`, tom: 'atrasada' };
+  if (tem(['agora', 'paraTomar'])) return { texto: `${conta} · Para agora`, tom: 'agora' };
+  if (feitas === contam.length) return { texto: `${conta} ✓${extra}`, tom: 'ok' };
+  return { texto: `${conta}${extra}`, tom: 'neutro' };
+}
+
+export function vacinasPorVacina(itens, bruto) {
+  const registro = normalizar(bruto);
+  const cartoes = new Map();
+  itens.forEach((item) => {
+    const id = item.def.vacina;
+    if (!cartoes.has(id)) cartoes.set(id, { id, vacina: item.vacina, itens: [] });
+    cartoes.get(id).itens.push(item);
+  });
+  const ordem = (c) => {
+    const idades = c.itens.filter((i) => i.tipo === 'dose').map((i) => i.def.idade);
+    return idades.length ? Math.min(...idades) : Infinity; // gripe e gestação no fim
+  };
+  return [...cartoes.values()]
+    .map((c, i) => ({ ...c, ordem: ordem(c), pos: i }))
+    .sort((a, b) => a.ordem - b.ordem || a.pos - b.pos)
+    .map((c) => {
+      const doses = c.itens.filter((i) => i.tipo !== 'recorrente').sort((a, b) => (a.def.idade ?? 0) - (b.def.idade ?? 0));
+      const recorrentes = c.itens.filter((i) => i.tipo === 'recorrente');
+      const celulas = [...doses.map(celulaDaDose), ...recorrentes.flatMap((r) => celulasDoRecorrente(r, registro))];
+      return { id: c.id, vacina: c.vacina, celulas, resumo: resumoDoCartao(celulas, doses.length === 0) };
+    });
+}
+
+// Tem alguma dose roxa (recomendada na rede particular)? — para a legenda.
+export const temRecomendadaParticular = (itens) => itens.some((i) => i.estado === 'recomendada');
+
 // ---------- Calendário da saúde ----------
 // Vacinas de um mês, por dia: tomadas (com data) e previstas do SUS ainda não
 // tomadas (data em que a pessoa completa a idade, de hoje em diante).

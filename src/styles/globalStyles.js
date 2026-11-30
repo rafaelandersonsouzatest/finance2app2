@@ -2414,4 +2414,81 @@ export const globalStyles = StyleSheet.create({
     borderColor: colors.decorativePurple,
     backgroundColor: colors.decorativePurple + '22'
   },
+  // Visão "Por vacina" (1.20.18): cartão por vacina, quadradinho por dose
+  vacinaVisoes: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    padding: 3
+  },
+  vacinaVisao: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderRadius: 8
+  },
+  vacinaVisaoAtiva: {
+    backgroundColor: colors.cardBackground
+  },
+  vacinaVisaoTexto: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600'
+  },
+  vacinaCartao: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    marginBottom: 12,
+    overflow: 'hidden'
+  },
+  vacinaCartaoCabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight
+  },
+  vacinaCartaoTitulo: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600'
+  },
+  vacinaCelula: {
+    minHeight: 64,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 10,
+    borderTopWidth: 3,
+    borderTopColor: colors.cardBackground,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderRightColor: colors.borderLight,
+    borderBottomColor: colors.borderLight
+  },
+  vacinaCelulaTomada: {
+    borderTopColor: colors.success
+  },
+  vacinaCelulaAtrasada: {
+    borderTopColor: colors.error
+  },
+  vacinaCelulaAgora: {
+    borderTopColor: colors.pending
+  },
+  vacinaCelulaParticular: {
+    borderTopColor: colors.decorativePurple
+  },
+  vacinaCelulaRotulo: {
+    color: colors.textSecondary,
+    fontSize: 11,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    marginBottom: 2
+  },
+  vacinaCelulaDetalhe: {
+    color: colors.textSecondary,
+    fontSize: 11,
+    marginTop: 2
+  },
 });

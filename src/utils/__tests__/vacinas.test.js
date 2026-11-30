@@ -21,6 +21,8 @@ import {
   outrosNomesNaBusca,
   textoOutrosNomes,
   resumoAplicacoes,
+  vacinasPorVacina,
+  temRecomendadaParticular,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -349,6 +351,57 @@ describe('resumo das doses que se repetem (1.20.17)', () => {
     expect(g.segundaDose).toBe(true);
     const dois = { ...registro, aplicacoes: [...registro.aplicacoes, { id: 'b', recorrente: 'influenza', data: '2023-11-08' }] };
     expect(vacinasDoMembro({ nascimento: '2023-03-07', hoje: HOJE, registro: dois }).find((i) => i.chave === 'influenza').segundaDose).toBeUndefined();
+  });
+});
+
+describe('visão Por vacina, como na caderneta (1.20.18)', () => {
+  const NASC = '2023-03-07'; // 3 anos e 8 meses em HOJE
+  const doses = (ids, extra = {}) => Object.fromEntries(ids.map((id) => [id, { data: '2024-01-10', variante: null, onde: null, ...extra }]));
+  const cartoes = (registro) => vacinasPorVacina(vacinasDoMembro({ nascimento: NASC, hoje: HOJE, registro }), registro);
+  const cartao = (cs, id) => cs.find((c) => c.id === id);
+
+  it('um cartão por vacina, na ordem do calendário; a gripe no fim', () => {
+    const ids = cartoes(null).map((c) => c.id);
+    expect(ids.slice(0, 2)).toEqual(['bcg', 'hepb']);
+    expect(ids.indexOf('vip')).toBeLessThan(ids.indexOf('scr'));
+    expect(ids.indexOf('menb')).toBeLessThan(ids.indexOf('scr')); // particular no lugar dela (3 meses)
+    expect(ids[ids.length - 1]).toBe('influenza');
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('pólio: um quadradinho por dose, na ordem, com a contagem', () => {
+    const vazio = cartao(cartoes(null), 'vip');
+    expect(vazio.celulas.map((c) => c.rotulo)).toEqual(['1ª dose', '2ª dose', '3ª dose', '1º reforço', '2º reforço']);
+    expect(vazio.resumo).toEqual({ texto: '0 de 5 · Atrasada', tom: 'atrasada' });
+    const reg = { doses: doses(['vip-1', 'vip-2', 'vip-3', 'vip-reforco-1', 'vip-reforco-2']) };
+    const cheio = cartao(cartoes(reg), 'vip');
+    expect(cheio.resumo).toEqual({ texto: '5 de 5 ✓', tom: 'ok' });
+    expect(cheio.celulas[0].texto).toBe('✓ 10/01/24');
+  });
+
+  it('rede particular junto (opção A): roxo no cartão, fora da contagem', () => {
+    const cs = cartoes({ doses: doses(['hepa-1']) });
+    const hepa = cartao(cs, 'hepa');
+    expect(hepa.celulas.map((c) => [c.rotulo, c.estado, c.particular])).toEqual([
+      ['Dose única', 'tomada', false],
+      ['2ª dose', 'recomendada', true],
+    ]);
+    expect(hepa.resumo).toEqual({ texto: '1 de 1 ✓ · +1 particular', tom: 'ok' });
+    expect(cartao(cs, 'menb').resumo).toEqual({ texto: 'Só na rede particular', tom: 'particular' });
+    expect(temRecomendadaParticular(vacinasDoMembro({ nascimento: NASC, hoje: HOJE, registro: null }))).toBe(true);
+  });
+
+  it('gripe: todas as doses de todos os anos, a que falta e "+ Registrar"', () => {
+    const reg = { aplicacoes: [{ id: 'b', recorrente: 'influenza', data: '2026-11-01' }] };
+    const g = cartao(cartoes(reg), 'influenza');
+    expect(g.celulas.map((c) => [c.rotulo, c.texto])).toEqual([
+      ['2026', '✓ 01/11/26'],
+      ['2ª dose', 'Próxima'],
+      ['', '+ Registrar'],
+    ]);
+    expect(g.resumo.texto).toBe('1 dose · Próxima');
+    const dois = { aplicacoes: [...reg.aplicacoes, { id: 'a', recorrente: 'influenza', data: '2023-11-08' }] };
+    expect(cartao(cartoes(dois), 'influenza').celulas.map((c) => c.rotulo)).toEqual(['2023', '2026', '']);
   });
 });
 

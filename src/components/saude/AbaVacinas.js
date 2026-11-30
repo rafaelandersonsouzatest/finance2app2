@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
@@ -24,6 +25,8 @@ import {
   buscarVacinas,
   outrosNomesNaBusca,
   resumoAplicacoes,
+  vacinasPorVacina,
+  temRecomendadaParticular,
 } from '../../utils/vacinas';
 import CampoBusca from '../CampoBusca';
 import VacinaDoseModal from './VacinaDoseModal';
@@ -38,6 +41,9 @@ import OutraVacinaModal from './OutraVacinaModal';
 // `aoErro(mensagem)`: aviso de falha ao salvar.
 // 1.20.4 (pedido do usuário): busca no topo (em todos os grupos) e uma fileira
 // de filtros, um grupo por vez, no lugar dos grupos que abriam e fechavam.
+// 1.20.18 (pedido do usuário): duas visões — "Por vacina" (padrão, como a
+// caderneta: um cartão por vacina, um quadradinho por dose) e "Por situação"
+// (os filtros de antes). O app lembra a última escolhida (neste celular).
 
 const ESTADO = {
   atrasada: { texto: 'Atrasada', estilo: globalStyles.vacinaEstadoAtrasada, cor: colors.error, icone: 'alert-circle-outline' },
@@ -61,6 +67,25 @@ const FILTRO_ATIVO = {
 };
 const FILTRO_ATIVO_PADRAO = [globalStyles.mercadoChipAtivo, globalStyles.modalOptionTextSelected];
 
+// Cor do quadradinho e do resumo do cartão (visão Por vacina).
+const CELULA = {
+  tomada: [globalStyles.vacinaCelulaTomada, globalStyles.vacinaEstadoTomada],
+  atrasada: [globalStyles.vacinaCelulaAtrasada, globalStyles.vacinaEstadoAtrasada],
+  agora: [globalStyles.vacinaCelulaAgora, globalStyles.vacinaEstadoAgora],
+  paraTomar: [globalStyles.vacinaCelulaAgora, globalStyles.vacinaEstadoAgora],
+  recomendada: [globalStyles.vacinaCelulaParticular, globalStyles.vacinaEstadoParticular],
+  proxima: [null, globalStyles.vacinaEstadoProxima],
+};
+const CELULA_PADRAO = [null, globalStyles.vacinaEstadoNeutro];
+const TOM_RESUMO = {
+  atrasada: globalStyles.vacinaEstadoAtrasada,
+  agora: globalStyles.vacinaEstadoAgora,
+  ok: globalStyles.vacinaEstadoTomada,
+  particular: globalStyles.vacinaEstadoParticular,
+  neutro: globalStyles.vacinaEstadoNeutro,
+};
+const CHAVE_VISAO = 'saude.vacinas.visao';
+
 const ondeTexto = (onde) => (onde === 'sus' ? 'SUS' : onde === 'particular' ? 'Particular' : null);
 const dataTexto = (iso) => (iso ? formatarDataParaExibicao(iso).replace(/-/g, '/') : 'Data não lembrada');
 
@@ -72,6 +97,19 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   );
   const grupos = useMemo(() => agruparVacinas(itens), [itens]);
   const [filtro, setFiltro] = useState(null);
+  const [visao, setVisao] = useState('vacina');
+  useEffect(() => {
+    AsyncStorage.getItem(CHAVE_VISAO)
+      .then((v) => v === 'situacao' && setVisao('situacao'))
+      .catch(() => {});
+  }, []);
+  const trocarVisao = (v) => {
+    vibrarLeve();
+    setVisao(v);
+    AsyncStorage.setItem(CHAVE_VISAO, v).catch(() => {});
+  };
+  const cartoes = useMemo(() => vacinasPorVacina(itens, registro), [itens, registro]);
+  const temParticular = temRecomendadaParticular(itens);
   const [busca, setBusca] = useState('');
   const [dose, setDose] = useState(null);
   const [doseVisivel, setDoseVisivel] = useState(false);
@@ -137,6 +175,17 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
     );
   };
 
+  // O que é o roxo (pedido do usuário): aparece nas duas visões.
+  const legendaParticular = (
+    <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
+      <MaterialCommunityIcons name="star-outline" size={20} color={colors.decorativePurple} style={{ marginRight: 10 }} />
+      <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
+        <Text style={globalStyles.vacinaEstadoParticular}>Em roxo: recomendadas na rede particular.</Text> A SBIm recomenda; o SUS não dá para
+        esta idade. Não contam como atrasadas.
+      </Text>
+    </View>
+  );
+
   return (
     <View>
       {meses === null && (
@@ -183,6 +232,21 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         </TouchableOpacity>
       </View>
 
+      <View style={[globalStyles.vacinaVisoes, { marginBottom: 12 }]}>
+        {[
+          ['vacina', 'Por vacina'],
+          ['situacao', 'Por situação'],
+        ].map(([id, rotulo]) => (
+          <TouchableOpacity
+            key={id}
+            style={[globalStyles.vacinaVisao, visao === id && globalStyles.vacinaVisaoAtiva]}
+            onPress={() => trocarVisao(id)}
+          >
+            <Text style={[globalStyles.vacinaVisaoTexto, visao === id && globalStyles.modalOptionTextSelected]}>{rotulo}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar vacina. Ex: BCG, gripe" ativo={!!busca.trim()} />
 
       {busca.trim() ? (
@@ -205,6 +269,58 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
           ) : (
             encontradas.map(linha)
           )}
+        </View>
+      ) : visao === 'vacina' ? (
+        <View style={{ marginTop: 12, marginBottom: 12 }}>
+          {grupos.some((g) => g.id === 'atrasada' || g.id === 'agora') && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {grupos
+                .filter((g) => g.id === 'atrasada' || g.id === 'agora')
+                .map((g) => (
+                  <TouchableOpacity
+                    key={g.id}
+                    style={[globalStyles.mercadoChip, { paddingHorizontal: 12, paddingVertical: 8 }, FILTRO_ATIVO[g.id][0]]}
+                    onPress={() => {
+                      setFiltro(g.id);
+                      trocarVisao('situacao');
+                    }}
+                  >
+                    <Text style={FILTRO_ATIVO[g.id][1]}>
+                      {g.curto} {g.itens.length}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+            </View>
+          )}
+          {temParticular && legendaParticular}
+          {cartoes.map((c) => (
+            <View key={c.id} style={globalStyles.vacinaCartao}>
+              <View style={globalStyles.vacinaCartaoCabecalho}>
+                <Text style={[globalStyles.vacinaCartaoTitulo, { flex: 1 }]}>{c.vacina.nome}</Text>
+                <Text style={TOM_RESUMO[c.resumo.tom]}>{c.resumo.texto}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {c.celulas.map((cel) => {
+                  const [estiloCelula, estiloTexto] = cel.registrar ? [null, globalStyles.botaoContornoTexto] : CELULA[cel.estado] || CELULA_PADRAO;
+                  return (
+                    <TouchableOpacity
+                      key={cel.chave}
+                      style={[globalStyles.vacinaCelula, { width: '33.33%' }, estiloCelula, cel.registrar && { justifyContent: 'center', alignItems: 'center' }]}
+                      onPress={() => abrirDose(cel.item)}
+                    >
+                      {!!cel.rotulo && <Text style={globalStyles.vacinaCelulaRotulo}>{cel.rotulo}</Text>}
+                      <Text style={estiloTexto}>{cel.texto}</Text>
+                      {!!cel.detalhe && (
+                        <Text style={globalStyles.vacinaCelulaDetalhe} numberOfLines={2}>
+                          {cel.detalhe}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
         </View>
       ) : (
         <>
@@ -232,6 +348,7 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
               );
             })}
           </ScrollView>
+          {filtroAtual === 'recomendada' && legendaParticular}
           <View style={{ marginBottom: 12 }}>{grupoAtual?.itens.map(linha)}</View>
         </>
       )}
