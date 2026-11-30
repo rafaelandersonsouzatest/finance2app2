@@ -241,16 +241,43 @@ export function filtroInicial(grupos, escolhido = null) {
   return (grupos.find((g) => !g.recolhido) || grupos[0])?.id || null;
 }
 
-// Busca em todos os grupos (1.20.4): nome da vacina, o que previne e a dose
-// (sem acento). Mantém a ordem dos grupos (o mais urgente primeiro).
+// Busca em todos os grupos (1.20.4): nome da vacina, o que previne, a dose,
+// as variantes e (1.20.16) os nomes antigos/siglas (sem acento). Mantém a
+// ordem dos grupos (o mais urgente primeiro).
 const semAcentoVacina = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const outrosNomesDe = (v) => [...(v?.antigos || []), ...(v?.outrosNomes || [])];
+const pelosNomes = (v, b) => [v?.nome, v?.previne, ...(v?.variantes || [])].some((t) => semAcentoVacina(t).includes(b));
+const pelosOutrosNomes = (v, b) => outrosNomesDe(v).find((t) => semAcentoVacina(t).includes(b)) || null;
 export function buscarVacinas(grupos, busca) {
   const b = semAcentoVacina(busca);
   if (!b) return [];
   return grupos
     .flatMap((g) => g.itens)
-    .filter((i) => [i.vacina?.nome, i.vacina?.previne, i.def?.rotulo].some((t) => semAcentoVacina(t).includes(b)));
+    .filter((i) => pelosNomes(i.vacina, b) || semAcentoVacina(i.def?.rotulo).includes(b) || !!pelosOutrosNomes(i.vacina, b));
 }
+
+// Busca por um nome que não é o do app (1.20.16, ideia do usuário): "Gotinha"
+// era o nome antigo da Poliomielite; "SCR" é outro nome da Tríplice viral.
+// Devolve [{ termo, vacina, antigo }] para a tela explicar — só das vacinas
+// achadas por esse outro nome (não pelo nome de hoje). Vale para qualquer
+// idade (a vacina pode nem estar na lista da pessoa).
+export function outrosNomesNaBusca(busca) {
+  const b = semAcentoVacina(busca);
+  if (b.length < 2) return [];
+  const achados = Object.values(VACINAS)
+    .filter((v) => !pelosNomes(v, b))
+    .map((v) => {
+      const termo = outrosNomesDe(v).find((t) => semAcentoVacina(t) === b) || pelosOutrosNomes(v, b);
+      return termo ? { termo, vacina: v.nome, antigo: (v.antigos || []).includes(termo) } : null;
+    })
+    .filter(Boolean);
+  // Nome exato ganha: "SCR" é a Tríplice viral, não a SCRV (Tetraviral) da Varicela.
+  const exatos = achados.filter((o) => semAcentoVacina(o.termo) === b);
+  return exatos.length ? exatos : achados;
+}
+
+// "Na caderneta pode estar como: Gotinha, Sabin, Pólio" (janela da dose)
+export const textoOutrosNomes = (v) => (outrosNomesDe(v).length ? `Na caderneta pode estar como: ${outrosNomesDe(v).join(', ')}.` : null);
 
 // ---------- Alterações no registro (sempre devolvem um registro novo) ----------
 const limpo = (dados) => ({

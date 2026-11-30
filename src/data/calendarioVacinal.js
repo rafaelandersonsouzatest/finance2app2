@@ -33,20 +33,29 @@
 // mostrada embaixo de "Qual vacina?" conforme o "Onde?". Nenhuma opção some —
 // o SUS às vezes aplica outra (ex.: ACWY no lugar da Meningo C). Toda vacina
 // com `variantes` tem as duas (teste). Textos com "normalmente": isso muda.
+//
+// `antigos` / `outrosNomes` (1.20.16, ideia do usuário): como a vacina pode
+// estar escrita numa caderneta — nome que mudou (Tetravalente, VORH, gotinha)
+// ou sigla/marca (SCR, FA, Synflorix). A busca acha por eles e explica ("era o
+// nome antigo da..."), e a janela da dose mostra "Na caderneta pode estar como".
 export const VACINAS = {
-  bcg: { nome: 'BCG', previne: 'formas graves de tuberculose' },
-  hepb: { nome: 'Hepatite B', previne: 'hepatite B' },
+  bcg: { nome: 'BCG', previne: 'formas graves de tuberculose', outrosNomes: ['BCG-ID'] },
+  hepb: { nome: 'Hepatite B', previne: 'hepatite B', outrosNomes: ['HB', 'HepB', 'VHB'] },
   penta: {
     nome: 'Penta',
     previne: 'difteria, tétano, coqueluche, Hib e hepatite B',
     variantes: ['Penta', 'Hexa'],
+    antigos: ['Tetravalente (DTP+Hib)', 'DTP+Hib', 'DTP/Hib'],
+    outrosNomes: ['DTP/Hib/HB', 'Pentavalente'],
     dicas: { sus: 'No posto, é a Penta.', particular: 'Na clínica, normalmente é a Hexa (protege também da pólio).' },
   },
-  vip: { nome: 'Poliomielite (VIP)', previne: 'paralisia infantil' },
+  vip: { nome: 'Poliomielite (VIP/VOP)', previne: 'paralisia infantil', antigos: ['Gotinha', 'Sabin', 'VOPb'], outrosNomes: ['Pólio', 'Salk'] },
   rota: {
     nome: 'Rotavírus',
     previne: 'diarreia grave por rotavírus',
     variantes: ['Monovalente', 'Pentavalente'],
+    antigos: ['VORH (vacina oral de rotavírus humano)', 'VRH'],
+    outrosNomes: ['Rotarix', 'RotaTeq'],
     dicas: {
       sus: 'No posto, é a Monovalente (2 doses).',
       particular: 'Na clínica, veja a etiqueta: Rotarix (GSK) é a Monovalente; RotaTeq (MSD) é a Pentavalente (3 doses).',
@@ -56,6 +65,7 @@ export const VACINAS = {
     nome: 'Pneumocócica',
     previne: 'pneumonia, meningite e otite',
     variantes: ['VPC10', 'VPC13', 'VPC15', 'VPC20', 'VPP23'],
+    outrosNomes: ['Pneumo 10', 'Pneumo 13', 'Pneumo 20', 'Pneumo 23', 'Synflorix', 'Prevenar', 'Vaxneuvance'],
     dicas: {
       sus: 'No posto, a de criança é a VPC10 (o SUS está passando para a VPC20). A VPP23 é para grupos especiais.',
       particular: 'Na clínica, normalmente VPC13, VPC15 ou VPC20 — o número está no nome (ex.: Prevenar 20 = VPC20).',
@@ -66,13 +76,14 @@ export const VACINAS = {
     nome: 'Meningocócica C',
     previne: 'meningite C',
     variantes: ['Meningo C', 'ACWY'],
+    outrosNomes: ['MenC', 'Meningo C conjugada'],
     dicas: {
       sus: 'No posto, é a Meningo C — ou a ACWY em alguns lugares (ela também protege da C).',
       particular: 'Na clínica, normalmente é a ACWY (protege também da C).',
     },
   },
-  menacwy: { nome: 'Meningocócica ACWY', previne: 'meningite A, C, W e Y' },
-  menb: { nome: 'Meningocócica B', previne: 'meningite B' },
+  menacwy: { nome: 'Meningocócica ACWY', previne: 'meningite A, C, W e Y', outrosNomes: ['MenACWY', 'Nimenrix', 'Menveo'] },
+  menb: { nome: 'Meningocócica B', previne: 'meningite B', outrosNomes: ['MenB', 'Bexsero'] },
   influenza: {
     nome: 'Gripe (Influenza)',
     previne: 'gripe',
@@ -83,11 +94,12 @@ export const VACINAS = {
     },
   },
   covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19' },
-  fa: { nome: 'Febre amarela', previne: 'febre amarela' },
+  fa: { nome: 'Febre amarela', previne: 'febre amarela', outrosNomes: ['FA', 'VFA', 'Antiamarílica'] },
   scr: {
     nome: 'Tríplice viral',
     previne: 'sarampo, caxumba e rubéola',
     variantes: ['Tríplice viral', 'Tetraviral'],
+    outrosNomes: ['SCR', 'SRC', 'MMR', 'SCRV'],
     dicas: {
       sus: 'No posto, normalmente é a Tríplice viral; a Tetraviral (com a varicela junto) aparece em alguns lugares.',
       particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',
@@ -97,12 +109,13 @@ export const VACINAS = {
     nome: 'Varicela',
     previne: 'catapora',
     variantes: ['Varicela', 'Tetraviral'],
+    outrosNomes: ['VZ', 'VAR', 'SCRV'],
     dicas: {
       sus: 'No posto, normalmente é a Varicela; a Tetraviral (com a tríplice viral junto) aparece em alguns lugares.',
       particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',
     },
   },
-  hepa: { nome: 'Hepatite A', previne: 'hepatite A' },
+  hepa: { nome: 'Hepatite A', previne: 'hepatite A', outrosNomes: ['HA', 'HepA', 'VHA'] },
   dtp: {
     nome: 'DTP (tríplice bacteriana)',
     previne: 'difteria, tétano e coqueluche',
@@ -113,6 +126,7 @@ export const VACINAS = {
     nome: 'Dupla adulto (dT)',
     previne: 'difteria e tétano',
     variantes: ['dT', 'dTpa'],
+    antigos: ['Dupla bacteriana'],
     dicas: { sus: 'No posto, é a dT.', particular: 'Na clínica, normalmente é a dTpa (protege também da coqueluche).' },
   },
   dtpa: { nome: 'dTpa', previne: 'difteria, tétano e coqueluche (protege o bebê)' },
@@ -120,6 +134,7 @@ export const VACINAS = {
     nome: 'HPV',
     previne: 'HPV (câncer de colo do útero, ânus, pênis e garganta)',
     variantes: ['HPV4', 'HPV9'],
+    outrosNomes: ['HPV quadrivalente', 'Gardasil'],
     dicas: { sus: 'No posto, é a HPV4.', particular: 'Na clínica, normalmente é a HPV9.' },
   },
   dengue: {

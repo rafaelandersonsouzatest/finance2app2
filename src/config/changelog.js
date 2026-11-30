@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.16',
+    data: '2026-11-30',
+    texto: 'Vacinas: a busca entende os nomes da caderneta — antigos e siglas (gotinha/VOP, Tetravalente, VORH, SCR, FA, Synflorix...). Se o nome mudou, o app explica qual é a vacina de hoje e mostra onde registrar. A Pólio agora se chama "Poliomielite (VIP/VOP)", e a janela de cada dose mostra como ela pode estar escrita na caderneta.',
+  },
+  {
     versao: '1.20.15',
     data: '2026-11-30',
     texto: 'Saúde: Desenvolvimento da criança — os marcos da Caderneta da Criança (do nascimento aos 6 anos), fase por fase, com como observar cada um. Marque "Já faz" (com a data, pode ser antiga) ou "Ainda não". O card da criança mostra quantos marcos observar na fase de agora; se uma fase passou com algum "Ainda não", o app lembra de conversar com o pediatra. Prematuro: usa a idade corrigida. Abre pela Ficha → Desenvolvimento.',

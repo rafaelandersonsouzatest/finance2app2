@@ -22,6 +22,7 @@ import {
   idadeEmMeses,
   filtroInicial,
   buscarVacinas,
+  outrosNomesNaBusca,
 } from '../../utils/vacinas';
 import CampoBusca from '../CampoBusca';
 import VacinaDoseModal from './VacinaDoseModal';
@@ -89,6 +90,7 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   const filtroAtual = filtroInicial(grupos, filtro);
   const grupoAtual = grupos.find((g) => g.id === filtroAtual);
   const encontradas = useMemo(() => buscarVacinas(grupos, busca), [grupos, busca]);
+  const outrosNomes = useMemo(() => outrosNomesNaBusca(busca), [busca]);
 
   const gravar = (novo) => {
     vibrarSucesso();
@@ -179,8 +181,21 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
 
       {busca.trim() ? (
         <View style={{ marginTop: 12, marginBottom: 12 }}>
+          {outrosNomes.map((o) => (
+            <View key={o.vacina} style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 8 }]}>
+              <MaterialCommunityIcons name="information-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
+              <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
+                {o.antigo ? `"${o.termo}" é um nome antigo: hoje se chama ${o.vacina}.` : `"${o.termo}" é outro nome da ${o.vacina}.`}
+                {encontradas.length > 0 ? ' Registre nela:' : ''}
+              </Text>
+            </View>
+          ))}
           {encontradas.length === 0 ? (
-            <Text style={globalStyles.listItemSubtitle}>Nenhuma vacina com "{busca.trim()}". Se não está no calendário, use "Outra vacina".</Text>
+            <Text style={globalStyles.listItemSubtitle}>
+              {outrosNomes.length > 0
+                ? 'Ela não está no calendário desta idade. Para registrar mesmo assim, use "Outra vacina".'
+                : `Nenhuma vacina com "${busca.trim()}". Se não está no calendário, use "Outra vacina".`}
+            </Text>
           ) : (
             encontradas.map(linha)
           )}

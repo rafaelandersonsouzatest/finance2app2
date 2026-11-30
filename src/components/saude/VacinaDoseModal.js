@@ -7,6 +7,7 @@ import SeletorData from '../SeletorData';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
+import { textoOutrosNomes } from '../../utils/vacinas';
 
 // Vacinas (1.19.0): marcar uma dose como tomada — ou, nas que se repetem
 // (gripe, dT), registrar mais uma aplicação. Pergunta quando (ou "não lembro
@@ -103,6 +104,7 @@ export default function VacinaDoseModal({
           }
         >
           <Text style={globalStyles.helperText}>Previne: {item.vacina?.previne}.</Text>
+          {!!textoOutrosNomes(item.vacina) && <Text style={globalStyles.helperText}>{textoOutrosNomes(item.vacina)}</Text>}
           {!!(item.nota || item.def?.nota) && <Text style={globalStyles.helperText}>{item.nota || item.def.nota}</Text>}
 
           {recorrente && aplicacoes.length > 0 && (

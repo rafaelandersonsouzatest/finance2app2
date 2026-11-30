@@ -18,6 +18,8 @@ import {
   registroVazio,
   filtroInicial,
   buscarVacinas,
+  outrosNomesNaBusca,
+  textoOutrosNomes,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -291,3 +293,40 @@ describe('filtros e busca da tela (1.20.4)', () => {
     expect(buscarVacinas(grupos, '')).toEqual([]);
   });
 });
+
+describe('nomes antigos e siglas da caderneta (1.20.16)', () => {
+  const grupos = agruparVacinas(vacinasDoMembro({ nascimento: '2023-11-25', hoje: HOJE, registro: null })); // 3 anos
+  const achou = (busca) => [...new Set(buscarVacinas(grupos, busca).map((i) => i.vacina.nome))];
+
+  it('a busca acha pelo nome da caderneta', () => {
+    expect(achou('vop')).toEqual(['Poliomielite (VIP/VOP)']);
+    expect(achou('gotinha')).toEqual(['Poliomielite (VIP/VOP)']);
+    expect(achou('VORH')).toEqual(['Rotavírus']);
+    expect(achou('scr')).toContain('Tríplice viral');
+    expect(achou('dtp+hib')).toEqual(['Penta']);
+    expect(achou('tetravalente')).toEqual(expect.arrayContaining(['Penta', 'Gripe (Influenza)']));
+    expect(achou('synflorix')).toEqual(['Pneumocócica']);
+  });
+
+  it('explica: nome antigo ou outro nome; nada se o nome de hoje já bate', () => {
+    expect(outrosNomesNaBusca('gotinha')).toEqual([{ termo: 'Gotinha', vacina: 'Poliomielite (VIP/VOP)', antigo: true }]);
+    expect(outrosNomesNaBusca('tetravalente')).toEqual([{ termo: 'Tetravalente (DTP+Hib)', vacina: 'Penta', antigo: true }]);
+    expect(outrosNomesNaBusca('SCR')).toEqual([{ termo: 'SCR', vacina: 'Tríplice viral', antigo: false }]);
+    expect(outrosNomesNaBusca('vop')).toEqual([]);
+    expect(outrosNomesNaBusca('bcg')).toEqual([]);
+    expect(outrosNomesNaBusca('x')).toEqual([]);
+    expect(outrosNomesNaBusca('nada disso')).toEqual([]);
+  });
+
+  it('todo nome alternativo é texto e não repete o nome da própria vacina', () => {
+    Object.entries(VACINAS).forEach(([id, v]) => {
+      [...(v.antigos || []), ...(v.outrosNomes || [])].forEach((t) => {
+        expect([id, typeof t, t.length > 1]).toEqual([id, 'string', true]);
+        expect([id, t]).not.toEqual([id, v.nome]);
+      });
+    });
+    expect(textoOutrosNomes(VACINAS.vip)).toBe('Na caderneta pode estar como: Gotinha, Sabin, VOPb, Pólio, Salk.');
+    expect(textoOutrosNomes(VACINAS.covid)).toBeNull();
+  });
+});
+
