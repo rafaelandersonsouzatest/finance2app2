@@ -18,6 +18,7 @@ import {
   assinaturaPendenciasSaude,
 } from '../utils/saude';
 import { membrosAtivos } from '../utils/membros';
+import { resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useAuth } from '../auth/useAuth';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useMembros } from '../hooks/useMembros';
@@ -137,6 +138,12 @@ export default function SaudeScreen({ navigation }) {
               <Text style={globalStyles.moduleCardResumo} numberOfLines={2}>
                 {resumoDoMembro(existentes, membro.id, hoje)}
               </Text>
+              {/* 1.21.0: marcos do desenvolvimento (criança até 6 anos) */}
+              {!!resumoDesenvolvimento(fichaDe(membro.id), membro.dataNascimento, hoje) && (
+                <Text style={globalStyles.moduleCardResumo} numberOfLines={1}>
+                  {resumoDesenvolvimento(fichaDe(membro.id), membro.dataNascimento, hoje)}
+                </Text>
+              )}
             </TouchableOpacity>
           ))}
           <TouchableOpacity

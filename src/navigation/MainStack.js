@@ -36,6 +36,7 @@ import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
 import AgendaSaudeScreen from '../screens/AgendaSaudeScreen';
 import MostrarFichaScreen from '../screens/MostrarFichaScreen';
 import MedidasSaudeScreen from '../screens/MedidasSaudeScreen';
+import DesenvolvimentoScreen from '../screens/DesenvolvimentoScreen';
 import GestacaoScreen from '../screens/GestacaoScreen';
 import GestacaoPreNatalScreen from '../screens/GestacaoPreNatalScreen';
 import GestacaoUltrassonsScreen from '../screens/GestacaoUltrassonsScreen';
@@ -154,6 +155,8 @@ export default function MainStack() {
       <Stack.Screen name="AgendaSaude" component={AgendaSaudeScreen} options={{ title: 'Calendário da saúde' }} />
       <Stack.Screen name="MostrarFicha" component={MostrarFichaScreen} options={{ title: 'Ficha de saúde' }} />
       <Stack.Screen name="MedidasSaude" component={MedidasSaudeScreen} options={{ title: 'Medidas' }} />
+      {/* Marcos do desenvolvimento da Caderneta da Criança (1.21.0) — abre pela Ficha */}
+      <Stack.Screen name="DesenvolvimentoSaude" component={DesenvolvimentoScreen} options={{ title: 'Desenvolvimento' }} />
       <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Configurar módulo Saúde' }} />
       {/* Módulo Gestação (1.20.0): semana a semana, pré-natal, ultrassons, a gestante, ferramentas e dúvidas. */}
       <Stack.Screen

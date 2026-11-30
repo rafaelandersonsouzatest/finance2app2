@@ -27,6 +27,7 @@ import {
   medidasDoMembro,
 } from '../utils/saude';
 import { semanasDeGestacao, idadeEmMeses } from '../utils/vacinas';
+import { mostraDesenvolvimento, resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
 import ResumoFicha from '../components/saude/ResumoFicha';
@@ -520,6 +521,24 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <MaterialCommunityIcons name="chart-line" size={18} color={colors.primary} style={{ marginRight: 8 }} />
               <Text style={globalStyles.botaoContornoTexto}>Medidas e gráficos</Text>
             </TouchableOpacity>
+            {/* Marcos do desenvolvimento (1.21.0): criança até 6 anos */}
+            {mostraDesenvolvimento(membro.dataNascimento, hoje, ficha) && (
+              <>
+                <TouchableOpacity
+                  style={[globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 10 }]}
+                  onPress={() => {
+                    vibrarLeve();
+                    navigation.navigate('DesenvolvimentoSaude', { membroId });
+                  }}
+                >
+                  <MaterialCommunityIcons name="human-child" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+                  <Text style={globalStyles.botaoContornoTexto}>Desenvolvimento</Text>
+                </TouchableOpacity>
+                {!!resumoDesenvolvimento(ficha, membro.dataNascimento, hoje) && (
+                  <Text style={globalStyles.helperText}>{resumoDesenvolvimento(ficha, membro.dataNascimento, hoje)}</Text>
+                )}
+              </>
+            )}
           </View>
           {podeTerGestacao(membro.dataNascimento, hoje, membro.sexo) && (
             <View style={[globalStyles.card, { marginTop: 16 }]}>
