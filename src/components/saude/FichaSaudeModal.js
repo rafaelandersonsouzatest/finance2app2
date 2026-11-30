@@ -21,7 +21,6 @@ import {
   nascimentoParaSalvar,
   PARTOS,
   IDADE_MAXIMA_NASCIMENTO,
-  textoSemanas,
   TIPOS_SANGUINEOS,
   TIPOS_ALERGIA,
 } from '../../utils/saude';
@@ -209,7 +208,7 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={globalStyles.label}>Semanas</Text>
-                  <SeletorNumero value={nasc.semanas} onChange={mudarNasc('semanas')} config={ROLETA_NASCIMENTO.semanas} inicial="39+0" titulo="Semanas + dias" formatar={textoSemanas} />
+                  <SeletorNumero value={nasc.semanas} onChange={mudarNasc('semanas')} config={ROLETA_NASCIMENTO.semanas} inicial="39+0" titulo="Semanas + dias" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={globalStyles.label}>Apgar 1'</Text>

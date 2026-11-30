@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.11',
+    data: '2026-11-30',
+    texto: 'Ficha, Nascimento: o campo de semanas mostra "39+3" (cabia só "39 semanas..."); o resumo da ficha continua com "39 semanas e 3 dias".',
+  },
+  {
     versao: '1.20.10',
     data: '2026-11-30',
     texto: 'Saúde: peso de bebê com 3 casas (3,420 kg), com uma roleta para cada casa — no Nascimento da Ficha, no "O bebê nasceu!" e nas medidas até 2 anos. Hora do nascimento de minuto em minuto. Semanas de gestação com os dias (39 semanas e 3 dias). Apgar escrito como na folha da maternidade (1\' e 5\'), com uma explicação curta.',
