@@ -93,13 +93,13 @@ export const VACINAS = {
       particular: 'Na clínica, Trivalente ou Tetravalente — o nome está na etiqueta. Alta concentração é só a partir de 60 anos.',
     },
   },
-  covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19' },
+  covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19', outrosNomes: ['Pfizer Baby', 'Baby', 'XBB', 'Comirnaty', 'Spikevax', 'Moderna', 'Coronavac'] },
   fa: { nome: 'Febre amarela', previne: 'febre amarela', outrosNomes: ['FA', 'VFA', 'Antiamarílica'] },
   scr: {
     nome: 'Tríplice viral',
     previne: 'sarampo, caxumba e rubéola',
     variantes: ['Tríplice viral', 'Tetraviral'],
-    outrosNomes: ['SCR', 'SRC', 'MMR', 'SCRV'],
+    outrosNomes: ['SCR', 'TV', 'SRC', 'MMR', 'SCRV'],
     dicas: {
       sus: 'No posto, normalmente é a Tríplice viral; a Tetraviral (com a varicela junto) aparece em alguns lugares.',
       particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',

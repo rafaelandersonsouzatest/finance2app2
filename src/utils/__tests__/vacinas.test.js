@@ -326,7 +326,10 @@ describe('nomes antigos e siglas da caderneta (1.20.16)', () => {
       });
     });
     expect(textoOutrosNomes(VACINAS.vip)).toBe('Na caderneta pode estar como: Gotinha, Sabin, VOPb, Pólio, Salk.');
-    expect(textoOutrosNomes(VACINAS.covid)).toBeNull();
+    expect(outrosNomesNaBusca('tv')).toEqual([{ termo: 'TV', vacina: 'Tríplice viral', antigo: false }]);
+    expect(outrosNomesNaBusca('xbb')).toEqual([{ termo: 'XBB', vacina: 'COVID-19', antigo: false }]);
+    expect(textoOutrosNomes(VACINAS.bcg)).toBe('Na caderneta pode estar como: BCG-ID.');
+    expect(textoOutrosNomes(VACINAS.vsr)).toBeNull();
   });
 });
 

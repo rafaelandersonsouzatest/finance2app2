@@ -22,7 +22,7 @@ export const CHANGELOG = [
   {
     versao: '1.20.16',
     data: '2026-11-30',
-    texto: 'Vacinas: a busca entende os nomes da caderneta — antigos e siglas (gotinha/VOP, Tetravalente, VORH, SCR, FA, Synflorix...). Se o nome mudou, o app explica qual é a vacina de hoje e mostra onde registrar. A Pólio agora se chama "Poliomielite (VIP/VOP)", e a janela de cada dose mostra como ela pode estar escrita na caderneta.',
+    texto: 'Vacinas: a busca entende os nomes da caderneta — antigos e siglas (gotinha/VOP, Tetravalente, VORH, SCR/TV, FA, Synflorix, Pfizer Baby, XBB...). Se o nome mudou, o app explica qual é a vacina de hoje e mostra onde registrar. A Pólio agora se chama "Poliomielite (VIP/VOP)", e a janela de cada dose mostra como ela pode estar escrita na caderneta.',
   },
   {
     versao: '1.20.15',
