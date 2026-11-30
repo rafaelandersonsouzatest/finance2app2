@@ -109,7 +109,10 @@ export default function VacinaDoseModal({
 
           {recorrente && aplicacoes.length > 0 && (
             <>
-              <Text style={[globalStyles.label, { marginTop: 16 }]}>Aplicações registradas</Text>
+              <Text style={[globalStyles.label, { marginTop: 16 }]}>
+                {aplicacoes.length === 1 ? 'Dose registrada' : `Todas as doses registradas (${aplicacoes.length})`}
+              </Text>
+              {aplicacoes.length > 1 && <Text style={globalStyles.helperText}>De todos os anos, da mais recente para a mais antiga.</Text>}
               {aplicacoes.map((a) => (
                 <View key={a.id} style={[globalStyles.rowBetween, { paddingVertical: 6 }]}>
                   <Text style={globalStyles.listItemSubtitle}>
@@ -122,6 +125,12 @@ export default function VacinaDoseModal({
                   </TouchableOpacity>
                 </View>
               ))}
+              {item.segundaDose && (
+                <Text style={[globalStyles.helperText, { marginTop: 4 }]}>
+                  Só há 1 dose registrada, por isso o app pede a 2ª. Se já tomou em anos anteriores, registre essas doses aqui embaixo (uma
+                  por vez) e o app para de pedir.
+                </Text>
+              )}
               <Text style={[globalStyles.label, { marginTop: 12 }]}>Nova aplicação</Text>
             </>
           )}

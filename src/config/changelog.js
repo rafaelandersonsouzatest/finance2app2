@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.17',
+    data: '2026-11-30',
+    texto: 'Vacinas: a gripe (e as outras que se repetem) mostra na lista quantas doses já estão registradas e a última — antes parecia que a dose tinha sumido. Ao abrir, aparecem todas as doses, de todos os anos; e, quando o app pede a 2ª dose da criança, explica por quê (só 1 registrada) e que dá para registrar as dos anos anteriores.',
+  },
+  {
     versao: '1.20.16',
     data: '2026-11-30',
     texto: 'Vacinas: a busca entende os nomes da caderneta — antigos e siglas (gotinha/VOP, Tetravalente, VORH, SCR/TV, FA, Synflorix, Pfizer Baby, XBB...). Se o nome mudou, o app explica qual é a vacina de hoje e mostra onde registrar. A Pólio agora se chama "Poliomielite (VIP/VOP)", e a janela de cada dose mostra como ela pode estar escrita na caderneta.',

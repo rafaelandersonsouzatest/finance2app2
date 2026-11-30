@@ -20,6 +20,7 @@ import {
   buscarVacinas,
   outrosNomesNaBusca,
   textoOutrosNomes,
+  resumoAplicacoes,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -330,6 +331,24 @@ describe('nomes antigos e siglas da caderneta (1.20.16)', () => {
     expect(outrosNomesNaBusca('xbb')).toEqual([{ termo: 'XBB', vacina: 'COVID-19', antigo: false }]);
     expect(textoOutrosNomes(VACINAS.bcg)).toBe('Na caderneta pode estar como: BCG-ID.');
     expect(textoOutrosNomes(VACINAS.vsr)).toBeNull();
+  });
+});
+
+describe('resumo das doses que se repetem (1.20.17)', () => {
+  it('quantas e a última, de todos os anos', () => {
+    expect(resumoAplicacoes([])).toBe('Nenhuma dose registrada');
+    expect(resumoAplicacoes([{ data: '2023-11-08' }])).toBe('1 dose registrada · 08/11/2023');
+    expect(resumoAplicacoes([{ data: null }])).toBe('1 dose registrada (sem data)');
+    expect(resumoAplicacoes([{ data: '2026-04-15' }, { data: '2025-05-02' }, { data: null }])).toBe('3 doses registradas · última em 15/04/2026');
+    expect(resumoAplicacoes([{ data: null }, { data: null }])).toBe('2 doses registradas');
+  });
+
+  it('a gripe da criança com 1 dose avisa que é o pedido da 2ª', () => {
+    const registro = { doses: {}, naoTomou: {}, aplicacoes: [{ id: 'a', recorrente: 'influenza', data: '2026-11-01' }], outras: [] };
+    const g = vacinasDoMembro({ nascimento: '2023-03-07', hoje: HOJE, registro }).find((i) => i.chave === 'influenza');
+    expect(g.segundaDose).toBe(true);
+    const dois = { ...registro, aplicacoes: [...registro.aplicacoes, { id: 'b', recorrente: 'influenza', data: '2023-11-08' }] };
+    expect(vacinasDoMembro({ nascimento: '2023-03-07', hoje: HOJE, registro: dois }).find((i) => i.chave === 'influenza').segundaDose).toBeUndefined();
   });
 });
 

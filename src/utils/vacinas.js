@@ -118,6 +118,7 @@ function segundaDoseQueFalta(rec, meses, registro, hoje) {
     estado: aPartir <= hoje ? 'agora' : 'proxima',
     registro: primeira,
     quando: `2ª dose a partir de ${dataBR(aPartir)}`,
+    segundaDose: true,
   };
 }
 
@@ -337,6 +338,18 @@ export const aplicacoesDe = (bruto, recorrente) =>
   normalizar(bruto)
     .aplicacoes.filter((a) => a.recorrente === recorrente)
     .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+
+// Resumo de todas as doses de uma vacina que se repete (1.20.17, pedido do
+// usuário): na lista, a gripe mostrava só o que falta e a dose registrada
+// parecia ter sumido. `aplicacoes`: da aplicacoesDe (mais recente primeiro).
+const dataCompleta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+export function resumoAplicacoes(aplicacoes) {
+  const n = aplicacoes?.length || 0;
+  if (!n) return 'Nenhuma dose registrada';
+  const comData = aplicacoes.find((a) => a.data);
+  if (n === 1) return comData ? `1 dose registrada · ${dataCompleta(comData.data)}` : '1 dose registrada (sem data)';
+  return comData ? `${n} doses registradas · última em ${dataCompleta(comData.data)}` : `${n} doses registradas`;
+}
 
 // ---------- Calendário da saúde ----------
 // Vacinas de um mês, por dia: tomadas (com data) e previstas do SUS ainda não

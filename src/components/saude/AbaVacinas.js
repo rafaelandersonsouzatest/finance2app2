@@ -23,6 +23,7 @@ import {
   filtroInicial,
   buscarVacinas,
   outrosNomesNaBusca,
+  resumoAplicacoes,
 } from '../../utils/vacinas';
 import CampoBusca from '../CampoBusca';
 import VacinaDoseModal from './VacinaDoseModal';
@@ -125,6 +126,11 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
             <Text style={e.estilo} numberOfLines={2}>
               {detalhes}
             </Text>
+            {item.tipo === 'recorrente' && (
+              <Text style={globalStyles.listItemSubtitle} numberOfLines={1}>
+                {resumoAplicacoes(aplicacoesDe(registro, item.chave))}
+              </Text>
+            )}
           </View>
         </View>
       </TouchableOpacity>
