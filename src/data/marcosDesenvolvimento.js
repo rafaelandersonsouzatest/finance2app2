@@ -1,4 +1,4 @@
-// Marcos do desenvolvimento (1.21.0, pedido do usuário) — da Caderneta da
+// Marcos do desenvolvimento (1.20.15, pedido do usuário) — da Caderneta da
 // Criança do Ministério da Saúde, 7ª edição (2024), págs. 81 a 85
 // ("Marcos do Desenvolvimento do Nascimento aos 6 Anos"). Conferido no PDF
 // oficial (bvsms.saude.gov.br, caderneta_crianca_*_passaporte_cidadania_7ed):

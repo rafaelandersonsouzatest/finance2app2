@@ -1,4 +1,4 @@
-// Desenvolvimento da criança (1.21.0, pedido do usuário): os marcos da
+// Desenvolvimento da criança (1.20.15, pedido do usuário): os marcos da
 // Caderneta da Criança (data/marcosDesenvolvimento.js), marcados pela família.
 //   ficha.marcos: { [idDoMarco]: { estado: 'faz' | 'naoFaz', data: 'aaaa-mm-dd' | null } | null }
 //   (null = desmarcado; a ficha é gravada com merge, então desmarcar grava null)

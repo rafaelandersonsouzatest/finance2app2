@@ -9,7 +9,7 @@ import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
 import { ESTADOS_MARCO, registroDoMarco } from '../../utils/desenvolvimento';
 
-// Marcar um marco do desenvolvimento (1.21.0): "Já faz" (desde quando —
+// Marcar um marco do desenvolvimento (1.20.15): "Já faz" (desde quando —
 // pode ser data antiga, ou "não lembro") ou "Ainda não". Mostra como observar,
 // do jeito da caderneta. `aoSalvar(registro | null)` — null desmarca.
 export default function MarcoModal({ visivel, marco, hoje, dataNascimento, ocupado = false, aoSalvar, aoFechar, onDismiss }) {

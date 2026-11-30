@@ -521,7 +521,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <MaterialCommunityIcons name="chart-line" size={18} color={colors.primary} style={{ marginRight: 8 }} />
               <Text style={globalStyles.botaoContornoTexto}>Medidas e gráficos</Text>
             </TouchableOpacity>
-            {/* Marcos do desenvolvimento (1.21.0): criança até 6 anos */}
+            {/* Marcos do desenvolvimento (1.20.15): criança até 6 anos */}
             {mostraDesenvolvimento(membro.dataNascimento, hoje, ficha) && (
               <>
                 <TouchableOpacity

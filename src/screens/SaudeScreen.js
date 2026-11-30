@@ -138,7 +138,7 @@ export default function SaudeScreen({ navigation }) {
               <Text style={globalStyles.moduleCardResumo} numberOfLines={2}>
                 {resumoDoMembro(existentes, membro.id, hoje)}
               </Text>
-              {/* 1.21.0: marcos do desenvolvimento (criança até 6 anos) */}
+              {/* 1.20.15: marcos do desenvolvimento (criança até 6 anos) */}
               {!!resumoDesenvolvimento(fichaDe(membro.id), membro.dataNascimento, hoje) && (
                 <Text style={globalStyles.moduleCardResumo} numberOfLines={1}>
                   {resumoDesenvolvimento(fichaDe(membro.id), membro.dataNascimento, hoje)}

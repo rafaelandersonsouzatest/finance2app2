@@ -11,7 +11,7 @@ import { useFichasSaude } from '../hooks/useFichasSaude';
 import { idadeParaMarcos, fasesDosMarcos, textoMeses } from '../utils/desenvolvimento';
 import MarcoModal from '../components/saude/MarcoModal';
 
-// Desenvolvimento de uma criança (1.21.0, pedido do usuário): os marcos da
+// Desenvolvimento de uma criança (1.20.15, pedido do usuário): os marcos da
 // Caderneta da Criança, fase por fase. Abre pela Ficha. A fase de agora vem
 // aberta; as outras, fechadas (toque para abrir). Tocar num marco: "Já faz"
 // (desde quando) ou "Ainda não". Regras: utils/desenvolvimento.js.

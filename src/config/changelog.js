@@ -20,7 +20,7 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
-    versao: '1.21.0',
+    versao: '1.20.15',
     data: '2026-11-30',
     texto: 'Saúde: Desenvolvimento da criança — os marcos da Caderneta da Criança (do nascimento aos 6 anos), fase por fase, com como observar cada um. Marque "Já faz" (com a data, pode ser antiga) ou "Ainda não". O card da criança mostra quantos marcos observar na fase de agora; se uma fase passou com algum "Ainda não", o app lembra de conversar com o pediatra. Prematuro: usa a idade corrigida. Abre pela Ficha → Desenvolvimento.',
   },
