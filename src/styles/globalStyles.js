@@ -2414,6 +2414,18 @@ export const globalStyles = StyleSheet.create({
     borderColor: colors.decorativePurple,
     backgroundColor: colors.decorativePurple + '22'
   },
+  // Consulta/exame que já passou (1.20.19): apagado, para não parecer a fazer
+  listItemPassado: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    elevation: 0,
+    shadowOpacity: 0
+  },
+  listItemTitlePassado: {
+    color: colors.textSecondary,
+    fontWeight: '500'
+  },
   // Visão "Por vacina" (1.20.18): cartão por vacina, quadradinho por dose
   vacinaVisoes: {
     flexDirection: 'row',

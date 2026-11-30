@@ -81,7 +81,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const { itens, loading, criarItem, atualizarItem, excluirItem } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
   const hoje = normalizarParaISO(new Date());
-  const { proximos, historico } = useMemo(
+  const { agendados, aAgendar, historico } = useMemo(
     () => separarProximosEHistorico(doMembro(itens, membroId), hoje),
     [itens, membroId, hoje]
   );
@@ -411,10 +411,11 @@ export default function MembroSaudeScreen({ route, navigation }) {
     );
   }
 
-  const secao = (titulo, lista) =>
+  const secao = (titulo, lista, explicacao = null) =>
     lista.length > 0 && (
       <View style={{ marginBottom: 12 }}>
-        <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>{titulo}</Text>
+        <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: explicacao ? 2 : 8 }]}>{titulo}</Text>
+        {!!explicacao && <Text style={[globalStyles.helperText, { marginTop: 0, marginBottom: 8 }]}>{explicacao}</Text>}
         {lista.map((item) => (
           <LinhaConsultaExame key={item.id} item={item} hoje={hoje} aoTocar={() => abrir(item)} />
         ))}
@@ -443,7 +444,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
 
           {loading ? (
             <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
-          ) : proximos.length + historico.length === 0 ? (
+          ) : agendados.length + aAgendar.length + historico.length === 0 ? (
             <View style={globalStyles.emptyContainer}>
               <MaterialCommunityIcons name="stethoscope" size={48} color={colors.textSecondary} />
               <Text style={globalStyles.noDataText}>Nada registrado ainda</Text>
@@ -454,8 +455,9 @@ export default function MembroSaudeScreen({ route, navigation }) {
             </View>
           ) : (
             <>
-              {secao('Agendados', proximos)}
-              {secao('Histórico', historico)}
+              {secao('Agendados', agendados)}
+              {secao('Precisa agendar', aAgendar, 'Ainda sem dia marcado. Quando marcar, abra e escolha a data.')}
+              {secao('Histórico', historico, 'Já aconteceram.')}
             </>
           )}
         </ScrollView>

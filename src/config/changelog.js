@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.19',
+    data: '2026-11-30',
+    texto: 'Consultas e exames: o que ainda não tem dia marcado (só o mês, ou nem isso) sai de "Agendados" e vai para "Precisa agendar", com o ícone de calendário com "?". O histórico ficou apagado, com um ✓ (ou ✗ se não foi/cancelada), para não parecer algo a fazer.',
+  },
+  {
     versao: '1.20.18',
     data: '2026-11-30',
     texto: 'Vacinas: nova visão "Por vacina", como na caderneta — um cartão por vacina e um quadradinho por dose (data de cada uma, ou o que falta, em cor). A gripe mostra todas as doses de todos os anos. As recomendadas na rede particular ficam em roxo, no cartão da própria vacina, e não contam como atrasadas. A lista de antes continua em "Por situação"; o app lembra a última que você usou.',

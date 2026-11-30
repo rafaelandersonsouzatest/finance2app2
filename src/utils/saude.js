@@ -64,11 +64,20 @@ export function separarProximosEHistorico(itens, hoje) {
         (a.data || '9999').localeCompare(b.data || '9999') || (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR')
     );
   const ordenados = [...itens].filter((i) => i.data && !i.aAgendar).sort(compararCrescente);
+  const agendados = ordenados.filter((i) => i.data >= hoje);
   return {
-    proximos: [...ordenados.filter((i) => i.data >= hoje), ...aAgendar],
+    // 1.20.19 (pedido do usuário): na tela do membro, "Agendados" só com dia
+    // marcado; os sem dia (só o mês, ou nada) ficam em "Precisa agendar".
+    // `proximos` continua com os dois juntos (tela inicial da Saúde, resumo).
+    agendados,
+    aAgendar,
+    proximos: [...agendados, ...aAgendar],
     historico: ordenados.filter((i) => i.data < hoje).reverse(),
   };
 }
+
+// Já aconteceu (histórico): tem dia marcado e o dia passou.
+export const jaPassou = (item, hoje) => !item.aAgendar && !!item.data && item.data < hoje;
 
 // Próximos da tela inicial da Saúde (1.20.14, pedido do usuário): só os dos
 // próximos 45 dias; "a agendar" sem mês entra (falta marcar), com mês só se o

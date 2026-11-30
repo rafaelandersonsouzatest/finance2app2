@@ -1,6 +1,7 @@
 import {
   diasAte,
   separarProximosEHistorico,
+  jaPassou,
   proximosDaJanela,
   deMembrosExistentes,
   textoQuando,
@@ -836,3 +837,24 @@ describe('nascimento na ficha (1.20.8)', () => {
     expect(textoNascimento(null)).toBe('');
   });
 });
+
+describe('Agendados, Precisa agendar e Histórico (1.20.19)', () => {
+  it('sem dia marcado não é agendado: vai para "Precisa agendar"', () => {
+    const r = separarProximosEHistorico(
+      [item('marcada', '2026-12-03'), item('fevereiro', '2027-02-01', { aAgendar: true }), item('semMes', null, { aAgendar: true }), item('foi', '2026-10-01')],
+      HOJE
+    );
+    expect(r.agendados.map((i) => i.id)).toEqual(['marcada']);
+    expect(r.aAgendar.map((i) => i.id)).toEqual(['fevereiro', 'semMes']);
+    expect(r.proximos.map((i) => i.id)).toEqual(['marcada', 'fevereiro', 'semMes']);
+    expect(r.historico.map((i) => i.id)).toEqual(['foi']);
+  });
+
+  it('já passou: só com dia marcado antes de hoje', () => {
+    expect(jaPassou(item('a', '2026-10-01'), HOJE)).toBe(true);
+    expect(jaPassou(item('a', HOJE), HOJE)).toBe(false);
+    expect(jaPassou(item('a', '2026-10-01', { aAgendar: true }), HOJE)).toBe(false);
+    expect(jaPassou(item('a', null), HOJE)).toBe(false);
+  });
+});
+
