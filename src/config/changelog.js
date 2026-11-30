@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.12',
+    data: '2026-11-30',
+    texto: 'Exames: Raio-X, Tomografia e Ressonância agora têm a parte do corpo, como o ultrassom (ex.: Raio-X de tórax, Tomografia de crânio, Ressonância de joelho). É só buscar — "rx joelho", "tc cranio", "ressonância lombar". O "Raio-X" sem região continua lá.',
+  },
+  {
     versao: '1.20.11',
     data: '2026-11-30',
     texto: 'Ficha, Nascimento: o campo de semanas mostra "39+3" (cabia só "39 semanas..."); o resumo da ficha continua com "39 semanas e 3 dias".',

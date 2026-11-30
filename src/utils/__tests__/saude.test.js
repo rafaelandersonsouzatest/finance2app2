@@ -685,6 +685,46 @@ describe('lista de exames (1.19.7)', () => {
   });
 });
 
+describe('exames por região: Raio-X, Tomografia, Ressonância (1.20.12)', () => {
+  const ids = (b) => buscaRapidaExames(b).map((x) => x.id);
+
+  it('cada um mostra todas as regiões, o genérico primeiro', () => {
+    const rx = ids('raio x');
+    expect(rx[0]).toBe('raioX');
+    expect(rx).toEqual(expect.arrayContaining(['raioXTorax', 'raioXJoelho', 'raioXSeiosFace', 'raioXPanoramico']));
+    expect(rx.filter((id) => id.startsWith('raioX')).length).toBeGreaterThan(20);
+    expect(ids('tomografia')[0]).toBe('tomografia');
+    expect(ids('tomografia')).toEqual(expect.arrayContaining(['tomografiaCranio', 'tomografiaTorax']));
+    expect(ids('ressonancia')[0]).toBe('ressonancia');
+    expect(ids('ressonancia')).toEqual(expect.arrayContaining(['ressonanciaJoelho', 'ressonanciaColunaLombar']));
+  });
+
+  it('acha pela região com qualquer jeito de escrever', () => {
+    expect(ids('rx torax')[0]).toBe('raioXTorax');
+    expect(ids('raio-x do joelho')).toContain('raioXJoelho');
+    expect(ids('joelho raio x')).toContain('raioXJoelho');
+    expect(ids('radiografia de mão')).toContain('raioXMao');
+    expect(ids('tc cranio')[0]).toBe('tomografiaCranio');
+    expect(ids('rm lombar')).toContain('ressonanciaColunaLombar');
+    expect(ids('joelho')).toEqual(expect.arrayContaining(['raioXJoelho', 'tomografiaJoelho', 'ressonanciaJoelho']));
+  });
+
+  it('reconhece o nome digitado à mão; ids e nomes sem repetir', () => {
+    expect(reconhecerExame('RX Tórax')).toBe('raioXTorax');
+    expect(reconhecerExame('Raio-X de joelho')).toBe('raioXJoelho');
+    expect(reconhecerExame('tc de cranio')).toBe('tomografiaCranio');
+    expect(reconhecerExame('Raio X')).toBe('raioX');
+    const lista = buscarExames('').flatMap((g) => g.itens);
+    expect(new Set(lista.map((x) => x.id)).size).toBe(lista.length);
+    expect(new Set(lista.map((x) => x.rotulo)).size).toBe(lista.length);
+  });
+
+  it('registro antigo com o Raio-X genérico continua igual', () => {
+    expect(examesDoItem({ tipo: 'exame', exames: [{ exame: 'raioX', nome: 'Raio-X' }] })).toEqual([{ exame: 'raioX', nome: 'Raio-X' }]);
+    expect(examesDoItem({ tipo: 'exame', titulo: 'rx' })).toEqual([{ exame: 'raioX', nome: 'Raio-X' }]);
+  });
+});
+
 describe('busca rápida de especialidades e exames (1.20.4)', () => {
   it('sem texto não mostra nada; quem começa com o texto vem primeiro; no máximo 8', () => {
     expect(buscaRapidaEspecialidades('')).toEqual([]);

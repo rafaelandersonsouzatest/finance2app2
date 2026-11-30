@@ -265,20 +265,35 @@ export function buscarExames(busca) {
 export const ESPECIALIDADES_COMUNS = ['clinicoGeral', 'pediatra', 'dentista', 'ginecologista', 'oftalmologista', 'dermatologista'];
 export const EXAMES_COMUNS = ['hemograma', 'glicemiaJejum', 'colesterol', 'urina1', 'usAbdome', 'raioX'];
 
+// 1.20.12: por último, os que têm todas as palavras digitadas em qualquer
+// ordem ("joelho raio x", "raio-x do joelho").
+const LIGACOES = ['de', 'da', 'do', 'das', 'dos', 'e'];
+const palavras = (t) =>
+  semAcento(t)
+    .replace(/[-/(),.]/g, ' ')
+    .split(/\s+/)
+    .filter((p) => p && !LIGACOES.includes(p));
 function buscaRapida(lista, busca, max) {
   const b = semAcento(busca);
   if (!b) return [];
+  const digitadas = palavras(b);
   const comeca = [];
   const contem = [];
+  const todasAsPalavras = [];
   lista.forEach((x) => {
     const nome = semAcento(x.rotulo);
     if (nome.startsWith(b) || x.sinonimos.some((s) => s.startsWith(b))) comeca.push(x);
     else if (nome.includes(b) || x.sinonimos.some((s) => s.includes(b))) contem.push(x);
+    else if (digitadas.length) {
+      const doItem = palavras([x.rotulo, ...x.sinonimos].join(' '));
+      if (digitadas.every((d) => doItem.some((p) => p.startsWith(d)))) todasAsPalavras.push(x);
+    }
   });
-  return [...comeca, ...contem].slice(0, max);
+  return [...comeca, ...contem, ...todasAsPalavras].slice(0, max);
 }
 export const buscaRapidaEspecialidades = (busca, max = 8) => buscaRapida(ESPECIALIDADES, busca, max);
-export const buscaRapidaExames = (busca, max = 8) => buscaRapida(EXAMES, busca, max);
+// Exames: até 40 — "raio x" mostra todas as regiões (1.20.12).
+export const buscaRapidaExames = (busca, max = 40) => buscaRapida(EXAMES, busca, max);
 
 // Novo exame escolhido (com id — no "Como foi" cada pedido tem o seu).
 export const exameEscolhido = (exameId, nome) => {

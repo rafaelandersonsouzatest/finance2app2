@@ -20,6 +20,115 @@ export const EXAME_OUTRO = 'outro';
 
 const x = (id, rotulo, grupo, sinonimos = []) => ({ id, rotulo, grupo, sinonimos });
 
+// Por região (1.20.12, pedido do usuário — como o ultrassom já era): Raio-X,
+// Tomografia e Ressonância, um item por parte do corpo; o genérico continua
+// (registros antigos e quem não quer escolher). Sinônimos gerados: cada apelido
+// do exame + cada nome da região ("rx torax", "tc de cranio").
+const minusculoSemAcento = (t) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const porRegiao = (prefixoId, rotuloExame, apelidos, regioes) =>
+  regioes.map(([sufixo, regiao, nomes = [], rotulo]) => {
+    const nomesRegiao = [minusculoSemAcento(regiao), ...nomes];
+    return x(
+      `${prefixoId}${sufixo}`,
+      rotulo || `${rotuloExame} de ${regiao}`,
+      'imagem',
+      apelidos.flatMap((a) => nomesRegiao.flatMap((r) => [`${a} ${r}`, `${a} de ${r}`]))
+    );
+  });
+
+const APELIDOS_RAIO_X = ['raio x', 'raio-x', 'raiox', 'rx', 'radiografia'];
+const APELIDOS_TOMOGRAFIA = ['tomografia', 'tomografia computadorizada', 'tc'];
+const APELIDOS_RESSONANCIA = ['ressonancia', 'ressonancia magnetica', 'rm', 'rnm'];
+
+// [sufixo do id, região, outros nomes da região, rótulo próprio (opcional)]
+const REGIOES_RAIO_X = [
+  ['Torax', 'tórax', ['pulmao', 'pulmoes', 'peito']],
+  ['SeiosFace', 'seios da face', ['sinusite', 'seios paranasais', 'face']],
+  ['Cavum', 'cavum', ['adenoide', 'adenoides']],
+  ['Cranio', 'crânio', ['cabeca']],
+  ['ColunaCervical', 'coluna cervical', ['pescoco', 'cervical']],
+  ['ColunaToracica', 'coluna torácica', ['coluna dorsal', 'dorsal', 'toracica']],
+  ['ColunaLombar', 'coluna lombar', ['lombar', 'lombossacra']],
+  ['ColunaTotal', 'coluna total', ['escoliose', 'panoramica da coluna', 'coluna']],
+  ['Costelas', 'costelas', ['arcos costais', 'costela']],
+  ['Clavicula', 'clavícula'],
+  ['Ombro', 'ombro'],
+  ['Braco', 'braço', ['umero']],
+  ['Cotovelo', 'cotovelo'],
+  ['Antebraco', 'antebraço'],
+  ['Punho', 'punho'],
+  ['Mao', 'mão', ['maos']],
+  ['Dedos', 'dedos', ['dedo']],
+  ['Bacia', 'bacia e quadril', ['bacia', 'quadril', 'pelve']],
+  ['Coxa', 'coxa', ['femur']],
+  ['Joelho', 'joelho', ['joelhos', 'patela']],
+  ['Perna', 'perna', ['tibia']],
+  ['Tornozelo', 'tornozelo'],
+  ['Pe', 'pé', ['pes']],
+  ['Calcaneo', 'calcanhar', ['calcaneo']],
+  ['Abdome', 'abdome', ['abdomen', 'barriga']],
+  ['IdadeOssea', 'idade óssea', ['mao e punho para idade ossea'], 'Raio-X de idade óssea'],
+  ['Panoramico', 'dentes', ['panoramico', 'panoramica', 'dente', 'odontologico'], 'Raio-X panorâmico dos dentes'],
+];
+
+const REGIOES_TOMOGRAFIA = [
+  ['Cranio', 'crânio', ['cabeca', 'cerebro']],
+  ['SeiosFace', 'seios da face', ['sinusite', 'seios paranasais']],
+  ['Face', 'face'],
+  ['Ouvidos', 'ouvidos', ['ouvido', 'mastoide', 'mastoides', 'temporal']],
+  ['Pescoco', 'pescoço'],
+  ['Torax', 'tórax', ['pulmao', 'pulmoes', 'peito']],
+  ['Abdome', 'abdome', ['abdomen', 'abdome superior']],
+  ['AbdomeTotal', 'abdome total', ['abdome e pelve', 'abdomen total']],
+  ['Pelve', 'pelve', ['bacia']],
+  ['Rins', 'rins e vias urinárias', ['rins', 'rim', 'urotomografia', 'calculo renal']],
+  ['ColunaCervical', 'coluna cervical', ['cervical']],
+  ['ColunaToracica', 'coluna torácica', ['coluna dorsal', 'dorsal']],
+  ['ColunaLombar', 'coluna lombar', ['lombar', 'lombossacra']],
+  ['Ombro', 'ombro'],
+  ['Cotovelo', 'cotovelo'],
+  ['Punho', 'punho e mão', ['punho', 'mao']],
+  ['Quadril', 'quadril', ['bacia']],
+  ['Joelho', 'joelho'],
+  ['Tornozelo', 'tornozelo e pé', ['tornozelo', 'pe']],
+  ['Dentes', 'dentes', ['odontologica', 'cone beam', 'mandibula', 'maxila'], 'Tomografia odontológica'],
+  ['Coronarias', 'coronárias', ['angiotomografia', 'escore de calcio', 'coracao'], 'Angiotomografia de coronárias'],
+];
+
+const REGIOES_RESSONANCIA = [
+  ['Cranio', 'crânio', ['cabeca', 'cerebro', 'encefalo']],
+  ['Hipofise', 'hipófise', ['sela turcica']],
+  ['Orbitas', 'órbitas', ['olhos', 'orbita']],
+  ['Ouvidos', 'ouvidos', ['ouvido', 'mastoides']],
+  ['SeiosFace', 'seios da face', ['seios paranasais']],
+  ['Atm', 'ATM', ['articulacao temporomandibular', 'mandibula']],
+  ['Pescoco', 'pescoço'],
+  ['ColunaCervical', 'coluna cervical', ['cervical']],
+  ['ColunaToracica', 'coluna torácica', ['coluna dorsal', 'dorsal']],
+  ['ColunaLombar', 'coluna lombar', ['lombar', 'lombossacra']],
+  ['Ombro', 'ombro'],
+  ['Braco', 'braço', ['umero']],
+  ['Cotovelo', 'cotovelo'],
+  ['Antebraco', 'antebraço'],
+  ['Punho', 'punho', ['pulso']],
+  ['Mao', 'mão', ['dedos']],
+  ['Bacia', 'bacia e quadril', ['bacia', 'quadril', 'sacroiliacas']],
+  ['Coxa', 'coxa', ['femur']],
+  ['Joelho', 'joelho', ['menisco', 'ligamento']],
+  ['Perna', 'perna'],
+  ['Tornozelo', 'tornozelo'],
+  ['Pe', 'pé'],
+  ['Abdome', 'abdome', ['abdomen', 'figado']],
+  ['Pelve', 'pelve', ['utero', 'ovarios', 'endometriose']],
+  ['Prostata', 'próstata'],
+  ['Mamas', 'mamas', ['mama']],
+  ['Coracao', 'coração', ['cardiaca'], 'Ressonância do coração'],
+];
+
 export const EXAMES = [
   // Sangue
   x('hemograma', 'Hemograma', 'sangue', ['hemograma', 'hemograma completo', 'hmg']),
@@ -86,6 +195,9 @@ export const EXAMES = [
   x('densitometria', 'Densitometria óssea', 'imagem', ['densitometria', 'densitometria ossea']),
   x('tomografia', 'Tomografia', 'imagem', ['tomografia', 'tc', 'tomografia computadorizada']),
   x('ressonancia', 'Ressonância magnética', 'imagem', ['ressonancia', 'ressonancia magnetica', 'rm', 'rnm']),
+  ...porRegiao('raioX', 'Raio-X', APELIDOS_RAIO_X, REGIOES_RAIO_X),
+  ...porRegiao('tomografia', 'Tomografia', APELIDOS_TOMOGRAFIA, REGIOES_TOMOGRAFIA),
+  ...porRegiao('ressonancia', 'Ressonância', APELIDOS_RESSONANCIA, REGIOES_RESSONANCIA),
   // Coração
   x('eletrocardiograma', 'Eletrocardiograma', 'coracao', ['eletrocardiograma', 'ecg', 'eletro']),
   x('ecocardiograma', 'Ecocardiograma', 'coracao', ['ecocardiograma', 'eco', 'ecocardio']),
