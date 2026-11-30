@@ -604,8 +604,8 @@ export function contatosDaFicha(ficha) {
 
 // ---------- Nascimento na ficha (1.20.8, pedido do usuário) ----------
 // Para quem não veio pela Gestação ("O bebê nasceu!"). Só criança (< 18 anos).
-//   ficha.nascimento: { hora, parto: 'normal'|'cesarea', semanas, apgar1,
-//                       apgar5, maternidade } | null
+//   ficha.nascimento: { hora, parto: 'normal'|'cesarea', semanas, dias (0-6,
+//                       1.20.10), apgar1, apgar5, maternidade } | null
 //   Medidas: em ficha.medicoes, com id `nasc-<data>` — o mesmo do "O bebê
 //   nasceu!", então entram nas curvas e nunca duplicam.
 export const PARTOS = [
@@ -643,7 +643,7 @@ export function nascimentoParaFormulario(ficha, dataNascimento) {
     cabeca: numeroTexto(m?.medidas?.perimetroCefalico),
     hora: n.hora || m?.hora || '',
     parto: n.parto || null,
-    semanas: t(n.semanas),
+    semanas: n.semanas ? `${n.semanas}+${n.dias || 0}` : '', // "39+3" (roleta)
     apgar1: t(n.apgar1),
     apgar5: t(n.apgar5),
     maternidade: n.maternidade || '',
@@ -654,15 +654,18 @@ export function nascimentoParaFormulario(ficha, dataNascimento) {
 // medição do dia do nascimento (criada, trocada ou, se ficou vazia, tirada);
 // as outras medidas daquele registro ficam como estavam.
 export function nascimentoParaSalvar(form, dataNascimento, ficha) {
+  const [textoSem, textoDias] = String(form.semanas ?? '').split('+');
+  const semanas = inteiroEntre(textoSem, 20, 45);
   const nascimento = {
     hora: form.hora || null,
     parto: PARTOS.some((p) => p.id === form.parto) ? form.parto : null,
-    semanas: inteiroEntre(form.semanas, 20, 45),
+    semanas,
+    dias: semanas === null ? null : inteiroEntre(textoDias, 0, 6) ?? 0,
     apgar1: inteiroEntre(form.apgar1, 0, 10),
     apgar5: inteiroEntre(form.apgar5, 0, 10),
     maternidade: textoOuNull(form.maternidade),
   };
-  const temAlgo = Object.values(nascimento).some((v) => v !== null);
+  const temAlgo = Object.entries(nascimento).some(([k, v]) => k !== 'dias' && v !== null);
 
   const atual = medicaoDoNascimento(ficha, dataNascimento);
   const outras = (ficha?.medicoes || []).filter((m) => m !== atual);
@@ -682,14 +685,23 @@ export function nascimentoParaSalvar(form, dataNascimento, ficha) {
   return { nascimento: temAlgo ? nascimento : null, medicoes };
 }
 
-// "Normal · 39 semanas · Apgar 8/9 · Maternidade X · 14:30" (resumo da ficha).
+// "39+3" (ou 39 e 3) → "39 semanas e 3 dias".
+export function textoSemanas(semanas, dias) {
+  let s = semanas;
+  let d = dias;
+  if (typeof semanas === 'string') [s, d] = semanas.split('+').map(Number);
+  if (!s) return '';
+  return d ? `${s} semanas e ${d} ${d === 1 ? 'dia' : 'dias'}` : `${s} semanas`;
+}
+
+// "Parto normal · 39 semanas e 3 dias · Apgar 8/9 · às 14:37 · X" (resumo da ficha).
 export function textoNascimento(nascimento) {
   if (!nascimento) return '';
-  const { hora, parto, semanas, apgar1, apgar5, maternidade } = nascimento;
+  const { hora, parto, semanas, dias, apgar1, apgar5, maternidade } = nascimento;
   const apgar = apgar1 !== null && apgar1 !== undefined ? `Apgar ${apgar1}${apgar5 !== null && apgar5 !== undefined ? `/${apgar5}` : ''}` : null;
   return [
     PARTOS.find((p) => p.id === parto)?.rotulo && `Parto ${PARTOS.find((p) => p.id === parto).rotulo.toLowerCase()}`,
-    semanas && `${semanas} semanas`,
+    textoSemanas(semanas, dias),
     apgar,
     hora && `às ${hora}`,
     maternidade,

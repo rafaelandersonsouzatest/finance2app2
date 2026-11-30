@@ -12,7 +12,7 @@ import { colors } from '../../styles/colors';
 // Peso, altura, cabeça, cintura e grau são ROLETA (SeletorNumero — pedido do
 // usuário: digitar errava a vírgula, 124 em vez de 12,4); `iniciais`
 // ({ peso, altura, ... } — valoresIniciais em utils/crescimento.js) é onde
-// cada uma abre quando vazia. `bebe`: peso com 2 casas (3,25 kg). O resto
+// cada uma abre quando vazia. `bebe`: peso com 3 casas (3,420 kg — 1.20.10). O resto
 // (números inteiros, sem vírgula para errar) continua digitado.
 
 const texto = (n) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
@@ -23,7 +23,7 @@ const SO_NUMERO = /[^0-9,.]/g;
 // Faixas das roletas (contas em utils/roletaNumero.js).
 const ROLETA = {
   peso: { min: 0, max: 250, casas: 1 },
-  pesoBebe: { min: 0, max: 30, casas: 2 },
+  pesoBebe: { min: 0, max: 30, casas: 3, digitos: true }, // 3,420 kg (1.20.10)
   altura: { min: 30, max: 230, casas: 1 },
   perimetroCefalico: { min: 20, max: 65, casas: 1 },
   cintura: { min: 30, max: 200, casas: 1 },

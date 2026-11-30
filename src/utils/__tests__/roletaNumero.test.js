@@ -1,9 +1,32 @@
-import { lerNumero, rodasDaRoleta, indicesDoValor, textoDosIndices, textoParaRoleta } from '../roletaNumero';
+import { lerNumero, rodasDaRoleta, indicesDoValor, indicesDasPartes, textoDosIndices, textoParaRoleta } from '../roletaNumero';
 
 const PESO = { min: 0, max: 250, casas: 1 };
 const PESO_BEBE = { min: 0, max: 30, casas: 2 };
 const GRAU = { min: -20, max: 20, passo: 0.25, casas: 2, comSinal: true };
 const EIXO = { min: 0, max: 180, passo: 1, casas: 0 };
+
+describe('roleta por casa e por partes (1.20.10)', () => {
+  const BEBE3 = { min: 0, max: 30, casas: 3, digitos: true };
+  const SEMANAS = { partes: [[20, 45], [0, 6]], separador: '+' };
+
+  it('peso de bebê: uma roda por casa, 3,420', () => {
+    const rodas = rodasDaRoleta(BEBE3);
+    expect(rodas).toHaveLength(4);
+    expect(rodas[1]).toHaveLength(10);
+    expect(indicesDoValor(3.42, BEBE3)).toEqual([3, 4, 2, 0]);
+    expect(textoDosIndices([3, 4, 2, 0], BEBE3)).toBe('3,420');
+    expect(textoDosIndices(indicesDoValor(3.005, BEBE3), BEBE3)).toBe('3,005');
+    expect(lerNumero('3,420')).toBe(3.42);
+  });
+
+  it('semanas + dias: "39+3"', () => {
+    expect(rodasDaRoleta(SEMANAS)[1]).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+    expect(indicesDasPartes('39+3', SEMANAS)).toEqual([19, 3]);
+    expect(textoDosIndices([19, 3], SEMANAS)).toBe('39+3');
+    expect(indicesDasPartes('', SEMANAS, '39+0')).toEqual([19, 0]);
+    expect(indicesDasPartes('50+9', SEMANAS)).toEqual([25, 6]);
+  });
+});
 
 describe('roleta de números', () => {
   it('lê o que estava no campo (vírgula, sinal de menos do iPhone, +)', () => {

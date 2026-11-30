@@ -61,6 +61,7 @@ import {
   nascimentoParaFormulario,
   nascimentoParaSalvar,
   textoNascimento,
+  textoSemanas,
 } from '../saude';
 
 const HOJE = '2026-11-25';
@@ -722,10 +723,11 @@ describe('nascimento na ficha (1.20.8)', () => {
 
   it('salvar cria a medição nasc-<data> (sem duplicar) e guarda os dados do parto', () => {
     const outra = { id: 'm2', data: '2024-08-10', medidas: { peso: 6 } };
-    const form = { peso: '3,3', comprimento: '50', cabeca: '', hora: '08:15', parto: 'cesarea', semanas: '39', apgar1: '8', apgar5: '9', maternidade: ' Santa Fé ' };
+    const form = { peso: '3,420', comprimento: '50', cabeca: '', hora: '08:17', parto: 'cesarea', semanas: '39+3', apgar1: '8', apgar5: '9', maternidade: ' Santa Fé ' };
     const r = nascimentoParaSalvar(form, NASC, { medicoes: [outra] });
-    expect(r.nascimento).toEqual({ hora: '08:15', parto: 'cesarea', semanas: 39, apgar1: 8, apgar5: 9, maternidade: 'Santa Fé' });
-    expect(r.medicoes).toEqual([outra, { id: `nasc-${NASC}`, data: NASC, hora: '08:15', medidas: { peso: 3.3, altura: 50 } }]);
+    expect(r.nascimento).toEqual({ hora: '08:17', parto: 'cesarea', semanas: 39, dias: 3, apgar1: 8, apgar5: 9, maternidade: 'Santa Fé' });
+    expect(r.medicoes).toEqual([outra, { id: `nasc-${NASC}`, data: NASC, hora: '08:17', medidas: { peso: 3.42, altura: 50 } }]);
+    expect(nascimentoParaFormulario({ nascimento: r.nascimento, medicoes: r.medicoes }, NASC).semanas).toBe('39+3');
     const deNovo = nascimentoParaSalvar(form, NASC, { medicoes: r.medicoes });
     expect(deNovo.medicoes.filter((m) => m.data === NASC)).toHaveLength(1);
   });
@@ -744,9 +746,12 @@ describe('nascimento na ficha (1.20.8)', () => {
   });
 
   it('texto do resumo', () => {
-    expect(textoNascimento({ parto: 'normal', semanas: 39, apgar1: 8, apgar5: 9, hora: '14:30', maternidade: 'Santa Fé' })).toBe(
-      'Parto normal · 39 semanas · Apgar 8/9 · às 14:30 · Santa Fé'
+    expect(textoNascimento({ parto: 'normal', semanas: 39, dias: 3, apgar1: 8, apgar5: 9, hora: '14:37', maternidade: 'Santa Fé' })).toBe(
+      'Parto normal · 39 semanas e 3 dias · Apgar 8/9 · às 14:37 · Santa Fé'
     );
+    expect(textoSemanas('39+0')).toBe('39 semanas');
+    expect(textoSemanas('40+1')).toBe('40 semanas e 1 dia');
+    expect(nascimentoParaSalvar({ semanas: '39' }, NASC, {}).nascimento.dias).toBe(0);
     expect(textoNascimento(null)).toBe('');
   });
 });

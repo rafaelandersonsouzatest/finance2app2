@@ -5,7 +5,7 @@ import JanelaModal from './JanelaModal';
 import { Roda } from './SeletorData';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
-import { lerNumero, rodasDaRoleta, indicesDoValor, textoDosIndices } from '../utils/roletaNumero';
+import { lerNumero, rodasDaRoleta, indicesDoValor, indicesDasPartes, textoDosIndices } from '../utils/roletaNumero';
 
 // Número numa roleta (1.19.4, pedido do usuário): peso digitado errava a
 // vírgula (124 em vez de 12,4). Mesmo visual da roleta de data/hora.
@@ -16,17 +16,25 @@ import { lerNumero, rodasDaRoleta, indicesDoValor, textoDosIndices } from '../ut
 //   `inicial`: onde a roleta abre quando o campo está vazio (a última
 //             medida, a mediana para a idade...)
 //   `titulo`, `unidade` ("kg"): no topo e ao lado das rodas
+//   1.20.10: `digitos` (uma roda por casa, mais estreitas) e `partes`
+//   ("39+3"; `inicial` em texto, `formatar(texto)` mostra no campo)
 // "Limpar" deixa o campo vazio (medida é opcional). A janela é desenhada
 // DENTRO de quem usa (filho na árvore) — pode ficar dentro de outro modal.
 
-export default function SeletorNumero({ value, onChange, config, inicial = null, titulo, unidade = '', vazio = '—' }) {
+export default function SeletorNumero({ value, onChange, config, inicial = null, titulo, unidade = '', vazio = '—', formatar = null }) {
   const [aberto, setAberto] = useState(false);
-  const [indices, setIndices] = useState([0, 0]);
+  const [indices, setIndices] = useState(() => rodasDaRoleta(config).map(() => 0));
   const rodas = rodasDaRoleta(config);
+  // Uma roda por casa: mais estreitas, para caberem lado a lado.
+  const estreita = config.digitos ? globalStyles.scrollPickerDigito : null;
 
   const abrir = () => {
-    const atual = lerNumero(value);
-    setIndices(indicesDoValor(atual ?? inicial ?? config.min, config));
+    if (config.partes) {
+      setIndices(indicesDasPartes(value, config, inicial));
+    } else {
+      const atual = lerNumero(value);
+      setIndices(indicesDoValor(atual ?? inicial ?? config.min, config));
+    }
     setAberto(true);
   };
   const escolher = (texto) => {
@@ -39,7 +47,7 @@ export default function SeletorNumero({ value, onChange, config, inicial = null,
     <View>
       <TouchableOpacity style={[globalStyles.input, { paddingHorizontal: 10 }]} onPress={abrir}>
         <Text style={value ? globalStyles.dataValue : globalStyles.dataValueVazio} numberOfLines={1}>
-          {value ? `${value}${unidade ? ` ${unidade}` : ''}` : vazio}
+          {value ? `${formatar ? formatar(value) : value}${unidade ? ` ${unidade}` : ''}` : vazio}
         </Text>
       </TouchableOpacity>
 
@@ -55,13 +63,11 @@ export default function SeletorNumero({ value, onChange, config, inicial = null,
             />
             <View style={globalStyles.scrollCenterLine} />
             <View style={globalStyles.datePickerRow}>
-              <Roda itens={rodas[0]} indice={indices[0]} onMudar={mudar(0)} />
-              {rodas.length > 1 && (
-                <>
-                  <Text style={globalStyles.seletorHoraSeparador}>,</Text>
-                  <Roda itens={rodas[1]} indice={indices[1]} onMudar={mudar(1)} />
-                </>
-              )}
+              <Roda itens={rodas[0]} indice={indices[0]} onMudar={mudar(0)} estilo={estreita} />
+              {rodas.length > 1 && <Text style={globalStyles.seletorHoraSeparador}>{config.separador || ','}</Text>}
+              {rodas.slice(1).map((itens, k) => (
+                <Roda key={k} itens={itens} indice={indices[k + 1]} onMudar={mudar(k + 1)} estilo={estreita} />
+              ))}
               {!!unidade && <Text style={globalStyles.seletorNumeroUnidade}>{unidade}</Text>}
             </View>
             <LinearGradient

@@ -35,7 +35,7 @@ const vibrarSelecao = () => {
 // (initialScrollIndex), sem a roda "correr" do primeiro item até a data.
 // Só a rolagem do dedo (e o deslize logo depois dele) muda o valor — a
 // rolagem do próprio app (abrir na data, levar até um item tocado) não.
-export function Roda({ itens, indice, onMudar }) {
+export function Roda({ itens, indice, onMudar, estilo = null }) {
   const ref = useRef(null);
   const indiceNaTela = useRef(indice);
   const doUsuario = useRef(false);
@@ -82,7 +82,7 @@ export function Roda({ itens, indice, onMudar }) {
       getItemLayout={(_, i) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * i, index: i })}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingTop: PADDING_VERTICAL, paddingBottom: PADDING_VERTICAL }}
-      style={[globalStyles.scrollPicker, { height: VISIBLE_HEIGHT }]}
+      style={[globalStyles.scrollPicker, estilo, { height: VISIBLE_HEIGHT }]}
       snapToInterval={ITEM_HEIGHT}
       decelerationRate="normal"
       onScroll={aoRolar}

@@ -21,6 +21,7 @@ import {
   nascimentoParaSalvar,
   PARTOS,
   IDADE_MAXIMA_NASCIMENTO,
+  textoSemanas,
   TIPOS_SANGUINEOS,
   TIPOS_ALERGIA,
 } from '../../utils/saude';
@@ -28,10 +29,10 @@ import { idadeEmMeses } from '../../utils/vacinas';
 
 // Roletas das medidas do nascimento (as mesmas do "O bebê nasceu!").
 const ROLETA_NASCIMENTO = {
-  peso: { min: 0, max: 7, casas: 2 },
+  peso: { min: 0, max: 7, casas: 3, digitos: true }, // 3,420 kg (1.20.10)
   comprimento: { min: 20, max: 65, casas: 1 },
   cabeca: { min: 20, max: 45, casas: 1 },
-  semanas: { min: 20, max: 45, passo: 1, casas: 0 },
+  semanas: { partes: [[20, 45], [0, 6]], separador: '+' }, // "39+3" = 39 semanas e 3 dias
   apgar: { min: 0, max: 10, passo: 1, casas: 0 },
 };
 
@@ -208,19 +209,20 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={globalStyles.label}>Semanas</Text>
-                  <SeletorNumero value={nasc.semanas} onChange={mudarNasc('semanas')} config={ROLETA_NASCIMENTO.semanas} inicial={39} titulo="Semanas de gestação" />
+                  <SeletorNumero value={nasc.semanas} onChange={mudarNasc('semanas')} config={ROLETA_NASCIMENTO.semanas} inicial="39+0" titulo="Semanas + dias" formatar={textoSemanas} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={globalStyles.label}>Apgar 1º min</Text>
+                  <Text style={globalStyles.label}>Apgar 1'</Text>
                   <SeletorNumero value={nasc.apgar1} onChange={mudarNasc('apgar1')} config={ROLETA_NASCIMENTO.apgar} inicial={8} titulo="Apgar no 1º minuto" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={globalStyles.label}>Apgar 5º min</Text>
+                  <Text style={globalStyles.label}>Apgar 5'</Text>
                   <SeletorNumero value={nasc.apgar5} onChange={mudarNasc('apgar5')} config={ROLETA_NASCIMENTO.apgar} inicial={9} titulo="Apgar no 5º minuto" />
                 </View>
               </View>
+              <Text style={globalStyles.helperText}>Apgar: nota de 0 a 10 dada logo após o parto (na folha: 1'8 5'9). 7 ou mais é normal.</Text>
               <Text style={globalStyles.label}>Hora</Text>
-              <SeletorHora value={nasc.hora} onChange={mudarNasc('hora')} />
+              <SeletorHora value={nasc.hora} onChange={mudarNasc('hora')} minutoAMinuto />
               <Text style={globalStyles.label}>Tipo de parto</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {PARTOS.map((p) => chip(p.id, p.rotulo, nasc.parto === p.id, () => mudarNasc('parto')(nasc.parto === p.id ? null : p.id)))}

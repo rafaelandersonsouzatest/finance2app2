@@ -1638,6 +1638,10 @@ export const globalStyles = StyleSheet.create({
     width: '30%',
     height: 220 // 🔹 fixo, não maxHeight
   },
+  // Roda de uma casa só (peso de bebê, 3,420 — 1.20.10): 4 lado a lado
+  scrollPickerDigito: {
+    width: '16%'
+  },
   scrollItem: {
     height: 44,
     justifyContent: 'center',

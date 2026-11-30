@@ -12,22 +12,26 @@ import { colors } from '../styles/colors';
 // "Sem hora" limpa. Mesmo visual do SeletorData, para os dois ficarem
 // alinhados lado a lado.
 const HORAS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-const MINUTOS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+// 1.20.10: `minutoAMinuto` (hora do nascimento, que é "quebrada": 14:37).
+const minutos = (passo) => Array.from({ length: 60 / passo }, (_, i) => String(i * passo).padStart(2, '0'));
+const MINUTOS = minutos(5);
+const MINUTOS_1 = minutos(1);
 const HORA_PADRAO = { h: 8, m: 0 };
 
-// "14:32" → índices das rodas (minuto arredondado para o múltiplo de 5 mais perto).
-function lerHora(valor) {
+// "14:32" → índices das rodas (minuto arredondado para o passo mais perto).
+function lerHora(valor, passo = 5) {
   const m = /^(\d{2}):(\d{2})$/.exec(valor || '');
   if (!m) return HORA_PADRAO;
-  return { h: Math.min(Number(m[1]), 23), m: Math.min(Math.round(Number(m[2]) / 5), 11) };
+  return { h: Math.min(Number(m[1]), 23), m: Math.min(Math.round(Number(m[2]) / passo), 60 / passo - 1) };
 }
 
-export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora' }) {
+export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora', minutoAMinuto = false }) {
   const [aberto, setAberto] = useState(false);
   const [temp, setTemp] = useState(HORA_PADRAO);
+  const listaMinutos = minutoAMinuto ? MINUTOS_1 : MINUTOS;
 
   const abrir = () => {
-    setTemp(lerHora(value));
+    setTemp(lerHora(value, minutoAMinuto ? 1 : 5));
     setAberto(true);
   };
   const escolher = (valor) => {
@@ -63,7 +67,7 @@ export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora' 
             <View style={globalStyles.datePickerRow}>
               <Roda itens={HORAS} indice={temp.h} onMudar={(i) => setTemp((t) => ({ ...t, h: i }))} />
               <Text style={globalStyles.seletorHoraSeparador}>:</Text>
-              <Roda itens={MINUTOS} indice={temp.m} onMudar={(i) => setTemp((t) => ({ ...t, m: i }))} />
+              <Roda itens={listaMinutos} indice={temp.m} onMudar={(i) => setTemp((t) => ({ ...t, m: i }))} />
             </View>
             <LinearGradient
               colors={[colors.background + '00', colors.background + 'CC', colors.background]}
@@ -80,7 +84,7 @@ export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora' 
               <TouchableOpacity onPress={() => setAberto(false)}>
                 <Text style={[globalStyles.cancelButtonText, { marginRight: 20 }]}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => escolher(`${HORAS[temp.h]}:${MINUTOS[temp.m]}`)}>
+              <TouchableOpacity onPress={() => escolher(`${HORAS[temp.h]}:${listaMinutos[temp.m]}`)}>
                 <Text style={globalStyles.confirmButtonText}>Confirmar</Text>
               </TouchableOpacity>
             </View>

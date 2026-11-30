@@ -24,7 +24,7 @@ const PARTOS = [
   { id: 'cesarea', rotulo: 'Cesárea' },
 ];
 const ROLETA = {
-  peso: { min: 0, max: 7, casas: 2 },
+  peso: { min: 0, max: 7, casas: 3, digitos: true }, // 3,420 kg (1.20.10)
   comprimento: { min: 20, max: 65, casas: 1 },
   cabeca: { min: 20, max: 45, casas: 1 },
 };
@@ -131,7 +131,7 @@ export default function NascimentoModal({ visivel, hoje, ocupado = false, aoSalv
             </View>
             <View style={{ flex: 1 }}>
               <Text style={globalStyles.label}>Hora</Text>
-              <SeletorHora value={hora} onChange={setHora} />
+              <SeletorHora value={hora} onChange={setHora} minutoAMinuto />
             </View>
           </View>
 
