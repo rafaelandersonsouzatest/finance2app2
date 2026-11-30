@@ -386,7 +386,7 @@ describe('visão Por vacina, como na caderneta (1.20.18)', () => {
   it('rede particular junto (opção A): roxo no cartão, fora da contagem', () => {
     const cs = cartoes({ doses: doses(['hepa-1']) });
     const hepa = cartao(cs, 'hepa');
-    expect(hepa.celulas.filter((c) => !c.registrarCampanha).map((c) => [c.rotulo, c.estado, c.particular])).toEqual([
+    expect(hepa.celulas.map((c) => [c.rotulo, c.estado, c.particular])).toEqual([ // sem "+ Campanha" (hepatite A não tem)
       ['Dose única', 'tomada', false],
       ['2ª dose', 'recomendada', true],
     ]);
@@ -475,5 +475,15 @@ describe('gripe: início e campanhas; doses extras de campanha (1.20.20)', () =>
     expect(r.campanhas).toEqual([{ id, vacina: 'vip', data: '2025-10-11', nome: null }]);
     expect(semCampanha(r, id).campanhas).toEqual([]);
   });
-});
 
+  it('"+ Campanha" só em pólio, tríplice viral e COVID; dose já anotada aparece em qualquer uma', () => {
+    const NASC2 = '2023-03-07';
+    const com = (r) => vacinasPorVacina(vacinasDoMembro({ nascimento: NASC2, hoje: HOJE, registro: r }), r);
+    const comBotao = com(null).filter((c) => c.celulas.some((x) => x.registrarCampanha)).map((c) => c.id);
+    expect(comBotao.sort()).toEqual(['covid', 'scr', 'vip']);
+    const r = comCampanha(registroVazio(), { vacina: 'hepa', data: '2025-01-01' });
+    const hepa = com(r).find((c) => c.id === 'hepa');
+    expect(hepa.celulas.filter((x) => x.campanha).map((x) => x.rotulo)).toEqual(['Campanha 2025']);
+    expect(hepa.celulas.some((x) => x.registrarCampanha)).toBe(false);
+  });
+});

@@ -38,6 +38,11 @@
 // estar escrita numa caderneta — nome que mudou (Tetravalente, VORH, gotinha)
 // ou sigla/marca (SCR, FA, Synflorix). A busca acha por eles e explica ("era o
 // nome antigo da..."), e a janela da dose mostra "Na caderneta pode estar como".
+//
+// `campanhaExtra` (1.20.20, decisão do usuário): vacinas que têm dose EXTRA de
+// campanha, fora do esquema (pólio, "dose zero"/seguimento do sarampo, reforço
+// de COVID) — só elas mostram "+ Campanha". Resgate (HPV etc.) é a dose normal.
+// A gripe tem a faixa própria de campanhas.
 export const VACINAS = {
   bcg: { nome: 'BCG', previne: 'formas graves de tuberculose', outrosNomes: ['BCG-ID'] },
   hepb: { nome: 'Hepatite B', previne: 'hepatite B', outrosNomes: ['HB', 'HepB', 'VHB'] },
@@ -49,7 +54,7 @@ export const VACINAS = {
     outrosNomes: ['DTP/Hib/HB', 'Pentavalente'],
     dicas: { sus: 'No posto, é a Penta.', particular: 'Na clínica, normalmente é a Hexa (protege também da pólio).' },
   },
-  vip: { nome: 'Poliomielite (VIP/VOP)', previne: 'paralisia infantil', antigos: ['Gotinha', 'Sabin', 'VOPb'], outrosNomes: ['Pólio', 'Salk'] },
+  vip: { nome: 'Poliomielite (VIP/VOP)', previne: 'paralisia infantil', campanhaExtra: true, antigos: ['Gotinha', 'Sabin', 'VOPb'], outrosNomes: ['Pólio', 'Salk'] },
   rota: {
     nome: 'Rotavírus',
     previne: 'diarreia grave por rotavírus',
@@ -93,13 +98,14 @@ export const VACINAS = {
       particular: 'Na clínica, Trivalente ou Tetravalente — o nome está na etiqueta. Alta concentração é só a partir de 60 anos.',
     },
   },
-  covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19', outrosNomes: ['Pfizer Baby', 'Baby', 'XBB', 'Comirnaty', 'Spikevax', 'Moderna', 'Coronavac'] },
+  covid: { nome: 'COVID-19', previne: 'formas graves de COVID-19', campanhaExtra: true, outrosNomes: ['Pfizer Baby', 'Baby', 'XBB', 'Comirnaty', 'Spikevax', 'Moderna', 'Coronavac'] },
   fa: { nome: 'Febre amarela', previne: 'febre amarela', outrosNomes: ['FA', 'VFA', 'Antiamarílica'] },
   scr: {
     nome: 'Tríplice viral',
     previne: 'sarampo, caxumba e rubéola',
     variantes: ['Tríplice viral', 'Tetraviral'],
     outrosNomes: ['SCR', 'TV', 'SRC', 'MMR', 'SCRV'],
+    campanhaExtra: true,
     dicas: {
       sus: 'No posto, normalmente é a Tríplice viral; a Tetraviral (com a varicela junto) aparece em alguns lugares.',
       particular: 'Na clínica, muitas vezes é a Tetraviral (tríplice viral e varicela juntas).',

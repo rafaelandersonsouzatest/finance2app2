@@ -528,7 +528,9 @@ function celulasDoRecorrente(item, registro) {
   ];
 }
 
-// Doses extras de campanha (1.20.20) de uma vacina com doses fixas.
+// Doses extras de campanha (1.20.20) de uma vacina com doses fixas. O
+// "+ Campanha" só nas que têm campanha de verdade (VACINAS[x].campanhaExtra);
+// uma dose já anotada aparece sempre (nada some).
 function celulasDeCampanha(vacinaId, registro) {
   const extras = campanhasDe(registro, vacinaId).map((x) => ({
     chave: `campanha-${x.id}`,
@@ -542,9 +544,10 @@ function celulasDeCampanha(vacinaId, registro) {
     campanha: true,
   }));
   const mais = { chave: `campanha-${vacinaId}-nova`, item: null, rotulo: '', texto: '+ Campanha', detalhe: null, estado: 'registrar', particular: false, registrarCampanha: vacinaId };
+  const botao = VACINAS[vacinaId]?.campanhaExtra ? [mais] : [];
   return extras.length
-    ? [{ chave: `campanha-${vacinaId}-faixa`, separador: true, rotulo: 'Campanhas e doses extras' }, ...extras, mais]
-    : [mais];
+    ? [{ chave: `campanha-${vacinaId}-faixa`, separador: true, rotulo: 'Campanhas e doses extras' }, ...extras, ...botao]
+    : botao;
 }
 
 const ehDose = (c) => !c.registrar && !c.registrarCampanha && !c.separador && !c.campanha;
