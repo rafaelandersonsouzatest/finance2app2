@@ -14,6 +14,15 @@ import { diasAte } from './saude';
 //   aplicacoes: [{ id, recorrente, data|null, variante, onde }] — gripe, COVID
 //               60+, dT a cada 10 anos (uma por aplicação).
 //   outras:     [{ id, nome, data|null, onde }] — fora do calendário.
+//   (1.20.20, pedido do usuário)
+//   aplicacoes[].inicio: true (dose do início: as 2 da primeira vez na vida,
+//               criança até 8 anos) | false (de campanha) | ausente (registro
+//               antigo: o app decide pela data — ver esquemaDoRecorrente).
+//   inicioAntes: { [recorrente]: true } — "já tinha tomado antes": o início
+//               foi feito, sem data; o app não pede a 2ª.
+//   campanhas:  [{ id, vacina, data|null, nome|null }] — dose extra de
+//               campanha (pólio, "dose zero" do sarampo...): fica anotada, não
+//               conta no esquema e não muda o que o app cobra.
 //
 // Estados (decisões do usuário): atrasada (rotina do SUS, passou da idade
 // e ainda está no prazo) · agora · proxima · futura · semRegistro (o app não
@@ -22,7 +31,7 @@ import { diasAte } from './saude';
 // atrasada) · foraDaIdade (o prazo acabou: só para marcar se tomou) · tomada.
 // Sem data de nascimento ("só registrar"): sem cálculo — `naoMarcada`.
 
-export const registroVazio = () => ({ doses: {}, naoTomou: {}, aplicacoes: [], outras: [] });
+export const registroVazio = () => ({ doses: {}, naoTomou: {}, aplicacoes: [], outras: [], inicioAntes: {}, campanhas: [] });
 const normalizar = (r) => ({ ...registroVazio(), ...(r || {}) });
 
 // Meses completos de vida (nascimento e hoje em ISO).
@@ -104,14 +113,44 @@ const somarDias = (iso, dias) => {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
 
-// Criança que tomou a 1ª dose da vida há menos de um ano (1.20.7, gripe):
+// Início e campanhas de uma vacina que se repete (1.20.20, gripe): o início
+// são as 2 doses da primeira vez na vida (criança até `duasDosesAte`).
+// Marcadas pela pessoa (`inicio`), ou — registro antigo, sem a marca — pela
+// data: a 1ª dose dada até essa idade é o início; a seguinte também, se veio
+// até 12 meses depois. O resto é campanha. "Já tinha tomado antes" = início
+// feito, sem data. `mostrar`: o cartão tem os quadradinhos do início.
+export function esquemaDoRecorrente(rec, registro, nascimento, meses) {
+  const apps = registro.aplicacoes
+    .filter((a) => a.recorrente === rec.id)
+    .sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
+  if (rec.duasDosesAte === undefined) return { mostrar: false, antes: false, inicio: [], campanhas: apps, completo: true };
+  const antes = !!registro.inicioAntes?.[rec.id];
+  let inicio = [];
+  if (!antes) {
+    inicio = apps.filter((a) => a.inicio === true).slice(0, 2);
+    if (inicio.length === 0) {
+      // Registro antigo: as primeiras doses com data, se não foram marcadas.
+      const legado = (a) => !!a && a.inicio === undefined && !!nascimento && idadeEmMeses(nascimento, a.data) <= rec.duasDosesAte;
+      const [p1, p2] = apps.filter((a) => a.data);
+      if (legado(p1)) {
+        inicio = [p1];
+        if (legado(p2) && p2.data <= somarMeses(p1.data, 12)) inicio.push(p2);
+      }
+    }
+  }
+  const campanhas = apps.filter((a) => !inicio.includes(a));
+  const mostrar = antes || inicio.length > 0 || (meses !== null && meses <= rec.duasDosesAte);
+  return { mostrar, antes, inicio, campanhas, completo: antes || inicio.length >= 2 };
+}
+
+// Criança com só a 1ª dose do início, há menos de um ano (1.20.7, gripe):
 // falta a 2ª, 30 dias depois. Dose sem data ou antiga: o app não tem como
-// saber se foi a primeira vez — segue a regra de 1 por ano.
-function segundaDoseQueFalta(rec, meses, registro, hoje) {
+// saber — segue a regra de 1 por ano. 1.20.20: a 1ª é a do início (marcada
+// pela pessoa ou pela data); "já tinha tomado antes" não pede a 2ª.
+function segundaDoseQueFalta(rec, meses, registro, hoje, esquema) {
   if (rec.duasDosesAte === undefined || meses === null || meses > rec.duasDosesAte) return null;
-  const doRecorrente = registro.aplicacoes.filter((a) => a.recorrente === rec.id);
-  if (doRecorrente.length !== 1 || !doRecorrente[0].data) return null;
-  const primeira = doRecorrente[0];
+  if (esquema.antes || esquema.inicio.length !== 1 || !esquema.inicio[0].data) return null;
+  const primeira = esquema.inicio[0];
   if (somarMeses(primeira.data, 12) <= hoje) return null;
   const aPartir = somarDias(primeira.data, 30);
   return {
@@ -123,13 +162,13 @@ function segundaDoseQueFalta(rec, meses, registro, hoje) {
 }
 
 // Estado de uma vacina que se repete.
-function estadoDoRecorrente(rec, meses, registro, calendario, hoje) {
+function estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema) {
   const ultima = ultimaAplicacao(registro, rec.id);
   const sus = naFaixa(rec.faixas, meses);
   const particular = !sus && naFaixa(rec.faixasParticular, meses);
   if (meses === null) return { estado: ultima ? 'tomada' : 'naoMarcada', registro: ultima };
   if (!sus && !particular) return ultima ? { estado: 'tomada', registro: ultima } : null;
-  const segunda = segundaDoseQueFalta(rec, meses, registro, hoje);
+  const segunda = segundaDoseQueFalta(rec, meses, registro, hoje, esquema);
   if (segunda) return segunda;
 
   if (rec.porCampanha) {
@@ -177,9 +216,11 @@ export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, p
   });
 
   calendario.recorrentes.forEach((rec) => {
-    const r = estadoDoRecorrente(rec, meses, registro, calendario, hoje);
+    const esquema = esquemaDoRecorrente(rec, registro, nascimento, meses);
+    const r = estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema);
     if (!r) return;
     itens.push({
+      esquema,
       chave: rec.id,
       tipo: 'recorrente',
       def: rec,
@@ -313,8 +354,41 @@ const novoId = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 
 export function comAplicacao(bruto, recorrente, dados) {
   const r = normalizar(bruto);
-  return { ...r, aplicacoes: [...r.aplicacoes, { id: novoId(), recorrente, ...limpo(dados) }] };
+  const inicio = typeof dados?.inicio === 'boolean' ? { inicio: dados.inicio } : {};
+  return { ...r, aplicacoes: [...r.aplicacoes, { id: novoId(), recorrente, ...limpo(dados), ...inicio }] };
 }
+
+// 1.20.20: trocar uma dose entre "início" e "campanha".
+export function comInicioDaAplicacao(bruto, id, inicio) {
+  const r = normalizar(bruto);
+  return { ...r, aplicacoes: r.aplicacoes.map((a) => (a.id === id ? { ...a, inicio } : a)) };
+}
+
+// 1.20.20: "já tinha tomado antes" (o início foi feito, sem data).
+export function comInicioAntes(bruto, recorrente, antes) {
+  const r = normalizar(bruto);
+  const { [recorrente]: _x, ...resto } = r.inicioAntes;
+  return { ...r, inicioAntes: antes ? { ...resto, [recorrente]: true } : resto };
+}
+
+// 1.20.20: dose extra de campanha (qualquer vacina). Novo ou edição (mesmo id).
+export function comCampanha(bruto, c) {
+  const r = normalizar(bruto);
+  const dados = { id: c.id || novoId(), vacina: c.vacina, data: c.data || null, nome: (c.nome || '').trim() || null };
+  const existe = r.campanhas.some((x) => x.id === dados.id);
+  return { ...r, campanhas: existe ? r.campanhas.map((x) => (x.id === dados.id ? dados : x)) : [...r.campanhas, dados] };
+}
+
+export function semCampanha(bruto, id) {
+  const r = normalizar(bruto);
+  return { ...r, campanhas: r.campanhas.filter((x) => x.id !== id) };
+}
+
+// Doses de campanha de uma vacina, da mais antiga para a mais recente.
+export const campanhasDe = (bruto, vacina) =>
+  normalizar(bruto)
+    .campanhas.filter((x) => x.vacina === vacina)
+    .sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
 
 export function semAplicacao(bruto, id) {
   const r = normalizar(bruto);
@@ -390,56 +464,126 @@ function celulaDaDose(item) {
   };
 }
 
-// A gripe: uma célula por dose registrada (todos os anos), a que falta (se
-// falta) e "+ Registrar".
+// Uma vacina que se repete. Adulto: uma célula por dose (todos os anos).
+// Criança (1.20.20): "Início · 1ª" e "Início · 2ª" fixos em cima; embaixo, a
+// faixa das campanhas (1 por ano). No fim, "+ Registrar".
+const anoDe = (a) => (a.data ? a.data.slice(0, 4) : null);
+const celulaFalta = (item, rotulo) => ({
+  chave: `${item.chave}-falta`,
+  item,
+  rotulo,
+  texto: TEXTO_CELULA[item.estado] || '',
+  detalhe: item.estado === 'recomendada' ? 'Rede particular' : item.quando || null,
+  estado: item.estado,
+  particular: item.estado === 'recomendada',
+});
+const celulaRegistrar = (item) => ({ chave: `${item.chave}-novo`, item, rotulo: '', texto: '+ Registrar', detalhe: null, estado: 'registrar', particular: false, registrar: true });
+
 function celulasDoRecorrente(item, registro) {
-  const aplicacoes = aplicacoesDe(registro, item.chave).reverse(); // mais antiga primeiro, como na caderneta
-  const celulas = aplicacoes.map((a) => ({
+  const esquema = item.esquema;
+  if (!esquema?.mostrar) {
+    const aplicacoes = aplicacoesDe(registro, item.chave).reverse(); // mais antiga primeiro, como na caderneta
+    const celulas = aplicacoes.map((a) => ({
+      chave: `${item.chave}-${a.id}`,
+      item,
+      rotulo: anoDe(a) || 'Sem data',
+      texto: textoTomada(a),
+      detalhe: detalheTomada(a),
+      estado: 'tomada',
+      particular: false,
+    }));
+    if (item.estado !== 'tomada') celulas.push(celulaFalta(item, item.segundaDose ? '2ª dose' : item.def.rotulo));
+    return [...celulas, celulaRegistrar(item)];
+  }
+
+  const semNada = !esquema.antes && esquema.inicio.length === 0 && esquema.campanhas.length === 0;
+  const doInicio = (n) => {
+    const rotulo = `Início · ${n}ª`;
+    if (esquema.antes) return { chave: `${item.chave}-inicio${n}`, item, rotulo, texto: '✓ Antes', detalhe: 'Sem data', estado: 'tomada', particular: false };
+    const a = esquema.inicio[n - 1];
+    if (a) return { chave: `${item.chave}-${a.id}`, item, rotulo, texto: textoTomada(a), detalhe: detalheTomada(a), estado: 'tomada', particular: false };
+    if (n === 1 && semNada) return celulaFalta(item, rotulo);
+    if (n === 2 && item.segundaDose) return { ...celulaFalta(item, rotulo), chave: `${item.chave}-inicio2` };
+    if (n === 2 && esquema.inicio.length === 0) return { chave: `${item.chave}-inicio2`, item, rotulo, texto: '30 dias depois', detalhe: 'da 1ª', estado: 'futura', particular: false };
+    return { chave: `${item.chave}-inicio${n}`, item, rotulo, texto: 'Sem registro', detalhe: null, estado: 'semRegistro', particular: false };
+  };
+  const campanhas = esquema.campanhas.map((a) => ({
     chave: `${item.chave}-${a.id}`,
     item,
-    rotulo: a.data ? a.data.slice(0, 4) : 'Sem data',
+    rotulo: anoDe(a) ? `Campanha ${anoDe(a)}` : 'Campanha',
     texto: textoTomada(a),
     detalhe: detalheTomada(a),
     estado: 'tomada',
     particular: false,
+    campanha: true,
   }));
-  if (item.estado !== 'tomada') {
-    celulas.push({
-      chave: `${item.chave}-falta`,
-      item,
-      rotulo: item.segundaDose ? '2ª dose' : item.def.rotulo,
-      texto: TEXTO_CELULA[item.estado] || '',
-      detalhe: item.estado === 'recomendada' ? 'Rede particular' : item.quando || null,
-      estado: item.estado,
-      particular: item.estado === 'recomendada',
-    });
-  }
-  celulas.push({ chave: `${item.chave}-novo`, item, rotulo: '', texto: '+ Registrar', detalhe: null, estado: 'registrar', particular: false, registrar: true });
-  return celulas;
+  // O que falta na campanha deste ano (quando o início não está pedindo nada)
+  if (item.estado !== 'tomada' && !item.segundaDose && !semNada) campanhas.push({ ...celulaFalta(item, 'Campanha'), campanha: true });
+  return [
+    doInicio(1),
+    doInicio(2),
+    { chave: `${item.chave}-faixa`, separador: true, rotulo: 'Campanhas · 1 por ano' },
+    ...campanhas,
+    celulaRegistrar(item),
+  ];
 }
 
-function resumoDoCartao(celulas, soRecorrente) {
-  const doses = celulas.filter((c) => !c.registrar);
-  const tem = (estados) => doses.some((c) => estados.includes(c.estado));
+// Doses extras de campanha (1.20.20) de uma vacina com doses fixas.
+function celulasDeCampanha(vacinaId, registro) {
+  const extras = campanhasDe(registro, vacinaId).map((x) => ({
+    chave: `campanha-${x.id}`,
+    item: null,
+    campanhaRegistro: x,
+    rotulo: x.data ? `Campanha ${x.data.slice(0, 4)}` : 'Campanha',
+    texto: textoTomada(x),
+    detalhe: x.nome,
+    estado: 'tomada',
+    particular: false,
+    campanha: true,
+  }));
+  const mais = { chave: `campanha-${vacinaId}-nova`, item: null, rotulo: '', texto: '+ Campanha', detalhe: null, estado: 'registrar', particular: false, registrarCampanha: vacinaId };
+  return extras.length
+    ? [{ chave: `campanha-${vacinaId}-faixa`, separador: true, rotulo: 'Campanhas e doses extras' }, ...extras, mais]
+    : [mais];
+}
+
+const ehDose = (c) => !c.registrar && !c.registrarCampanha && !c.separador && !c.campanha;
+
+function resumoDoCartao(celulas, soRecorrente, esquema) {
+  const doses = celulas.filter(ehDose);
+  const nCampanhas = celulas.filter((c) => c.campanha && c.estado === 'tomada').length;
+  const tem = (estados) => celulas.some((c) => !c.registrar && estados.includes(c.estado));
+  const pendencia = tem(['atrasada'])
+    ? [' · Atrasada', 'atrasada']
+    : tem(['agora', 'paraTomar'])
+      ? [' · Para agora', 'agora']
+      : tem(['recomendada']) && soRecorrente
+        ? [' · Recomendada (particular)', 'particular']
+        : tem(['proxima']) && soRecorrente
+          ? [' · Próxima', 'neutro']
+          : null;
+  if (soRecorrente && esquema?.mostrar) {
+    const camp = nCampanhas === 1 ? '1 campanha' : `${nCampanhas} campanhas`;
+    const base = esquema.completo ? `Início ✓ · ${camp}` : `Início ${esquema.inicio.length} de 2${nCampanhas ? ` · ${camp}` : ''}`;
+    if (pendencia) return { texto: base + pendencia[0], tom: pendencia[1] };
+    return { texto: base, tom: esquema.completo ? 'ok' : 'neutro' };
+  }
   if (soRecorrente) {
     const n = doses.filter((c) => c.estado === 'tomada').length;
     const base = n === 0 ? 'Nenhuma dose' : n === 1 ? '1 dose' : `${n} doses`;
-    if (tem(['atrasada'])) return { texto: `${base} · Atrasada`, tom: 'atrasada' };
-    if (tem(['agora', 'paraTomar'])) return { texto: `${base} · Para agora`, tom: 'agora' };
-    if (tem(['recomendada'])) return { texto: `${base} · Recomendada (particular)`, tom: 'particular' };
-    if (tem(['proxima'])) return { texto: `${base} · Próxima`, tom: 'neutro' };
+    if (pendencia) return { texto: base + pendencia[0], tom: pendencia[1] };
     return { texto: base, tom: n ? 'ok' : 'neutro' };
   }
+  const extraCamp = nCampanhas ? ` · +${nCampanhas} campanha${nCampanhas === 1 ? '' : 's'}` : '';
   const recomendadas = doses.filter((c) => c.estado === 'recomendada').length;
   const contam = doses.filter((c) => !(c.particular && c.estado !== 'tomada'));
   const feitas = contam.filter((c) => c.estado === 'tomada').length;
   if (contam.every((c) => c.particular)) {
-    return { texto: feitas ? `Rede particular · ${feitas} de ${doses.length}` : 'Só na rede particular', tom: 'particular' };
+    return { texto: (feitas ? `Rede particular · ${feitas} de ${doses.length}` : 'Só na rede particular') + extraCamp, tom: 'particular' };
   }
-  const extra = recomendadas ? ` · +${recomendadas} particular` : '';
+  const extra = (recomendadas ? ` · +${recomendadas} particular` : '') + extraCamp;
   const conta = `${feitas} de ${contam.length}`;
-  if (tem(['atrasada'])) return { texto: `${conta} · Atrasada`, tom: 'atrasada' };
-  if (tem(['agora', 'paraTomar'])) return { texto: `${conta} · Para agora`, tom: 'agora' };
+  if (pendencia) return { texto: `${conta}${pendencia[0]}`, tom: pendencia[1] };
   if (feitas === contam.length) return { texto: `${conta} ✓${extra}`, tom: 'ok' };
   return { texto: `${conta}${extra}`, tom: 'neutro' };
 }
@@ -462,8 +606,13 @@ export function vacinasPorVacina(itens, bruto) {
     .map((c) => {
       const doses = c.itens.filter((i) => i.tipo !== 'recorrente').sort((a, b) => (a.def.idade ?? 0) - (b.def.idade ?? 0));
       const recorrentes = c.itens.filter((i) => i.tipo === 'recorrente');
-      const celulas = [...doses.map(celulaDaDose), ...recorrentes.flatMap((r) => celulasDoRecorrente(r, registro))];
-      return { id: c.id, vacina: c.vacina, celulas, resumo: resumoDoCartao(celulas, doses.length === 0) };
+      const celulas = [
+        ...doses.map(celulaDaDose),
+        ...recorrentes.flatMap((r) => celulasDoRecorrente(r, registro)),
+        // 1.20.20: dose extra de campanha em quem tem doses fixas (a gripe já tem a faixa dela)
+        ...(recorrentes.length ? [] : celulasDeCampanha(c.id, registro)),
+      ];
+      return { id: c.id, vacina: c.vacina, celulas, resumo: resumoDoCartao(celulas, doses.length === 0, recorrentes[0]?.esquema) };
     });
 }
 

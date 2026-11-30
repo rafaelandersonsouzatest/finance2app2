@@ -27,11 +27,16 @@ import {
   resumoAplicacoes,
   vacinasPorVacina,
   temRecomendadaParticular,
+  comInicioDaAplicacao,
+  comInicioAntes,
+  comCampanha,
+  semCampanha,
 } from '../../utils/vacinas';
 import CampoBusca from '../CampoBusca';
 import VacinaDoseModal from './VacinaDoseModal';
 import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
 import OutraVacinaModal from './OutraVacinaModal';
+import CampanhaVacinaModal from './CampanhaVacinaModal';
 
 // Aba Vacinas de um membro (1.19.0, 2026-11-25). Com data de nascimento:
 // atrasadas, para agora, sem registro, próximas... (regras em utils/vacinas.js).
@@ -116,6 +121,9 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   const [variasVisivel, setVariasVisivel] = useState(false);
   const [outra, setOutra] = useState(null);
   const [outraVisivel, setOutraVisivel] = useState(false);
+  // Dose de campanha (1.20.20): { vacinaId, nomeVacina, campanha|null }
+  const [doseCampanha, setDoseCampanha] = useState(null);
+  const [campanhaVisivel, setCampanhaVisivel] = useState(false);
 
   const campanha = calendario.campanhas.find((c) => campanhaAtiva([c], c.vacina, hoje));
   const meses = idadeEmMeses(membro.dataNascimento, hoje);
@@ -142,9 +150,25 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
     setDoseVisivel(true);
   };
 
-  const salvarDose = (dados) => {
+  // Início/campanha da dose aberta, sempre do registro de agora (a janela
+  // continua aberta enquanto a pessoa troca uma dose de início para campanha).
+  const esquemaAberto = itens.find((i) => i.chave === dose?.chave)?.esquema || null;
+
+  const salvarDose = ({ inicioAntes, ...dados }) => {
     setDoseVisivel(false);
-    gravar(dose.tipo === 'recorrente' ? comAplicacao(registro, dose.chave, dados) : comDose(registro, dose.chave, dados));
+    if (dose.tipo !== 'recorrente') return gravar(comDose(registro, dose.chave, dados));
+    const novo = comAplicacao(registro, dose.chave, dados);
+    gravar(inicioAntes ? comInicioAntes(novo, dose.chave, true) : novo);
+  };
+
+  const abrirCelula = (cel, nomeVacina) => {
+    if (cel.registrarCampanha || cel.campanhaRegistro) {
+      vibrarLeve();
+      setDoseCampanha({ vacinaId: cel.registrarCampanha || cel.campanhaRegistro.vacina, nomeVacina, campanha: cel.campanhaRegistro || null });
+      setCampanhaVisivel(true);
+      return;
+    }
+    abrirDose(cel.item);
   };
 
   const linha = (item) => {
@@ -301,12 +325,24 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                 {c.celulas.map((cel) => {
-                  const [estiloCelula, estiloTexto] = cel.registrar ? [null, globalStyles.botaoContornoTexto] : CELULA[cel.estado] || CELULA_PADRAO;
+                  if (cel.separador) {
+                    return (
+                      <Text key={cel.chave} style={[globalStyles.vacinaFaixa, { width: '100%' }]}>
+                        {cel.rotulo}
+                      </Text>
+                    );
+                  }
+                  const botao = cel.registrar || cel.registrarCampanha;
+                  const [estiloCelula, estiloTexto] = botao
+                    ? [null, cel.registrarCampanha ? globalStyles.vacinaCampanhaTexto : globalStyles.botaoContornoTexto]
+                    : cel.campanha && cel.estado === 'tomada'
+                      ? [globalStyles.vacinaCelulaCampanha, globalStyles.vacinaCampanhaTexto]
+                      : CELULA[cel.estado] || CELULA_PADRAO;
                   return (
                     <TouchableOpacity
                       key={cel.chave}
-                      style={[globalStyles.vacinaCelula, { width: '33.33%' }, estiloCelula, cel.registrar && { justifyContent: 'center', alignItems: 'center' }]}
-                      onPress={() => abrirDose(cel.item)}
+                      style={[globalStyles.vacinaCelula, { width: '33.33%' }, estiloCelula, botao && { justifyContent: 'center', alignItems: 'center' }]}
+                      onPress={() => abrirCelula(cel, c.vacina.nome)}
                     >
                       {!!cel.rotulo && <Text style={globalStyles.vacinaCelulaRotulo}>{cel.rotulo}</Text>}
                       <Text style={estiloTexto}>{cel.texto}</Text>
@@ -405,7 +441,25 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
           gravar(comNaoTomou(registro, dose.chave));
         }}
         aoRemoverAplicacao={(id) => gravar(semAplicacao(registro, id))}
+        esquema={esquemaAberto}
+        aoTrocarInicio={(id, inicio) => gravar(comInicioDaAplicacao(registro, id, inicio))}
+        aoDesfazerAntes={() => gravar(comInicioAntes(registro, dose.chave, false))}
         aoFechar={() => setDoseVisivel(false)}
+      />
+
+      <CampanhaVacinaModal
+        visivel={campanhaVisivel}
+        nomeVacina={doseCampanha?.nomeVacina}
+        campanha={doseCampanha?.campanha}
+        aoSalvar={(dados) => {
+          setCampanhaVisivel(false);
+          gravar(comCampanha(registro, { ...dados, vacina: doseCampanha.vacinaId }));
+        }}
+        aoExcluir={() => {
+          setCampanhaVisivel(false);
+          gravar(semCampanha(registro, doseCampanha.campanha.id));
+        }}
+        aoFechar={() => setCampanhaVisivel(false)}
       />
 
       <MarcarVariasVacinasModal

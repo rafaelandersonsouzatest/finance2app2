@@ -40,6 +40,8 @@ export const colors = {
 
   // --- Status de pagamento ---
   pending: '#FFB74D',
+  // Dose de campanha (vacinas, 1.20.20): anotada, fora do esquema
+  campaign: '#4DB6AC',
   badgePaid: '#55f74f20',
   badgePending: '#FFB74D20',
 

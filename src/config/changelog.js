@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.20',
+    data: '2026-11-30',
+    texto: 'Vacinas: a gripe da criança separa o início (as 2 doses da primeira vez na vida) das campanhas de cada ano, no mesmo cartão. Ao registrar, o app pergunta se é a primeira dose da vida — "já tomou antes" para de pedir a 2ª. Dá para trocar uma dose entre início e campanha. E todas as vacinas ganharam "+ Campanha", para anotar dose extra (campanha da pólio, dose zero do sarampo...): fica no cartão, sem contar no esquema.',
+  },
+  {
     versao: '1.20.19',
     data: '2026-11-30',
     texto: 'Consultas e exames: o que ainda não tem dia marcado (só o mês, ou nem isso) sai de "Agendados" e vai para "Precisa agendar", com o ícone de calendário com "?". O histórico ficou apagado, com um ✓ (ou ✗ se não foi/cancelada), para não parecer algo a fazer.',

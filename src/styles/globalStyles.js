@@ -2491,6 +2491,32 @@ export const globalStyles = StyleSheet.create({
   vacinaCelulaParticular: {
     borderTopColor: colors.decorativePurple
   },
+  // Dose de campanha (1.20.20): anotada, fora do esquema
+  vacinaCelulaCampanha: {
+    borderTopColor: colors.campaign
+  },
+  vacinaCampanhaTexto: {
+    fontSize: 14,
+    color: colors.campaign,
+    fontWeight: '600'
+  },
+  vacinaFaixa: {
+    color: colors.campaign,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight
+  },
+  vacinaInicioTag: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '600'
+  },
   vacinaCelulaRotulo: {
     color: colors.textSecondary,
     fontSize: 11,
