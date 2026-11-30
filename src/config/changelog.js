@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.13',
+    data: '2026-11-30',
+    texto: 'Saúde: consulta ou exame que ainda não tem dia marcado — marque "Ainda sem dia marcado" e escolha só o mês previsto (ex.: fevereiro). Fica nos próximos como "a agendar"; quando marcar, é só desmarcar e escolher a data.',
+  },
+  {
     versao: '1.20.12',
     data: '2026-11-30',
     texto: 'Exames: Raio-X, Tomografia e Ressonância agora têm a parte do corpo, como o ultrassom (ex.: Raio-X de tórax, Tomografia de crânio, Ressonância de joelho). É só buscar — "rx joelho", "tc cranio", "ressonância lombar". O "Raio-X" sem região continua lá.',

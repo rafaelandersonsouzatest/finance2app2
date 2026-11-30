@@ -5,6 +5,7 @@ import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
 import SeletorData from '../SeletorData';
 import SeletorHora from '../SeletorHora';
+import SeletorMesAno from '../SeletorMesAno';
 import CampoMonetario from '../CampoMonetario';
 import AlertaModal from '../AlertaModal';
 import { globalStyles } from '../../styles/globalStyles';
@@ -15,7 +16,6 @@ import {
   tipoSaude,
   ATENDIMENTOS,
   atendimentoInicial,
-  textoMes,
   especialidadePorId,
   especialidadeParaFormulario,
   buscaRapidaEspecialidades,
@@ -52,6 +52,9 @@ const formVazio = (ficha, dataInicial) => ({
   observacoes: '',
   preNatal: false,
   gestacaoId: null,
+  // 1.20.13: "Ainda sem dia marcado" → item "a agendar", só com o mês (aaaa-mm) ou nada
+  semDia: false,
+  mesAgendar: null,
 });
 
 // `dataInicial` (ISO): data já escolhida para um item novo (calendário).
@@ -85,6 +88,8 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             observacoes: item.observacoes || '',
             preNatal: !!item.preNatal,
             gestacaoId: item.gestacaoId || null,
+            semDia: !!item.aAgendar,
+            mesAgendar: item.aAgendar && item.data ? item.data.slice(0, 7) : null,
           }
         : { ...formVazio(ficha, dataInicial), ...(preNatalInicial ? { preNatal: true, gestacaoId: preNatalInicial } : {}) }
     );
@@ -92,9 +97,18 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
 
   const hoje = normalizarParaISO(new Date());
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
-  // A agendar: pode salvar sem dia (continua a agendar); com dia, vira normal.
-  const aAgendar = !!item?.aAgendar && !form.data;
+  // Sem dia marcado (1.20.13, pedido do usuário): vira "a agendar", só com o
+  // mês previsto (ou nem isso) — igual ao retorno pedido no "Como foi". Ao
+  // desmarcar, a data começa no mês previsto (ou hoje).
+  const aAgendar = form.semDia;
   const pronto = nomeCompleto(form) && (!!form.data || aAgendar) && !ocupado;
+  const alternarSemDia = () =>
+    setForm((f) => {
+      if (!f.semDia) return { ...f, semDia: true };
+      const inicioDoMes = f.mesAgendar ? `${f.mesAgendar}-01` : null;
+      const dia = inicioDoMes && inicioDoMes > hoje ? inicioDoMes : hoje;
+      return { ...f, semDia: false, data: f.data || formatarDataParaExibicao(dia) };
+    });
   const escolhida = especialidadePorId(form.especialidade);
   const escolher = (id) => {
     setForm((f) => ({ ...f, especialidade: id }));
@@ -150,7 +164,7 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[globalStyles.saveButton, !pronto && globalStyles.botaoDesabilitado]}
-                  onPress={() => pronto && aoSalvar({ ...form, aAgendar, dataAgendar: item?.data || null })}
+                  onPress={() => pronto && aoSalvar({ ...form, aAgendar, dataAgendar: aAgendar && form.mesAgendar ? `${form.mesAgendar}-01` : null })}
                   disabled={!pronto}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
@@ -231,22 +245,42 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             </>
           )}
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 3 }}>
-              <Text style={[globalStyles.label, { marginTop: 14 }]}>Data</Text>
-              <SeletorData value={form.data} onChangeText={(v) => mudar('data', v)} />
-              {aAgendar && (
-                <Text style={globalStyles.helperText}>
-                  {item.data ? `A agendar em ${textoMes(item.data.slice(0, 7), hoje).toLowerCase()}. ` : 'A agendar. '}
-                  Escolha o dia quando marcar.
-                </Text>
-              )}
+          {form.semDia ? (
+            <>
+              <Text style={[globalStyles.label, { marginTop: 14 }]}>Mês previsto (opcional)</Text>
+              <SeletorMesAno
+                value={form.mesAgendar}
+                onChange={(v) => mudar('mesAgendar', v)}
+                hoje={hoje}
+                aPartirDe={0}
+                titulo="Previsto para"
+                rotuloVazio="Sem mês previsto"
+              />
+            </>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 3 }}>
+                <Text style={[globalStyles.label, { marginTop: 14 }]}>Data</Text>
+                <SeletorData value={form.data} onChangeText={(v) => mudar('data', v)} />
+              </View>
+              <View style={{ flex: 2 }}>
+                <Text style={[globalStyles.label, { marginTop: 14 }]}>Hora (opcional)</Text>
+                <SeletorHora value={form.hora} onChange={(v) => mudar('hora', v)} />
+              </View>
             </View>
-            <View style={{ flex: 2 }}>
-              <Text style={[globalStyles.label, { marginTop: 14 }]}>Hora (opcional)</Text>
-              <SeletorHora value={form.hora} onChange={(v) => mudar('hora', v)} />
-            </View>
-          </View>
+          )}
+          <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginTop: 4 }} onPress={alternarSemDia}>
+            <MaterialCommunityIcons
+              name={form.semDia ? 'checkbox-marked' : 'checkbox-blank-outline'}
+              size={22}
+              color={form.semDia ? colors.primary : colors.textSecondary}
+              style={{ marginRight: 8 }}
+            />
+            <Text style={globalStyles.listItemTitle}>Ainda sem dia marcado</Text>
+          </TouchableOpacity>
+          {form.semDia && (
+            <Text style={globalStyles.helperText}>Fica nos próximos como "a agendar". Quando marcar o dia, é só desmarcar aqui e escolher a data.</Text>
+          )}
 
           {campo(form.tipo === 'exame' ? 'Laboratório ou clínica (opcional)' : 'Profissional (opcional)', 'profissional', form.tipo === 'exame' ? 'Ex: Laboratório São Lucas' : 'Ex: Dra. Ana')}
           {campo('Local (opcional)', 'local', 'Ex: Clínica Centro, sala 12')}

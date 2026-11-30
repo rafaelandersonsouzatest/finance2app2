@@ -685,6 +685,30 @@ describe('lista de exames (1.19.7)', () => {
   });
 });
 
+describe('consulta/exame sem dia marcado (1.20.13)', () => {
+  const base = { tipo: 'exame', exames: [{ id: 'x', exame: 'raioXTorax' }], data: '03-12-2026', hora: '09:00' };
+
+  it('com mês: vira "a agendar" no 1º dia do mês, sem hora', () => {
+    expect(dadosParaSalvar({ ...base, aAgendar: true, dataAgendar: '2027-02-01' }, 'm1')).toMatchObject({
+      aAgendar: true,
+      data: '2027-02-01',
+      hora: null,
+      titulo: 'Raio-X de tórax',
+    });
+  });
+
+  it('sem mês: "a agendar" sem data, no fim dos próximos', () => {
+    const d = dadosParaSalvar({ ...base, aAgendar: true, dataAgendar: null }, 'm1');
+    expect(d).toMatchObject({ aAgendar: true, data: null });
+    const { proximos } = separarProximosEHistorico([{ id: 'a', ...d }, { id: 'b', data: '2026-12-10', titulo: 'X' }], '2026-11-30');
+    expect(proximos.map((i) => i.id)).toEqual(['b', 'a']);
+  });
+
+  it('com o dia escolhido volta a ser normal', () => {
+    expect(dadosParaSalvar({ ...base, aAgendar: false }, 'm1')).toMatchObject({ aAgendar: false, data: '2026-12-03', hora: '09:00' });
+  });
+});
+
 describe('exames por região: Raio-X, Tomografia, Ressonância (1.20.12)', () => {
   const ids = (b) => buscaRapidaExames(b).map((x) => x.id);
 

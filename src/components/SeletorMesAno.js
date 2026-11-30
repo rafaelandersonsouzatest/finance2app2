@@ -12,6 +12,8 @@ import { textoMes, mesesDepois } from '../utils/saude';
 // 2026-11-26 — retorno da consulta: antes eram 12 botões de mês, sem como
 // passar de 1 ano). Atalhos em cima ("6 meses", "1 ano"...) giram as rodas.
 // Só meses a partir do seguinte. `rotuloVazio` limpa ("Sem retorno").
+// 1.20.13: `aPartirDe` 0 = deixa o mês atual (consulta/exame "sem dia
+// marcado"); `titulo` da janela.
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
@@ -29,17 +31,18 @@ const ler = (valor) => {
   return { ano: a, mes: m };
 };
 
-export default function SeletorMesAno({ value, onChange, hoje, rotuloVazio = 'Sem retorno' }) {
+export default function SeletorMesAno({ value, onChange, hoje, rotuloVazio = 'Sem retorno', aPartirDe = 1, titulo = 'Retorno em' }) {
   const [aberto, setAberto] = useState(false);
-  const [temp, setTemp] = useState(() => ler(mesesDepois(hoje, 1)));
+  const [temp, setTemp] = useState(() => ler(mesesDepois(hoje, aPartirDe)));
   const anoHoje = Number(hoje.slice(0, 4));
   const anos = Array.from({ length: 11 }, (_, i) => anoHoje + i);
-  const primeiro = mesesDepois(hoje, 1);
+  const primeiro = mesesDepois(hoje, aPartirDe);
+  const atalhos = aPartirDe === 0 ? [{ n: 0, rotulo: 'Este mês' }, ...ATALHOS] : ATALHOS;
   const tempTexto = `${temp.ano}-${String(temp.mes).padStart(2, '0')}`;
   const valido = tempTexto >= primeiro;
 
   const abrir = () => {
-    setTemp(ler(value || mesesDepois(hoje, 1)));
+    setTemp(ler(value || mesesDepois(hoje, aPartirDe)));
     setAberto(true);
   };
   const escolher = (valor) => {
@@ -58,10 +61,10 @@ export default function SeletorMesAno({ value, onChange, hoje, rotuloVazio = 'Se
 
       <JanelaModal posicao="centro" visivel={aberto} aoFechar={() => setAberto(false)} estiloFundo={globalStyles.dataModalOverlay}>
         <View style={[globalStyles.dataModalBox, { alignSelf: 'stretch' }]}>
-          <Text style={globalStyles.seletorHoraTitulo}>Retorno em</Text>
+          <Text style={globalStyles.seletorHoraTitulo}>{titulo}</Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-            {ATALHOS.map((a) => {
+            {atalhos.map((a) => {
               const mes = mesesDepois(hoje, a.n);
               const ativo = mes === tempTexto;
               return (

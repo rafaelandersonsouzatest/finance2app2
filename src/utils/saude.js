@@ -345,7 +345,7 @@ export function dadosParaSalvar(form, membroId) {
     // A agendar (1.19.2): sem dia marcado — guarda o mês (1º dia) ou nada.
     data: form.aAgendar ? form.dataAgendar || null : normalizarParaISO(form.data),
     aAgendar: !!form.aAgendar,
-    hora: horaValida(form.hora) ? form.hora : null,
+    hora: !form.aAgendar && horaValida(form.hora) ? form.hora : null,
     profissional: texto(form.profissional),
     local: texto(form.local),
     observacoes: texto(form.observacoes),
