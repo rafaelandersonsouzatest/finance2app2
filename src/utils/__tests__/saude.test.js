@@ -1,6 +1,7 @@
 import {
   diasAte,
   separarProximosEHistorico,
+  proximosDaJanela,
   deMembrosExistentes,
   textoQuando,
   resumoDoMembro,
@@ -682,6 +683,22 @@ describe('lista de exames (1.19.7)', () => {
     const grupos = buscarExames('eco');
     expect(grupos.flatMap((g) => g.itens.map((x) => x.id))).toContain('ecocardiograma');
     expect(buscarExames('').reduce((n, g) => n + g.itens.length, 0)).toBeGreaterThan(70);
+  });
+});
+
+describe('próximos da tela da Saúde: 45 dias (1.20.14)', () => {
+  it('até 45 dias entra; depois não; a agendar sem mês entra; com mês, se começa na janela', () => {
+    const hoje = '2026-11-30';
+    const lista = [
+      { id: 'hoje', data: '2026-11-30' },
+      { id: 'd45', data: '2027-01-14' },
+      { id: 'd46', data: '2027-01-15' },
+      { id: 'semMes', aAgendar: true, data: null },
+      { id: 'dez', aAgendar: true, data: '2026-12-01' },
+      { id: 'fev', aAgendar: true, data: '2027-02-01' },
+      { id: 'mesPassado', aAgendar: true, data: '2026-10-01' },
+    ];
+    expect(proximosDaJanela(lista, hoje).map((i) => i.id)).toEqual(['hoje', 'd45', 'semMes', 'dez', 'mesPassado']);
   });
 });
 

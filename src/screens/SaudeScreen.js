@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,6 +8,8 @@ import { vibrarLeve } from '../utils/haptics';
 import { normalizarParaISO } from '../utils/formatarData';
 import {
   separarProximosEHistorico,
+  proximosDaJanela,
+  DIAS_PROXIMOS,
   deMembrosExistentes,
   resumoDoMembro,
   consentiuSaude,
@@ -23,16 +25,18 @@ import { useConsultasExames } from '../hooks/useConsultasExames';
 import AvatarRenderer from '../components/AvatarRenderer';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 
-// Módulo Saúde (2026-11-25, entrega 1: consultas e exames). Em cima, os
-// próximos de todos os membros; embaixo, um card por membro (abre a
-// MembroSaudeScreen) e "Cadastrar membro" (leva à tela de Membros).
+// Módulo Saúde (2026-11-25, entrega 1: consultas e exames). Um card por
+// membro (abre a MembroSaudeScreen) e "Cadastrar membro" (leva à tela de
+// Membros); embaixo, os próximos de todos os membros (1.20.14).
 // Regras: utils/saude.js; dados: hooks/useConsultasExames.js.
 // Primeiro acesso (consentimento LGPD, nascimento, plano): abre sozinho a
 // ConfigurarSaudeScreen uma vez ao entrar, se falta algo; se a pessoa voltar
 // sem terminar, um card aqui leva de volta. Sem consentimento, nada de saúde
 // aparece. Membros arquivados não aparecem.
 
-// Quantos próximos mostrar aqui (o resto fica na tela de cada membro).
+// 1.20.14 (pedido do usuário): "Próximos" embaixo da Família (com muitos
+// membros, os cards não descem), só os dos próximos 45 dias, 5 de cada vez —
+// "Ver todos" abre o resto da janela aqui mesmo.
 const MAXIMO_PROXIMOS = 5;
 
 export default function SaudeScreen({ navigation }) {
@@ -46,7 +50,10 @@ export default function SaudeScreen({ navigation }) {
   const faltam = carregandoMembros || carregandoFichas ? [] : membrosSemFicha(membros, fichas);
   const precisaConfigurar = !carregandoMembros && !carregandoFichas && (!consentiu || faltam.length > 0);
   const existentes = useMemo(() => deMembrosExistentes(itens, membros), [itens, membros]);
-  const { proximos } = useMemo(() => separarProximosEHistorico(existentes, hoje), [existentes, hoje]);
+  const { proximos: todosProximos } = useMemo(() => separarProximosEHistorico(existentes, hoje), [existentes, hoje]);
+  const proximos = useMemo(() => proximosDaJanela(todosProximos, hoje), [todosProximos, hoje]);
+  const depoisDaJanela = todosProximos.length - proximos.length;
+  const [verTodos, setVerTodos] = useState(false);
   const nomeDe = (membroId) => membros.find((m) => m.id === membroId)?.nome;
 
   // Entrou no módulo: as pendências de agora contam como vistas e a bolinha
@@ -113,34 +120,6 @@ export default function SaudeScreen({ navigation }) {
             <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
-        <Text style={globalStyles.inicioSecaoTitulo}>Próximos</Text>
-        {loading || carregandoMembros ? (
-          <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
-        ) : proximos.length === 0 ? (
-          <Text style={[globalStyles.emptySubtext, { marginBottom: 16 }]}>
-            Nenhuma consulta ou exame marcado. Toque em alguém da família para anotar.
-          </Text>
-        ) : (
-          <View style={{ marginBottom: 16 }}>
-            {proximos.slice(0, MAXIMO_PROXIMOS).map((item) => (
-              <LinhaConsultaExame
-                key={item.id}
-                item={item}
-                hoje={hoje}
-                nomeMembro={nomeDe(item.membroId)}
-                aoTocar={() => abrirMembro(item.membroId, item.id)}
-              />
-            ))}
-            {proximos.length > MAXIMO_PROXIMOS && (
-              <Text style={globalStyles.listItemSubtitle}>
-                {proximos.length - MAXIMO_PROXIMOS === 1
-                  ? 'E mais 1 na tela de cada um.'
-                  : `E mais ${proximos.length - MAXIMO_PROXIMOS} na tela de cada um.`}
-              </Text>
-            )}
-          </View>
-        )}
-
         <Text style={globalStyles.inicioSecaoTitulo}>Família</Text>
         <View style={globalStyles.moduleGrid}>
           {membros.map((membro) => (
@@ -173,6 +152,45 @@ export default function SaudeScreen({ navigation }) {
             <Text style={globalStyles.moduleCardResumo}>Quem mais da família</Text>
           </TouchableOpacity>
         </View>
+
+        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 16 }]}>Próximos {DIAS_PROXIMOS} dias</Text>
+        {loading || carregandoMembros ? (
+          <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
+        ) : proximos.length === 0 ? (
+          <Text style={globalStyles.emptySubtext}>
+            {depoisDaJanela > 0
+              ? 'Nada marcado para os próximos dias. O que vem depois está na tela de cada um.'
+              : 'Nenhuma consulta ou exame marcado. Toque em alguém da família para anotar.'}
+          </Text>
+        ) : (
+          <View>
+            {(verTodos ? proximos : proximos.slice(0, MAXIMO_PROXIMOS)).map((item) => (
+              <LinhaConsultaExame
+                key={item.id}
+                item={item}
+                hoje={hoje}
+                nomeMembro={nomeDe(item.membroId)}
+                aoTocar={() => abrirMembro(item.membroId, item.id)}
+              />
+            ))}
+            {proximos.length > MAXIMO_PROXIMOS && (
+              <TouchableOpacity
+                style={{ paddingVertical: 10, alignSelf: 'flex-start' }}
+                onPress={() => {
+                  vibrarLeve();
+                  setVerTodos((v) => !v);
+                }}
+              >
+                <Text style={globalStyles.botaoContornoTexto}>{verTodos ? 'Mostrar menos' : `Ver todos (${proximos.length})`}</Text>
+              </TouchableOpacity>
+            )}
+            {depoisDaJanela > 0 && (
+              <Text style={globalStyles.listItemSubtitle}>
+                {depoisDaJanela === 1 ? 'Mais 1 depois disso' : `Mais ${depoisDaJanela} depois disso`}, na tela de cada um.
+              </Text>
+            )}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

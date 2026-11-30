@@ -70,6 +70,13 @@ export function separarProximosEHistorico(itens, hoje) {
   };
 }
 
+// Próximos da tela inicial da Saúde (1.20.14, pedido do usuário): só os dos
+// próximos 45 dias; "a agendar" sem mês entra (falta marcar), com mês só se o
+// mês começa dentro da janela. O resto fica na tela de cada membro.
+export const DIAS_PROXIMOS = 45;
+export const proximosDaJanela = (proximos, hoje, dias = DIAS_PROXIMOS) =>
+  proximos.filter((i) => (i.aAgendar && !i.data) || (i.data && diasAte(i.data, hoje) <= dias));
+
 // Só os de membros que existem (o de um membro excluído não aparece).
 export const deMembrosExistentes = (itens, membros) => {
   const ids = new Set(membros.map((m) => m.id));
