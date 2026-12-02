@@ -2,7 +2,7 @@
   "expo": {
     "name": "meu-app",
     "slug": "meu-app",
-    "version": "1.19.7",
+    "version": "1.20.21",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
