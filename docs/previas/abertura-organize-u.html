@@ -1,0 +1,715 @@
+<title>Abertura do Organize U</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: cabeçalho curto, controles numa linha, três celulares lado a lado (empilham no celular). */
+:root {
+  --bg: #F3F4F7;
+  --surface: #FFFFFF;
+  --fg: #1B1D24;
+  --muted: #5D6272;
+  --line: #DADDE5;
+  --accent: #3D7BD9;
+  --chip: #E7EAF0;
+  --display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121419; --surface: #1A1D24; --fg: #E9EBF1; --muted: #9AA0AF; --line: #2C303A; --accent: #6FA3F0; --chip: #252933;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121419; --surface: #1A1D24; --fg: #E9EBF1; --muted: #9AA0AF; --line: #2C303A; --accent: #6FA3F0; --chip: #252933;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1 { font-family: var(--display); font-weight: 800; font-size: 1.75rem; margin: 0 0 6px; text-wrap: balance; }
+.intro { color: var(--muted); max-width: 62ch; margin: 0 0 20px; }
+.controles { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 24px; }
+.grupo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rotulo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 4px; }
+button {
+  font: 500 0.875rem var(--body); color: var(--fg); background: var(--chip);
+  border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.principal { background: var(--fg); color: var(--bg); }
+.grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 760px) { .grade { grid-template-columns: minmax(0, 1fr); } }
+.secao { font-family: var(--display); font-weight: 800; font-size: 1.1rem; margin: 8px 0 4px; }
+.secao-texto { color: var(--muted); max-width: 62ch; margin: 0 0 16px; font-size: 0.9375rem; }
+.grade + .secao { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
+.grade + .secao + .grade { margin-top: 12px; }
+.opcao { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.celular {
+  width: 100%; max-width: 250px; background: #0B0C0F; border-radius: 36px; padding: 9px;
+  box-shadow: 0 1px 0 #ffffff10 inset, 0 12px 30px #00000033;
+}
+.tela { position: relative; border-radius: 28px; overflow: hidden; background: #1E1E1E; aspect-ratio: 400 / 866; }
+.tela canvas { display: block; width: 100%; height: 100%; }
+.letra { position: absolute; top: 10px; left: 12px; font: 600 0.75rem var(--body); color: #ffffff80; }
+.info { width: 100%; max-width: 300px; text-align: center; }
+.info h2 { font-family: var(--display); font-weight: 800; font-size: 1.05rem; margin: 0 0 4px; }
+.info p { margin: 0 0 10px; color: var(--muted); font-size: 0.875rem; }
+.nota { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; max-width: 70ch; }
+</style>
+
+<div class="wrap">
+  <h1>Abertura do Organize U</h1>
+  <p class="intro">Cada cor é um módulo. Os pedaços começam espalhados e misturados pela tela, brigam por espaço, vão se ligando aos poucos e encaixam no ícone. Cada abertura sorteia uma mistura nova.</p>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Duração">
+      <span class="rotulo">Duração</span>
+      <button id="d1" data-d="1800">1,8 s</button>
+      <button id="d2" data-d="2500" aria-pressed="true">2,5 s</button>
+      <button id="d3" data-d="3200">3,2 s</button>
+      <button id="d4" data-d="8000">Câmera lenta</button>
+    </div>
+    <div class="grupo">
+      <button id="todas" class="principal">↻ Repetir as três</button>
+      <button id="auto" aria-pressed="true">Repetir sozinho</button>
+    </div>
+  </div>
+
+  <h3 class="secao">Novas: ondas em mosaico</h3>
+  <p class="secao-texto">As ondas da F: cores diferentes brigam, e cada cor se une na sua vez. Só que os iguais não se fundem numa peça só: cada pedaço acha o seu lugar num mosaico, ainda solto e meio torto. Os mosaicos brigam entre si e só no fim fecham as frestas e viram o ícone.</p>
+  <div class="grade">
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">G</span><canvas id="c-mosaico"></canvas></div></div>
+      <div class="info">
+        <h2>G · Ondas em mosaico</h2>
+        <p>9 pedaços por cor. Cada um que chega encaixa no quadradinho mais perto dele, e o mosaico vai se completando.</p>
+        <button data-repetir="mosaico">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">H</span><canvas id="c-miudo"></canvas></div></div>
+      <div class="info">
+        <h2>H · Mosaico miúdo</h2>
+        <p>16 pedaços menores por cor. Mais bagunça no começo e mosaicos com mais textura antes de fechar.</p>
+        <button data-repetir="miudo">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">I</span><canvas id="c-pesado"></canvas></div></div>
+      <div class="info">
+        <h2>I · Mosaico pesado</h2>
+        <p>4 peças grandes por cor. Mosaicos mais firmes, que se empurram com mais força antes de se acertar.</p>
+        <button data-repetir="pesado">↻ Repetir</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="secao">O debate</h3>
+  <p class="secao-texto">Cores diferentes se repelem e trombam. Cores iguais, quando se encontram, se fundem numa peça maior. Formados os 4 módulos, eles ainda brigam entre si no meio da tela, até cada um aceitar o seu lugar no ícone.</p>
+  <div class="grade">
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">D</span><canvas id="c-debate"></canvas></div></div>
+      <div class="info">
+        <h2>D · Debate</h2>
+        <p>40 pedacinhos. Muita bagunça no começo; os iguais vão se fundindo aos poucos, crescendo, até sobrar um de cada cor.</p>
+        <button data-repetir="debate">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">E</span><canvas id="c-briga"></canvas></div></div>
+      <div class="info">
+        <h2>E · Briga pesada</h2>
+        <p>16 peças maiores e mais pesadas. Menos pedaços, trombadas mais fortes, e os módulos se empurram mais antes de se acertar.</p>
+        <button data-repetir="briga">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">F</span><canvas id="c-funde"></canvas></div></div>
+      <div class="info">
+        <h2>F · Debate em ondas</h2>
+        <p>Igual à D, mas as cores se juntam uma de cada vez. Enquanto uma se une, as outras continuam brigando em volta.</p>
+        <button data-repetir="funde">↻ Repetir</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="secao">Primeira rodada</h3>
+  <div class="grade">
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">A</span><canvas id="c-frag"></canvas></div></div>
+      <div class="info">
+        <h2>A · Fragmentos</h2>
+        <p>36 pedacinhos das 4 cores se empurrando. Os da mesma cor se puxam, viram grupos e cada grupo vira um módulo no lugar.</p>
+        <button data-repetir="frag">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">B</span><canvas id="c-mod"></canvas></div></div>
+      <div class="info">
+        <h2>B · Módulos inteiros</h2>
+        <p>As 4 formas, já inteiras, disputam o meio da tela até cada uma achar o seu lugar. A laranja inclina por último.</p>
+        <button data-repetir="mod">↻ Repetir</button>
+      </div>
+    </div>
+    <div class="opcao">
+      <div class="celular"><div class="tela"><span class="letra">C</span><canvas id="c-pecas"></canvas></div></div>
+      <div class="info">
+        <h2>C · Peças em sequência</h2>
+        <p>Cada forma em 4 peças. Elas se misturam, se puxam, e os módulos encaixam um de cada vez: azul, verde, roxo, laranja.</p>
+        <button data-repetir="pecas">↻ Repetir</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="nota">No app, antes disso aparece só o fundo escuro por um instante (a abertura nativa do celular, já sem o ícone). Quando o ícone termina de encaixar, a tela some suavemente e o app abre. Com "reduzir movimento" ligado no celular, aparece só o ícone parado.</p>
+</div>
+
+<script>
+(() => {
+  const W = 400, H = 866, ESC = 220 / 1024;
+  const scr = (x, y) => [W / 2 + (x - 512) * ESC, H / 2 + (y - 512) * ESC];
+  const LADO = 240 * ESC, RAIO = 0.26 * LADO;
+  // Cores do ícone (dado do desenho, não tema da página)
+  const MODS = [
+    { cor: '#4FC3F7', circ: false, c: scr(360, 360), ang: 0 },
+    { cor: '#81C784', circ: true, c: scr(664, 360), ang: 0 },
+    { cor: '#AB47BC', circ: false, c: scr(360, 664), ang: 0 },
+    { cor: '#FF8A65', circ: false, c: scr(683, 643), ang: 13.5 * Math.PI / 180 },
+  ];
+  const VARS = {
+    frag:  { g: 3, links: [0.24, 0.30], escala: 2.0, vagar: 260, casa: [0.42, 0.62], encolhe: [0.40, 0.62], forma: (m) => [0.60 + m * 0.03, 0.80 + m * 0.03] },
+    mod:   { g: 1, links: null,         escala: 1.35, vagar: 520, casa: [0.40, 0.60], encolhe: [0.40, 0.60], forma: (m) => [0.60 + m * 0.03, 0.80 + m * 0.03] },
+    pecas: { g: 2, links: [0.20, 0.22], escala: 1.6, vagar: 320, casa: [0.36, 0.50], encolhe: [0.34, 0.50], forma: (m) => [0.52 + m * 0.08, 0.68 + m * 0.08] },
+  };
+
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const suave = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const mix = (a, b, w) => a + (b - a) * w;
+  const voltaDepois = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+  const cubica = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const sorteio = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  const PASSOS = 360, DT = 1 / 120;
+
+  function simular(v, semente) {
+    const rnd = sorteio(semente);
+    const fr = [];
+    MODS.forEach((m, mi) => {
+      const cel = LADO / v.g;
+      for (let i = 0; i < v.g; i++) for (let j = 0; j < v.g; j++) {
+        fr.push({
+          m: mi, cel, ox: (j - (v.g - 1) / 2) * cel, oy: (i - (v.g - 1) / 2) * cel,
+          x: 24 + rnd() * (W - 48), y: 70 + rnd() * (H - 140),
+          vx: (rnd() - 0.5) * 260, vy: (rnd() - 0.5) * 260,
+          rot: rnd() * Math.PI * 2, w: (rnd() - 0.5) * 7, rumo: rnd() * Math.PI * 2,
+          tam: cel * v.escala * (0.75 + rnd() * 0.5), nasce: rnd() * 0.12,
+        });
+      }
+    });
+    // Ligações: uma árvore por módulo, cada fio acende numa hora (vão se ligando aos poucos)
+    const fios = [];
+    if (v.links) MODS.forEach((m, mi) => {
+      const ids = fr.map((f, k) => k).filter((k) => fr[k].m === mi);
+      for (let k = ids.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [ids[k], ids[r]] = [ids[r], ids[k]]; }
+      for (let k = 1; k < ids.length; k++) {
+        fios.push({ a: ids[k], b: ids[Math.floor(rnd() * k)], m: mi, acende: v.links[0] + (k / ids.length) * v.links[1] + rnd() * 0.04 });
+      }
+    });
+    const tamEm = (f, t) => mix(f.tam, f.cel * 1.02, suave(v.encolhe[0], v.encolhe[1], t));
+    const quadros = new Float32Array((PASSOS + 1) * fr.length * 3);
+    const guardar = (k) => fr.forEach((f, i) => { const o = (k * fr.length + i) * 3; quadros[o] = f.x; quadros[o + 1] = f.y; quadros[o + 2] = f.rot; });
+    guardar(0);
+    for (let k = 1; k <= PASSOS; k++) {
+      const t = k / PASSOS;
+      const caos = 1 - suave(0.32, 0.58, t);
+      const aperto = suave(0.03, 0.2, t) * 3.2 * caos;
+      const casa = suave(v.casa[0], v.casa[1], t) * 9;
+      for (const f of fr) {
+        if (t < f.nasce) continue;
+        f.rumo += (rnd() - 0.5) * 0.7;
+        let fx = Math.cos(f.rumo) * v.vagar * caos, fy = Math.sin(f.rumo) * v.vagar * caos;
+        fx += (W / 2 - f.x) * aperto; fy += (H / 2 - f.y) * aperto;
+        const m = MODS[f.m];
+        fx += (m.c[0] + f.ox - f.x) * casa; fy += (m.c[1] + f.oy - f.y) * casa;
+        f.fx = fx; f.fy = fy;
+      }
+      for (const l of fios) {
+        if (t < l.acende) continue;
+        const a = fr[l.a], b = fr[l.b];
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+        const repouso = (tamEm(a, t) + tamEm(b, t)) * 0.55;
+        const F = (d - repouso) * 28 * suave(l.acende, l.acende + 0.04, t);
+        a.fx += (dx / d) * F; a.fy += (dy / d) * F; b.fx -= (dx / d) * F; b.fy -= (dy / d) * F;
+      }
+      for (const f of fr) {
+        if (t < f.nasce) continue;
+        f.vx = (f.vx + f.fx * DT) * 0.982; f.vy = (f.vy + f.fy * DT) * 0.982;
+        const vel = Math.hypot(f.vx, f.vy); if (vel > 420) { f.vx *= 420 / vel; f.vy *= 420 / vel; }
+        f.x += f.vx * DT; f.y += f.vy * DT; f.rot += f.w * DT; f.w *= 0.995;
+        const r = tamEm(f, t) / 2;
+        if (f.x < r) { f.x = r; f.vx = Math.abs(f.vx); } if (f.x > W - r) { f.x = W - r; f.vx = -Math.abs(f.vx); }
+        if (f.y < 60 + r) { f.y = 60 + r; f.vy = Math.abs(f.vy); } if (f.y > H - 60 - r) { f.y = H - 60 - r; f.vy = -Math.abs(f.vy); }
+      }
+      // Brigando por espaço: ninguém fica em cima de ninguém
+      for (let i = 0; i < fr.length; i++) {
+        const a = fr[i]; if (t < a.nasce) continue;
+        for (let j = i + 1; j < fr.length; j++) {
+          const b = fr[j]; if (t < b.nasce) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+          const o = (tamEm(a, t) + tamEm(b, t)) * 0.5 * (1 - 0.35 * suave(0.5, 0.62, t)) - d;
+          if (o <= 0) continue;
+          const nx = dx / d, ny = dy / d;
+          a.x -= nx * o * 0.5; a.y -= ny * o * 0.5; b.x += nx * o * 0.5; b.y += ny * o * 0.5;
+          const vr = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (vr < 0) {
+            const imp = vr * 0.85;
+            a.vx += nx * imp; a.vy += ny * imp; b.vx -= nx * imp; b.vy -= ny * imp;
+            a.w += (rnd() - 0.5) * 3 * caos; b.w += (rnd() - 0.5) * 3 * caos;
+          }
+        }
+      }
+      guardar(k);
+    }
+    return { fr, fios, quadros, tamEm };
+  }
+
+  function caminhoArredondado(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  const pertoDe = (rot, alvo) => { const q = Math.PI / 2; let d = (rot - alvo) % q; if (d > q / 2) d -= q; if (d < -q / 2) d += q; return alvo + d; };
+
+  function desenhar(ctx, v, s, t) {
+    ctx.fillStyle = '#1E1E1E'; ctx.fillRect(0, 0, W, H);
+    const n = s.fr.length;
+    const kf = Math.min(PASSOS, t * PASSOS), k0 = Math.floor(kf), k1 = Math.min(PASSOS, k0 + 1), a = kf - k0;
+    const pos = (i) => { const o0 = (k0 * n + i) * 3, o1 = (k1 * n + i) * 3, q = s.quadros; return [mix(q[o0], q[o1], a), mix(q[o0 + 1], q[o1 + 1], a), mix(q[o0 + 2], q[o1 + 2], a)]; };
+    const estado = MODS.map((m, mi) => {
+      const [fs, fe] = v.forma(mi);
+      const p = clamp((t - fs) / (fe - fs));
+      const ang = m.ang * voltaDepois(clamp((t - (fe - 0.01)) / 0.1));
+      const pulo = t > fe ? 1 + 0.08 * Math.sin(Math.PI * clamp((t - fe) / 0.06)) : 1;
+      return { fs, fe, wPos: voltaDepois(p), w: cubica(p), ang, pulo, final: suave(fe - 0.03, fe + 0.01, t) };
+    });
+    const onde = s.fr.map((f, i) => {
+      const e = estado[f.m], m = MODS[f.m];
+      const [sx, sy, sr] = pos(i);
+      const c = Math.cos(e.ang), sn = Math.sin(e.ang);
+      const tx = m.c[0] + (f.ox * c - f.oy * sn) * e.pulo, ty = m.c[1] + (f.ox * sn + f.oy * c) * e.pulo;
+      return { x: mix(sx, tx, e.wPos), y: mix(sy, ty, e.wPos), rot: mix(pertoDe(sr, e.ang), e.ang, e.w), tam: mix(s.tamEm(f, t), f.cel, e.w) * e.pulo };
+    });
+    // Pedaços (as ligações puxam, mas não aparecem como linha)
+    s.fr.forEach((f, i) => {
+      const e = estado[f.m], m = MODS[f.m];
+      const nasc = t < f.nasce ? 0 : Math.max(0, voltaDepois(clamp((t - f.nasce) / 0.06)));
+      const al = (t < f.nasce ? 0 : clamp((t - f.nasce) / 0.03)) * (1 - e.final);
+      if (al <= 0 || nasc <= 0) return;
+      const o = onde[i], tam = o.tam * nasc;
+      const raio = mix(m.circ ? 0.5 : 0.24, 0, e.w) * tam;
+      ctx.globalAlpha = al; ctx.fillStyle = m.cor;
+      ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
+      caminhoArredondado(ctx, -tam / 2, -tam / 2, tam, tam, raio); ctx.fill();
+      ctx.restore();
+    });
+    // Módulos encaixados (+ um anel rápido de "clique")
+    MODS.forEach((m, mi) => {
+      const e = estado[mi];
+      if (e.final > 0) {
+        ctx.globalAlpha = e.final; ctx.fillStyle = m.cor;
+        ctx.save(); ctx.translate(m.c[0], m.c[1]); ctx.rotate(e.ang); ctx.scale(e.pulo, e.pulo);
+        if (m.circ) { ctx.beginPath(); ctx.arc(0, 0, LADO / 2, 0, Math.PI * 2); ctx.fill(); }
+        else { caminhoArredondado(ctx, -LADO / 2, -LADO / 2, LADO, LADO, RAIO); ctx.fill(); }
+        ctx.restore();
+      }
+      const pa = clamp((t - e.fe) / 0.08);
+      if (pa > 0 && pa < 1) {
+        ctx.globalAlpha = 0.45 * (1 - pa); ctx.strokeStyle = m.cor; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(m.c[0], m.c[1], LADO * (0.55 + 0.35 * pa), 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Debate: cores diferentes se repelem, iguais se fundem ----------
+  const DEBATE = {
+    debate: { n: 10, vagar: 330, repele: 1300, atrai: 420, investida: 0.022, ondas: false, forma: (m) => [0.78 + m * 0.015, 0.88 + m * 0.015] },
+    briga:  { n: 4,  vagar: 260, repele: 1700, atrai: 620, investida: 0.04,  ondas: false, forma: (m) => [0.78 + m * 0.015, 0.88 + m * 0.015] },
+    funde:  { n: 10, vagar: 330, repele: 1300, atrai: 760, investida: 0.022, ondas: true,  forma: (m) => [0.78 + m * 0.015, 0.88 + m * 0.015] },
+  };
+  const PASSOS_D = 480;
+
+  function simularDebate(v, semente) {
+    const rnd = sorteio(semente);
+    const cs = [];
+    MODS.forEach((m, mi) => {
+      const pesos = Array.from({ length: v.n }, () => 0.55 + rnd() * 0.9);
+      const soma = pesos.reduce((a, b) => a + b, 0);
+      pesos.forEach((p) => {
+        const area = (LADO * LADO * p) / soma;
+        cs.push({
+          m: mi, area, tam: Math.sqrt(area), vivo: true, absorve: 0, para: -1,
+          x: 24 + rnd() * (W - 48), y: 80 + rnd() * (H - 160),
+          vx: (rnd() - 0.5) * 300, vy: (rnd() - 0.5) * 300,
+          rot: rnd() * Math.PI * 2, w: (rnd() - 0.5) * 6, rumo: rnd() * Math.PI * 2, nasce: rnd() * 0.1,
+        });
+      });
+    });
+    const N = cs.length;
+    const quadros = new Float32Array((PASSOS_D + 1) * N * 4);
+    const guardar = (k) => cs.forEach((c, i) => {
+      const o = (k * N + i) * 4;
+      quadros[o] = c.x; quadros[o + 1] = c.y; quadros[o + 2] = c.rot; quadros[o + 3] = c.vivo && k / PASSOS_D >= c.nasce ? c.tam : 0;
+    });
+    // Quando cada cor começa a se procurar / é obrigada a terminar de se unir
+    const atracaoDe = (mi, t) => (v.ondas ? suave(0.06 + mi * 0.1, 0.18 + mi * 0.1, t) : suave(0.06, 0.4, t));
+    const prazoDe = (mi) => (v.ondas ? 0.32 + mi * 0.1 : 0.58);
+    const fundir = (a, b) => {
+      const [s, d] = a.area >= b.area ? [a, b] : [b, a];
+      const ms = s.area, md = d.area;
+      s.vx = (s.vx * ms + d.vx * md) / (ms + md); s.vy = (s.vy * ms + d.vy * md) / (ms + md);
+      s.area += d.area; d.area = 0; d.absorve = 10; d.para = cs.indexOf(s);
+    };
+    guardar(0);
+    for (let k = 1; k <= PASSOS_D; k++) {
+      const t = k / PASSOS_D;
+      const caos = 1 - suave(0.5, 0.74, t);
+      const aperto = suave(0.04, 0.28, t) * 2.6 * (1 - suave(0.72, 0.84, t));
+      const casa = suave(0.7, 0.86, t) * 12;
+      const faixaRepele = 70 * (1 - suave(0.66, 0.8, t));
+      const ativos = cs.filter((c) => c.vivo && t >= c.nasce);
+      for (const c of ativos) {
+        c.fx = 0; c.fy = 0;
+        if (c.absorve) continue;
+        c.rumo += (rnd() - 0.5) * 0.7;
+        c.fx += Math.cos(c.rumo) * v.vagar * caos; c.fy += Math.sin(c.rumo) * v.vagar * caos;
+        c.fx += (W / 2 - c.x) * aperto; c.fy += (H / 2 - c.y) * aperto;
+        const m = MODS[c.m];
+        c.fx += (m.c[0] - c.x) * casa; c.fy += (m.c[1] - c.y) * casa;
+        // Investida: parte pra cima de alguém de outra cor
+        if (t > 0.15 && t < 0.72 && rnd() < v.investida * caos) {
+          const outros = ativos.filter((o) => o.m !== c.m && !o.absorve);
+          if (outros.length) {
+            const alvo = outros[Math.floor(rnd() * outros.length)];
+            const dx = alvo.x - c.x, dy = alvo.y - c.y, d = Math.hypot(dx, dy) || 1;
+            c.vx += (dx / d) * 380; c.vy += (dy / d) * 380;
+          }
+        }
+      }
+      for (let i = 0; i < ativos.length; i++) {
+        const a = ativos[i]; if (a.absorve) continue;
+        for (let j = i + 1; j < ativos.length; j++) {
+          if (a.absorve) break; // acabou de ser engolido por outro da mesma cor
+          const b = ativos[j]; if (b.absorve) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, nx = dx / d, ny = dy / d;
+          const ra = a.tam / 2, rb = b.tam / 2;
+          if (a.m === b.m) {
+            const forca = atracaoDe(a.m, t);
+            if (forca > 0 && (forca > 0.5 || d < 90 + 500 * forca)) {
+              const F = v.atrai * (0.35 + 2.5 * forca);
+              a.fx += nx * F; a.fy += ny * F; b.fx -= nx * F; b.fy -= ny * F;
+            }
+            if (forca > 0 && d < (ra + rb) * 0.7) fundir(a, b);
+            continue;
+          }
+          // Cores diferentes: se repelem de longe e trombam de perto
+          const folga = d - (ra + rb);
+          if (faixaRepele > 0.5 && folga < faixaRepele) {
+            const F = v.repele * (1 - Math.max(0, folga) / faixaRepele);
+            a.fx -= nx * F; a.fy -= ny * F; b.fx += nx * F; b.fy += ny * F;
+          }
+          if (folga < 0) {
+            const o = -folga, ma = a.area, mb = b.area;
+            a.x -= nx * o * (mb / (ma + mb)); a.y -= ny * o * (mb / (ma + mb));
+            b.x += nx * o * (ma / (ma + mb)); b.y += ny * o * (ma / (ma + mb));
+            const vr = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (vr < 0) {
+              const imp = (1.8 * vr) / (1 / ma + 1 / mb);
+              a.vx += (nx * imp) / ma; a.vy += (ny * imp) / ma; b.vx -= (nx * imp) / mb; b.vy -= (ny * imp) / mb;
+              a.w += (rnd() - 0.5) * 6 * caos; b.w += (rnd() - 0.5) * 6 * caos;
+            }
+          }
+        }
+      }
+      // Prazo: quem não achou os iguais é puxado pro maior da cor
+      MODS.forEach((m, mi) => {
+        if (t < prazoDe(mi)) return;
+        const da = cs.filter((c) => c.m === mi && c.vivo && !c.absorve);
+        if (da.length < 2) return;
+        const maior = da.reduce((a, b) => (a.area >= b.area ? a : b));
+        da.forEach((c) => { if (c !== maior) fundir(maior, c); });
+      });
+      const amortece = mix(0.984, 0.9, suave(0.76, 0.9, t));
+      for (const c of ativos) {
+        if (c.absorve) {
+          const s = cs[c.para];
+          c.x += (s.x - c.x) * 0.3; c.y += (s.y - c.y) * 0.3; c.tam *= 0.74;
+          if (--c.absorve === 0) c.vivo = false;
+          continue;
+        }
+        c.vx = (c.vx + c.fx * DT) * amortece; c.vy = (c.vy + c.fy * DT) * amortece;
+        const vel = Math.hypot(c.vx, c.vy); if (vel > 520) { c.vx *= 520 / vel; c.vy *= 520 / vel; }
+        c.x += c.vx * DT; c.y += c.vy * DT; c.rot += c.w * DT; c.w *= mix(0.995, 0.9, suave(0.72, 0.85, t));
+        c.tam += (Math.sqrt(c.area) - c.tam) * 0.18;
+        const r = c.tam / 2;
+        if (c.x < r) { c.x = r; c.vx = Math.abs(c.vx); } if (c.x > W - r) { c.x = W - r; c.vx = -Math.abs(c.vx); }
+        if (c.y < 60 + r) { c.y = 60 + r; c.vy = Math.abs(c.vy); } if (c.y > H - 60 - r) { c.y = H - 60 - r; c.vy = -Math.abs(c.vy); }
+      }
+      guardar(k);
+    }
+    const sobrevive = MODS.map((m, mi) => cs.findIndex((c) => c.m === mi && c.vivo));
+    return { cs, quadros, sobrevive };
+  }
+
+  function desenharDebate(ctx, v, s, t) {
+    ctx.fillStyle = '#1E1E1E'; ctx.fillRect(0, 0, W, H);
+    const N = s.cs.length;
+    const kf = Math.min(PASSOS_D, t * PASSOS_D), k0 = Math.floor(kf), k1 = Math.min(PASSOS_D, k0 + 1), a = kf - k0;
+    const q = s.quadros;
+    const ler = (i) => {
+      const o0 = (k0 * N + i) * 4, o1 = (k1 * N + i) * 4;
+      return [mix(q[o0], q[o1], a), mix(q[o0 + 1], q[o1 + 1], a), mix(q[o0 + 2], q[o1 + 2], a), q[o1 + 3] && q[o0 + 3] ? mix(q[o0 + 3], q[o1 + 3], a) : q[o1 + 3]];
+    };
+    const aneis = [];
+    s.cs.forEach((c, i) => {
+      let [x, y, rot, tam] = ler(i);
+      if (tam < 0.5) return;
+      const m = MODS[c.m];
+      let raio = m.circ ? tam / 2 : tam * 0.26;
+      if (s.sobrevive[c.m] === i) {
+        const [fs, fe] = v.forma(c.m);
+        const p = clamp((t - fs) / (fe - fs)), wPos = voltaDepois(p), w = cubica(p);
+        const ang = m.ang * voltaDepois(clamp((t - (fe - 0.01)) / 0.07));
+        const pulo = t > fe ? 1 + 0.08 * Math.sin(Math.PI * clamp((t - fe) / 0.05)) : 1;
+        x = mix(x, m.c[0], wPos); y = mix(y, m.c[1], wPos);
+        rot = mix(pertoDe(rot, ang), ang, w);
+        tam = mix(tam, LADO, w) * pulo; raio = m.circ ? tam / 2 : mix(raio, RAIO * pulo, w);
+        const pa = clamp((t - fe) / 0.05);
+        if (pa > 0 && pa < 1) aneis.push([m, pa]);
+      }
+      ctx.fillStyle = m.cor; ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      if (m.circ) { ctx.beginPath(); ctx.arc(0, 0, tam / 2, 0, Math.PI * 2); ctx.fill(); }
+      else { caminhoArredondado(ctx, -tam / 2, -tam / 2, tam, tam, raio); ctx.fill(); }
+      ctx.restore();
+    });
+    aneis.forEach(([m, pa]) => {
+      ctx.globalAlpha = 0.45 * (1 - pa); ctx.strokeStyle = m.cor; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(m.c[0], m.c[1], LADO * (0.55 + 0.35 * pa), 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Ondas em mosaico: iguais se juntam num mosaico solto ----------
+  const MOSAICO = {
+    mosaico: { g: 3, solto: 1.45, vagar: 300, repele: 1100, atrai: 1150, investida: 0.03, mola: 70, folga: [0.5, 0.16], forma: (m) => [0.72 + m * 0.02, 0.84 + m * 0.02] },
+    miudo:   { g: 4, solto: 1.6,  vagar: 320, repele: 1000, atrai: 1250, investida: 0.03, mola: 70, folga: [0.6, 0.18], forma: (m) => [0.72 + m * 0.02, 0.84 + m * 0.02] },
+    pesado:  { g: 2, solto: 1.3,  vagar: 240, repele: 1500, atrai: 1000, investida: 0.05, mola: 90, folga: [0.4, 0.12], forma: (m) => [0.72 + m * 0.02, 0.84 + m * 0.02] },
+  };
+
+  function simularMosaico(v, semente) {
+    const rnd = sorteio(semente);
+    const cel = LADO / v.g;
+    const vagas = [];
+    for (let i = 0; i < v.g; i++) for (let j = 0; j < v.g; j++) vagas.push([j - (v.g - 1) / 2, i - (v.g - 1) / 2]);
+    const fr = [];
+    MODS.forEach((m, mi) => {
+      for (let k = 0; k < v.g * v.g; k++) {
+        fr.push({
+          m: mi, cel, ox: 0, oy: 0, vaga: -1, junta: 9,
+          x: 24 + rnd() * (W - 48), y: 80 + rnd() * (H - 160),
+          vx: (rnd() - 0.5) * 300, vy: (rnd() - 0.5) * 300,
+          rot: rnd() * Math.PI * 2, w: (rnd() - 0.5) * 7, rumo: rnd() * Math.PI * 2,
+          tam: cel * v.solto * (0.8 + rnd() * 0.4), nasce: rnd() * 0.1,
+        });
+      }
+    });
+    const ocupadas = MODS.map(() => new Set());
+    const tamEm = (f, t) => (t < f.junta ? f.tam : mix(f.tam, f.cel * 0.9, suave(f.junta, f.junta + 0.04, t)));
+    const atracaoDe = (mi, t) => suave(0.06 + mi * 0.1, 0.16 + mi * 0.1, t);
+    const prazoDe = (mi) => 0.3 + mi * 0.1;
+    const folgaEm = (t) => mix(v.folga[0], v.folga[1], suave(0.5, 0.74, t));
+    // Âncora do mosaico: onde fica o centro da grade, pelos pedaços que já entraram
+    const ancora = (mi, t) => {
+      const ms = fr.filter((f) => f.m === mi && f.vaga >= 0);
+      if (!ms.length) return null;
+      const passo = cel * (1 + folgaEm(t));
+      let ax = 0, ay = 0;
+      ms.forEach((f) => { ax += f.x - vagas[f.vaga][0] * passo; ay += f.y - vagas[f.vaga][1] * passo; });
+      return [ax / ms.length, ay / ms.length, ms.length];
+    };
+    const entrar = (f, t, anc) => {
+      const passo = cel * (1 + folgaEm(t));
+      let melhor = -1, dm = Infinity;
+      vagas.forEach((vg, k) => {
+        if (ocupadas[f.m].has(k)) return;
+        const d = anc ? Math.hypot(anc[0] + vg[0] * passo - f.x, anc[1] + vg[1] * passo - f.y) : Math.abs(vg[0]) + Math.abs(vg[1]);
+        if (d < dm) { dm = d; melhor = k; }
+      });
+      f.vaga = melhor; ocupadas[f.m].add(melhor); f.junta = t;
+      f.ox = vagas[melhor][0] * cel; f.oy = vagas[melhor][1] * cel;
+    };
+    const quadros = new Float32Array((PASSOS + 1) * fr.length * 3);
+    const guardar = (k) => fr.forEach((f, i) => { const o = (k * fr.length + i) * 3; quadros[o] = f.x; quadros[o + 1] = f.y; quadros[o + 2] = f.rot; });
+    guardar(0);
+    for (let k = 1; k <= PASSOS; k++) {
+      const t = k / PASSOS;
+      const caos = 1 - suave(0.5, 0.72, t);
+      const aperto = suave(0.04, 0.28, t) * 2.4 * (1 - suave(0.66, 0.78, t));
+      const casa = suave(0.6, 0.76, t) * 12;
+      const faixaRepele = 60 * (1 - suave(0.62, 0.74, t));
+      const passo = cel * (1 + folgaEm(t));
+      const ancs = MODS.map((m, mi) => ancora(mi, t));
+      const ativos = fr.filter((f) => t >= f.nasce);
+      for (const f of ativos) {
+        f.fx = 0; f.fy = 0;
+        f.fx += (W / 2 - f.x) * aperto; f.fy += (H / 2 - f.y) * aperto;
+        const anc = ancs[f.m], m = MODS[f.m];
+        if (f.vaga < 0) {
+          f.rumo += (rnd() - 0.5) * 0.7;
+          f.fx += Math.cos(f.rumo) * v.vagar * caos; f.fy += Math.sin(f.rumo) * v.vagar * caos;
+          const forca = atracaoDe(f.m, t);
+          if (forca > 0) {
+            // Procura o mosaico da cor (ou o igual mais perto, se ainda não tem mosaico)
+            let alvo = anc;
+            if (!alvo) {
+              let dm = Infinity;
+              ativos.forEach((o) => { if (o !== f && o.m === f.m) { const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < dm) { dm = d; alvo = [o.x, o.y]; } } });
+            }
+            if (alvo) {
+              const dx = alvo[0] - f.x, dy = alvo[1] - f.y, d = Math.hypot(dx, dy) || 1;
+              const F = v.atrai * (0.35 + 2.2 * forca);
+              f.fx += (dx / d) * F; f.fy += (dy / d) * F;
+            }
+          }
+        } else {
+          // No mosaico: mola até a sua vaga (solta, balança)
+          const tx = anc[0] + vagas[f.vaga][0] * passo, ty = anc[1] + vagas[f.vaga][1] * passo;
+          f.fx += (tx - f.x) * v.mola; f.fy += (ty - f.y) * v.mola;
+          f.fx += (m.c[0] - anc[0]) * casa; f.fy += (m.c[1] - anc[1]) * casa;
+          f.w += -(pertoDe(f.rot, 0)) * 10 * DT * (0.4 + suave(0.6, 0.76, t));
+        }
+      }
+      // Investida de um mosaico inteiro contra outro
+      MODS.forEach((m, mi) => {
+        const a = ancs[mi];
+        if (!a || a[2] < 2 || t < 0.15 || t > 0.7 || rnd() >= v.investida * caos) return;
+        const outros = ancs.map((x, j) => (x && j !== mi ? x : null)).filter(Boolean);
+        if (!outros.length) return;
+        const b = outros[Math.floor(rnd() * outros.length)];
+        const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+        fr.forEach((f) => { if (f.m === mi && f.vaga >= 0) { f.vx += (dx / d) * 300; f.vy += (dy / d) * 300; } });
+      });
+      for (let i = 0; i < ativos.length; i++) {
+        const a = ativos[i];
+        for (let j = i + 1; j < ativos.length; j++) {
+          const b = ativos[j];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, nx = dx / d, ny = dy / d;
+          const ra = tamEm(a, t) / 2, rb = tamEm(b, t) / 2;
+          if (a.m === b.m) {
+            // Encontro de iguais: quem está solto entra no mosaico
+            if (d < (ra + rb) * 1.3 && atracaoDe(a.m, t) > 0) {
+              if (a.vaga < 0 && b.vaga < 0) { entrar(a, t, null); entrar(b, t, ancora(a.m, t)); }
+              else if (a.vaga < 0) entrar(a, t, ancora(a.m, t));
+              else if (b.vaga < 0) entrar(b, t, ancora(b.m, t));
+            }
+            continue;
+          }
+          const folga = d - (ra + rb);
+          if (faixaRepele > 0.5 && folga < faixaRepele) {
+            const F = v.repele * (1 - Math.max(0, folga) / faixaRepele);
+            a.fx -= nx * F; a.fy -= ny * F; b.fx += nx * F; b.fy += ny * F;
+          }
+          if (folga < 0) {
+            const o = -folga;
+            a.x -= nx * o * 0.5; a.y -= ny * o * 0.5; b.x += nx * o * 0.5; b.y += ny * o * 0.5;
+            const vr = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (vr < 0) {
+              const imp = vr * 0.9;
+              a.vx += nx * imp; a.vy += ny * imp; b.vx -= nx * imp; b.vy -= ny * imp;
+              a.w += (rnd() - 0.5) * 5 * caos; b.w += (rnd() - 0.5) * 5 * caos;
+            }
+          }
+        }
+      }
+      // Prazo da onda: quem ficou de fora vai direto para a sua vaga
+      MODS.forEach((m, mi) => {
+        if (t < prazoDe(mi)) return;
+        fr.forEach((f) => { if (f.m === mi && f.vaga < 0 && t >= f.nasce) entrar(f, t, ancora(mi, t)); });
+      });
+      const amortece = mix(0.982, 0.9, suave(0.72, 0.86, t));
+      for (const f of ativos) {
+        const am = f.vaga >= 0 ? amortece * 0.985 : amortece;
+        f.vx = (f.vx + f.fx * DT) * am; f.vy = (f.vy + f.fy * DT) * am;
+        const vel = Math.hypot(f.vx, f.vy); if (vel > 520) { f.vx *= 520 / vel; f.vy *= 520 / vel; }
+        f.x += f.vx * DT; f.y += f.vy * DT; f.rot += f.w * DT; f.w *= 0.985;
+        const r = tamEm(f, t) / 2;
+        if (f.x < r) { f.x = r; f.vx = Math.abs(f.vx); } if (f.x > W - r) { f.x = W - r; f.vx = -Math.abs(f.vx); }
+        if (f.y < 60 + r) { f.y = 60 + r; f.vy = Math.abs(f.vy); } if (f.y > H - 60 - r) { f.y = H - 60 - r; f.vy = -Math.abs(f.vy); }
+      }
+      guardar(k);
+    }
+    return { fr, fios: [], quadros, tamEm };
+  }
+
+  const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let duracao = 2500, auto = !reduzir;
+  const telas = {};
+  [...Object.keys(MOSAICO), ...Object.keys(DEBATE), ...Object.keys(VARS)].forEach((id, n) => {
+    const canvas = document.getElementById('c-' + id);
+    const [v, sim, pinta] = MOSAICO[id] ? [MOSAICO[id], simularMosaico, desenhar] : DEBATE[id] ? [DEBATE[id], simularDebate, desenharDebate] : [VARS[id], simular, desenhar];
+    telas[id] = { id, canvas, ctx: canvas.getContext('2d'), v, s: null, inicio: 0, fim: true, semente: 7 + n * 101, sim, pinta };
+  });
+
+  function ajustar(tl) {
+    const r = tl.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    tl.canvas.width = Math.round(r.width * dpr); tl.canvas.height = Math.round(r.height * dpr);
+    tl.ctx.setTransform(tl.canvas.width / W, 0, 0, tl.canvas.height / H, 0, 0);
+  }
+  function tocar(tl, novaMistura) {
+    if (novaMistura || !tl.s) { tl.semente = Math.floor(Math.random() * 1e9); tl.s = tl.sim(tl.v, tl.semente); }
+    tl.inicio = performance.now(); tl.fim = false; tl.espera = 0;
+  }
+  function quadro(agora) {
+    for (const tl of Object.values(telas)) {
+      if (!tl.s) continue;
+      if (tl.fim) {
+        if (auto && tl.espera && agora > tl.espera) tocar(tl, true);
+        continue;
+      }
+      const t = Math.min(1, (agora - tl.inicio) / duracao);
+      tl.pinta(tl.ctx, tl.v, tl.s, t);
+      if (t >= 1) { tl.fim = true; tl.espera = agora + 1400; }
+    }
+    requestAnimationFrame(quadro);
+  }
+
+  Object.values(telas).forEach((tl) => { ajustar(tl); tl.s = tl.sim(tl.v, tl.semente); tl.pinta(tl.ctx, tl.v, tl.s, 1); });
+  window.addEventListener('resize', () => Object.values(telas).forEach((tl) => { ajustar(tl); if (tl.fim) tl.pinta(tl.ctx, tl.v, tl.s, 1); }));
+  if (!reduzir) Object.values(telas).forEach((tl) => tocar(tl, false));
+  requestAnimationFrame(quadro);
+
+  document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => {
+    duracao = +b.dataset.d;
+    document.querySelectorAll('[data-d]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    Object.values(telas).forEach((tl) => tocar(tl, false));
+  }));
+  document.getElementById('todas').addEventListener('click', () => Object.values(telas).forEach((tl) => tocar(tl, true)));
+  document.getElementById('auto').addEventListener('click', (e) => {
+    auto = !auto; e.currentTarget.setAttribute('aria-pressed', String(auto));
+    if (auto) Object.values(telas).forEach((tl) => { if (tl.fim) tl.espera = performance.now() + 300; });
+  });
+  document.querySelectorAll('[data-repetir]').forEach((b) => b.addEventListener('click', () => tocar(telas[b.dataset.repetir], true)));
+})();
+</script>

@@ -186,9 +186,11 @@ export default ({ config }) => {
       [
         "expo-splash-screen",
         {
-          // Abertura com as 4 formas do ícone novo sobre o mesmo fundo escuro
-          // (cardBackground) — 2026-11-27.
-          image: "./assets/icone-organize-u-abertura.png",
+          // Abertura nativa só com o fundo escuro (cardBackground): a imagem é
+          // transparente, porque o ícone se monta na abertura animada do app
+          // (AberturaAnimada.js, 1.20.21). Antes: icone-organize-u-abertura.png.
+          // Mudar aqui muda a etiqueta do meu-app: precisa de APK novo.
+          image: "./assets/abertura-vazia.png",
           imageWidth: 220,
           resizeMode: "contain",
           backgroundColor: "#1E1E1E",

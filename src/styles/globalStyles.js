@@ -2529,4 +2529,41 @@ export const globalStyles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2
   },
+
+  // --- Abertura animada (1.20.21): pedaços do ícone se montando ---
+  // Fundo igual ao da abertura nativa (app.config.js), por cima de tudo.
+  aberturaFundo: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.cardBackground,
+    zIndex: 1000,
+    elevation: 1000
+  },
+  // Cada peça tem o tamanho de uma forma do ícone (LADO_ICONE em
+  // utils/aberturaAnimada.js) e cresce/encolhe com escala; o canto
+  // arredondado acompanha.
+  aberturaPeca: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    borderRadius: 13.4
+  },
+  aberturaPecaRedonda: {
+    borderRadius: 25.8
+  },
+  aberturaAzul: { backgroundColor: colors.logoBlue },
+  aberturaVerde: { backgroundColor: colors.logoGreen },
+  aberturaRoxo: { backgroundColor: colors.logoPurple },
+  aberturaLaranja: { backgroundColor: colors.logoOrange },
+  // Anel do "clique" quando a forma encaixa
+  aberturaAnel: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    borderWidth: 2,
+    borderRadius: 28.4
+  },
+  aberturaAnelAzul: { borderColor: colors.logoBlue },
+  aberturaAnelVerde: { borderColor: colors.logoGreen },
+  aberturaAnelRoxo: { borderColor: colors.logoPurple },
+  aberturaAnelLaranja: { borderColor: colors.logoOrange },
 });

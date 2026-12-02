@@ -51,6 +51,7 @@ import { DivisaoDespesaProvider } from "./src/contexts/DivisaoDespesaContext";
 
 import AlertaModal from "./src/components/AlertaModal";
 import ProtecaoDeErro from "./src/components/ProtecaoDeErro";
+import AberturaAnimada from "./src/components/AberturaAnimada";
 import UserMenu from "./src/components/UserMenu";
 import {
   AuthProvider,
@@ -206,6 +207,9 @@ export default function App() {
               </VisibilityProvider>
             </AuthProvider>
           </ProtecaoDeErro>
+          {/* 🔹 Abertura animada (1.20.21): por cima de tudo enquanto o app
+              carrega; depois some e sai da tela. */}
+          <AberturaAnimada />
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

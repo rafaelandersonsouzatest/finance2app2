@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.21',
+    data: '2026-12-02',
+    texto: 'Abertura nova: ao abrir o app, as 4 formas do ícone começam em pedaços espalhados pela tela. Cores diferentes brigam por espaço, as iguais se juntam uma cor de cada vez, e no fim tudo se encaixa no desenho do ícone. Um toque pula a animação; com "reduzir movimento" ligado no celular, ela não aparece.',
+  },
+  {
     versao: '1.20.20',
     data: '2026-11-30',
     texto: 'Vacinas: a gripe da criança separa o início (as 2 doses da primeira vez na vida) das campanhas de cada ano, no mesmo cartão. Ao registrar, o app pergunta se é a primeira dose da vida — "já tomou antes" para de pedir a 2ª. Dá para trocar uma dose entre início e campanha. E Pólio, Tríplice viral e COVID-19 ganharam "+ Campanha", para anotar dose extra (campanha da pólio, dose zero do sarampo...): fica no cartão, sem contar no esquema.',

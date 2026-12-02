@@ -51,6 +51,13 @@ export const colors = {
   decorativePurple: '#AB47BC',
   decorativeRed: '#EF5350',
 
+  // --- As 4 formas do ícone (abertura animada, 1.20.21) ---
+  // São as cores do desenho do ícone; se o ícone mudar, mudam juntas.
+  logoBlue: '#4FC3F7',
+  logoGreen: '#81C784',
+  logoPurple: '#AB47BC',
+  logoOrange: '#FF8A65',
+
   // --- Barras de progresso ---
   progressBackground: '#424242',
 
