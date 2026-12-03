@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.23',
+    data: '2026-12-02',
+    texto: 'Abertura: o ícone montado fica parado quase 1 segundo antes de o app aparecer, para dar para ver as formas encaixadas.',
+  },
+  {
     versao: '1.20.22',
     data: '2026-12-02',
     texto: 'Abertura: a animação agora vai até o fim, com as formas encaixando no ícone antes de o app aparecer. Antes, no celular, ela às vezes era cortada no meio da briga.',

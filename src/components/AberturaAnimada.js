@@ -13,7 +13,12 @@ import { quadrosDaAbertura, LADO_ICONE } from '../utils/aberturaAnimada';
 // Se algo der errado na conta, o app abre normal. E se a animação travar, ela
 // some sozinha depois de um tempo de segurança.
 const DURACAO = 2500;
-const SEGURANCA = DURACAO + 2000;
+// 1.20.23: o ícone montado fica parado um pouco antes de sumir. Antes sumia
+// 150 ms depois do encaixe; no celular, com o app carregando por baixo (alguns
+// quadros pulados), parecia que o app abria antes de as formas se acertarem.
+const PAUSA_NO_ICONE = 900;
+const SUMIR_EM = 350;
+const SEGURANCA = DURACAO + PAUSA_NO_ICONE + SUMIR_EM + 1500;
 const COR = [globalStyles.aberturaAzul, globalStyles.aberturaVerde, globalStyles.aberturaRoxo, globalStyles.aberturaLaranja];
 const ANEL = [globalStyles.aberturaAnelAzul, globalStyles.aberturaAnelVerde, globalStyles.aberturaAnelRoxo, globalStyles.aberturaAnelLaranja];
 const LADO_ANEL = LADO_ICONE * 1.1;
@@ -101,8 +106,8 @@ export default function AberturaAnimada() {
     progresso.value = withTiming(1, { duration: DURACAO, easing: Easing.linear }, (ok) => {
       if (ok) {
         opacidade.value = withDelay(
-          150,
-          withTiming(0, { duration: 300 }, (ok2) => {
+          PAUSA_NO_ICONE,
+          withTiming(0, { duration: SUMIR_EM }, (ok2) => {
             if (ok2) scheduleOnRN(setFim, true);
           })
         );
