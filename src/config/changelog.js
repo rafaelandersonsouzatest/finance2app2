@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.22',
+    data: '2026-12-02',
+    texto: 'Abertura: a animação agora vai até o fim, com as formas encaixando no ícone antes de o app aparecer. Antes, no celular, ela às vezes era cortada no meio da briga.',
+  },
+  {
     versao: '1.20.21',
     data: '2026-12-02',
     texto: 'Abertura nova: ao abrir o app, as 4 formas do ícone começam em pedaços espalhados pela tela. Cores diferentes brigam por espaço, as iguais se juntam uma cor de cada vez, e no fim tudo se encaixa no desenho do ícone. Um toque pula a animação; com "reduzir movimento" ligado no celular, ela não aparece.',

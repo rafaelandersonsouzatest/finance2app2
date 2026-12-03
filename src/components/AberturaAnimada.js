@@ -88,23 +88,29 @@ export default function AberturaAnimada() {
       }
       if (!d) return sumir();
       setDesenho(d);
-      progresso.value = withTiming(1, { duration: DURACAO, easing: Easing.linear }, (ok) => {
-        if (ok) {
-          opacidade.value = withDelay(
-            150,
-            withTiming(0, { duration: 300 }, (ok2) => {
-              if (ok2) scheduleOnRN(setFim, true);
-            })
-          );
-        }
-      });
     }, 0);
-    const seguranca = setTimeout(() => setFim(true), SEGURANCA);
-    return () => {
-      clearTimeout(conta);
-      clearTimeout(seguranca);
-    };
+    return () => clearTimeout(conta);
   }, []);
+
+  // 1.20.22: a animação (e o tempo de segurança) só começa quando as peças já
+  // estão na tela. Antes, o tempo de segurança contava desde a abertura do app:
+  // no celular, com o app ainda carregando, a conta começava atrasada e a
+  // segurança tirava a animação antes de as formas se encaixarem.
+  useEffect(() => {
+    if (!desenho) return undefined;
+    progresso.value = withTiming(1, { duration: DURACAO, easing: Easing.linear }, (ok) => {
+      if (ok) {
+        opacidade.value = withDelay(
+          150,
+          withTiming(0, { duration: 300 }, (ok2) => {
+            if (ok2) scheduleOnRN(setFim, true);
+          })
+        );
+      }
+    });
+    const seguranca = setTimeout(() => setFim(true), SEGURANCA);
+    return () => clearTimeout(seguranca);
+  }, [desenho]);
 
   const estiloFundo = useAnimatedStyle(() => ({ opacity: opacidade.value }));
 
