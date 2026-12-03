@@ -70,8 +70,13 @@ import OnboardingScreen from "./src/auth/OnboardingScreen";
 
 const Stack = createNativeStackNavigator();
 
-function AppContent() {
+function AppContent({ aoMontar }) {
   const { user, profile, loading, profileLoading, carregarPerfil } = useAuth();
+
+  // Avisa a abertura animada que o app já está montado por baixo (1.20.24)
+  useEffect(() => {
+    aoMontar?.();
+  }, []);
   const [alerta, setAlerta] = useState({ visivel: false });
 
   const [primeiroAcesso, setPrimeiroAcesso] = useState(false);
@@ -181,6 +186,17 @@ function AppContent() {
 }
 
 export default function App() {
+  // Abertura animada (1.20.24): o app só é montado quando as formas do ícone
+  // terminam de encaixar — montar no meio travava a animação no celular. O
+  // login e o Firebase (AuthProvider) já começam a carregar desde o início.
+  // Rede de segurança: libera em 8 s mesmo que a abertura não avise.
+  const [aberturaTerminou, setAberturaTerminou] = useState(false);
+  const [appMontado, setAppMontado] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setAberturaTerminou(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* 🔹 Medidas de área segura (barra de status/navegação) disponíveis
@@ -201,7 +217,7 @@ export default function App() {
               <VisibilityProvider>
                 <DateFilterProvider>
                   <DivisaoDespesaProvider>
-                    <AppContent />
+                    {aberturaTerminou && <AppContent aoMontar={() => setAppMontado(true)} />}
                   </DivisaoDespesaProvider>
                 </DateFilterProvider>
               </VisibilityProvider>
@@ -209,7 +225,7 @@ export default function App() {
           </ProtecaoDeErro>
           {/* 🔹 Abertura animada (1.20.21): por cima de tudo enquanto o app
               carrega; depois some e sai da tela. */}
-          <AberturaAnimada />
+          <AberturaAnimada aoTerminar={() => setAberturaTerminou(true)} appMontado={appMontado} />
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

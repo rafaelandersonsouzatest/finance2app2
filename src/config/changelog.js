@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.24',
+    data: '2026-12-02',
+    texto: 'Abertura: o app só começa a ser montado quando as formas terminam de encaixar. Antes, montar o app no meio da animação fazia o celular pular o final, e o app aparecia com as formas ainda brigando.',
+  },
+  {
     versao: '1.20.23',
     data: '2026-12-02',
     texto: 'Abertura: o ícone montado fica parado quase 1 segundo antes de o app aparecer, para dar para ver as formas encaixadas.',

@@ -7,18 +7,18 @@ import { quadrosDaAbertura, LADO_ICONE } from '../utils/aberturaAnimada';
 
 // Abertura animada (1.20.21, pedido do usuário): ao abrir o app, os pedaços do
 // ícone brigam pela tela e se montam (a conta fica em utils/aberturaAnimada.js).
-// Ela fica por cima de tudo enquanto o app carrega por baixo, depois some
+// Ela fica por cima de tudo enquanto o app carrega, depois some
 // suavemente e SAI da tela (nada fica montado invisível recebendo toque). Um
 // toque pula a animação. Com "reduzir movimento" ligado no celular, não anima.
 // Se algo der errado na conta, o app abre normal. E se a animação travar, ela
 // some sozinha depois de um tempo de segurança.
 const DURACAO = 2500;
-// 1.20.23: o ícone montado fica parado um pouco antes de sumir. Antes sumia
-// 150 ms depois do encaixe; no celular, com o app carregando por baixo (alguns
-// quadros pulados), parecia que o app abria antes de as formas se acertarem.
-const PAUSA_NO_ICONE = 900;
+// O ícone montado fica parado um pouco antes de sumir (1.20.23), contando a
+// partir do app já montado por baixo (1.20.24).
+const PAUSA_NO_ICONE = 500;
 const SUMIR_EM = 350;
-const SEGURANCA = DURACAO + PAUSA_NO_ICONE + SUMIR_EM + 1500;
+// Se nada acontecer até aqui (desde o começo da animação), some de qualquer jeito.
+const SEGURANCA = DURACAO + 4000;
 const COR = [globalStyles.aberturaAzul, globalStyles.aberturaVerde, globalStyles.aberturaRoxo, globalStyles.aberturaLaranja];
 const ANEL = [globalStyles.aberturaAnelAzul, globalStyles.aberturaAnelVerde, globalStyles.aberturaAnelRoxo, globalStyles.aberturaAnelLaranja];
 const LADO_ANEL = LADO_ICONE * 1.1;
@@ -60,26 +60,36 @@ function Anel({ quadros, x, y, modulo, progresso }) {
   return <Animated.View style={[globalStyles.aberturaAnel, ANEL[modulo], { width: LADO_ANEL, height: LADO_ANEL }, estilo]} />;
 }
 
-export default function AberturaAnimada() {
+// 1.20.24: o app por baixo só é montado quando as formas terminam de encaixar
+// (`aoTerminar`); a tela some depois que ele já está montado (`appMontado`).
+// Antes, montar o app no meio da animação travava a tela do celular por alguns
+// instantes; a animação "pulava" esse tempo e o app aparecia com as formas
+// ainda brigando (vídeo do usuário, 2026-12-02).
+export default function AberturaAnimada({ aoTerminar, appMontado }) {
   const { width, height } = useWindowDimensions();
   const reduzirMovimento = useReducedMotion();
   const [desenho, setDesenho] = useState(null);
+  const [terminou, setTerminou] = useState(false);
   const [fim, setFim] = useState(false);
   const progresso = useSharedValue(0);
   const opacidade = useSharedValue(1);
 
-  const sumir = (atraso = 0) => {
-    opacidade.value = withDelay(
-      atraso,
-      withTiming(0, { duration: 300 }, (ok) => {
-        if (ok) scheduleOnRN(setFim, true);
-      })
-    );
+  const terminar = () => {
+    setTerminou(true);
+    aoTerminar?.();
+  };
+
+  // Pular (toque): libera o app e some na hora
+  const pular = () => {
+    terminar();
+    opacidade.value = withTiming(0, { duration: 250 }, (ok) => {
+      if (ok) scheduleOnRN(setFim, true);
+    });
   };
 
   useEffect(() => {
     if (reduzirMovimento) {
-      sumir();
+      terminar();
       return undefined;
     }
     // A conta roda depois do primeiro quadro: enquanto isso a tela é o mesmo
@@ -91,38 +101,43 @@ export default function AberturaAnimada() {
       } catch (e) {
         d = null;
       }
-      if (!d) return sumir();
+      if (!d) return terminar();
       setDesenho(d);
     }, 0);
     return () => clearTimeout(conta);
   }, []);
 
-  // 1.20.22: a animação (e o tempo de segurança) só começa quando as peças já
-  // estão na tela. Antes, o tempo de segurança contava desde a abertura do app:
-  // no celular, com o app ainda carregando, a conta começava atrasada e a
-  // segurança tirava a animação antes de as formas se encaixarem.
+  // A animação (e o tempo de segurança) só começa com as peças na tela (1.20.22).
   useEffect(() => {
     if (!desenho) return undefined;
     progresso.value = withTiming(1, { duration: DURACAO, easing: Easing.linear }, (ok) => {
-      if (ok) {
-        opacidade.value = withDelay(
-          PAUSA_NO_ICONE,
-          withTiming(0, { duration: SUMIR_EM }, (ok2) => {
-            if (ok2) scheduleOnRN(setFim, true);
-          })
-        );
-      }
+      if (ok) scheduleOnRN(terminar);
     });
-    const seguranca = setTimeout(() => setFim(true), SEGURANCA);
+    const seguranca = setTimeout(() => {
+      terminar();
+      setFim(true);
+    }, SEGURANCA);
     return () => clearTimeout(seguranca);
   }, [desenho]);
+
+  // Formas encaixadas e app já montado por baixo: o ícone fica mais um pouco
+  // parado e a tela some.
+  useEffect(() => {
+    if (!terminou || !appMontado) return;
+    opacidade.value = withDelay(
+      PAUSA_NO_ICONE,
+      withTiming(0, { duration: SUMIR_EM }, (ok) => {
+        if (ok) scheduleOnRN(setFim, true);
+      })
+    );
+  }, [terminou, appMontado]);
 
   const estiloFundo = useAnimatedStyle(() => ({ opacity: opacidade.value }));
 
   if (fim) return null;
   return (
     <Animated.View style={[globalStyles.aberturaFundo, estiloFundo]}>
-      <Pressable style={{ flex: 1 }} onPress={() => sumir()} accessibilityLabel="Pular abertura">
+      <Pressable style={{ flex: 1 }} onPress={pular} accessibilityLabel="Pular abertura">
         {desenho?.pecas.map((p, i) => (
           <Peca key={i} quadros={p.quadros} circulo={p.circulo} modulo={p.modulo} progresso={progresso} />
         ))}
