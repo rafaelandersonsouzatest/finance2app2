@@ -64,7 +64,7 @@ function Anel({ quadros, x, y, modulo, progresso }) {
 // (`aoTerminar`); a tela some depois que ele já está montado (`appMontado`).
 // Antes, montar o app no meio da animação travava a tela do celular por alguns
 // instantes; a animação "pulava" esse tempo e o app aparecia com as formas
-// ainda brigando (vídeo do usuário, 2026-12-02).
+// ainda brigando (relato do usuário, 2026-12-02; causa provável, não vista no aparelho).
 export default function AberturaAnimada({ aoTerminar, appMontado }) {
   const { width, height } = useWindowDimensions();
   const reduzirMovimento = useReducedMotion();
