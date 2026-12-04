@@ -1,6 +1,6 @@
 ﻿# Status do Projeto
 
-> Última atualização: 2026-10-15
+> Última atualização: 2026-12-04 (abertura animada 1.20.21–1.20.24, APK 1.20.21, vacinas até 1.20.20)
 > Este documento reflete o estado real do código no momento da análise, não intenções ou memória de conversas anteriores. Atualize-o sempre que o estado mudar de forma relevante.
 
 ## 0. Releases publicadas (EAS Update / OTA)
@@ -235,6 +235,10 @@ Conforme `git status` no momento desta análise:
   `react-native-android-widget` com dois widgets declarados no APK: **Atalhos** e **Hoje** (conteúdo em
   `src/widgets/tratarWidget.js`, muda por OTA; registrado no `index.js` só no APK Android). `version` do `app.json` =
   1.19.7.
+- **APK 1.20.21 (2026-12-02, build `347fc240`, etiqueta `b504d4d0…`):** sem biblioteca nova — a etiqueta mudou porque a
+  imagem da abertura nativa (`expo-splash-screen`) virou `assets/abertura-vazia.png` (transparente) para a abertura
+  animada (seção 5.6). `version` do `app.json` = 1.20.21; `$etiquetaApk` do `publicar.ps1` = `b504d4d0…`. Instalado
+  pelo usuário; o APK 1.19.7 (`7273d07b`) ficou na 1.20.20.
 - **Próximas fases (propostas ao usuário):** 2 — código de barras (Open Food Facts) e comparação por produto exato;
   3 — QR code da nota fiscal (NFC-e) e lista compartilhada com a família (depende das Conexões/Blaze).
 - **1.12.2 (2026-10-27):** ordem dos corredores por arrastar (`components/mercado/OrdemSecoesModal.js`, com o
@@ -391,10 +395,41 @@ Conforme `git status` no momento desta análise:
   `comMedicao`); campos de medida comuns ao Como foi (`CamposMedidas`). **Sexo** no membro (`membros.sexo`: feminino /
   masculino / naoInformar / null — `EscolherSexo`; primeiro acesso, Ficha, Editar membro); sem sexo, a tela deixa
   escolher a curva só na hora; gestação não aparece para masculino.
+- **Vacinas, 1.20.4–1.20.20 (publicadas 2026-11-28 a 11-30, a testar):** busca no lugar das listas, com filtros
+  (1.20.4); Meningo C registrável como ACWY e 3ª dose do rotavírus só com a Pentavalente (1.20.5); dica de "qual
+  vacina" por SUS/particular (`VACINAS[x].dicas`, 1.20.6); gripe cobra a 2ª dose da criança (`duasDosesAte`, 1.20.7) e
+  mostra o resumo das doses (`resumoAplicacoes`, 1.20.17); nomes antigos e siglas da caderneta na busca
+  (`VACINAS.antigos/outrosNomes`, `outrosNomesNaBusca`, 1.20.16); visão **Por vacina** — um cartão por vacina, um
+  quadradinho por dose, particular em roxo com legenda; a escolha fica em `saude.vacinas.visao` (AsyncStorage, 1.20.18);
+  gripe com **Início** (as 2 doses da primeira vez, `aplicacoes[].inicio`, `inicioAntes`) e **Campanhas**, e "+ Campanha"
+  em Pólio, Tríplice viral e COVID-19 (`registro.campanhas[]`, `CampanhaVacinaModal` — dose extra que não conta no
+  esquema, 1.20.20).
+- **Vacinas, ideias anotadas (não pedidas ainda):** (a) doses de campanha (`registro.campanhas`) no calendário da Saúde —
+  hoje `vacinasNoMes` mostra doses, aplicações e "outras", mas não as campanhas; (b) "Marcar várias" com doses de
+  campanha/recorrentes — hoje só doses únicas (`paraMarcar`); (c) "Outras vacinas" (`registro.outras`) em cartão na visão
+  Por vacina — hoje é uma lista solta embaixo dos cartões.
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
   por foto/PDF e anexos. Ver `ROADMAP.md`.
+
+## 5.6 Abertura animada (✅ 1.20.21–1.20.24, 2026-12-02, validada pelo usuário no APK)
+
+- **O que é:** ao abrir o app, as 4 formas do ícone começam em pedaços espalhados; cores diferentes se repelem, as iguais
+  se juntam uma cor por vez (em ondas), os módulos brigam e no fim encaixam no desenho do ícone, com um anel no encaixe.
+  Escolhida pelo usuário entre 9 prévias (versão **F**, "debate em ondas"); as outras estão em
+  `docs/previas/abertura-organize-u.html` (também como Artifact privado) para trocar um dia, se quiser.
+- **Código:** `src/utils/aberturaAnimada.js` faz a conta inteira antes de animar (física com semente, 150 quadros por
+  peça; testes em `aberturaAnimada.test.js` — termina sempre com uma peça por cor no lugar, sem NaN e sem salto de
+  rotação). `src/components/AberturaAnimada.js` só toca os quadros com `react-native-reanimated` (um valor
+  `progresso`, transform por peça). Cores `colors.logo*`; estilos `abertura*` no `globalStyles`.
+- **Encaixe com o app (`App.js`):** o `AppContent` só é montado quando as formas terminam (`aoTerminar`), e a tela da
+  abertura some depois que ele montou (`appMontado`), com o ícone parado 500 ms. **Armadilha:** montar o app por baixo
+  durante a animação travava a tela do celular e a animação "pulava" para o fim — o app aparecia com as formas ainda
+  brigando (1.20.22 e 1.20.23 não resolveram; 1.20.24 sim). Segurança: a abertura some sozinha 4 s depois do tempo
+  normal e o app monta em 8 s de qualquer jeito.
+- **Comportamento:** um toque pula; com "reduzir movimento" no celular, não anima; erro na conta → app abre normal.
+  A abertura nativa ficou só com o fundo escuro (`assets/abertura-vazia.png`), o que exigiu o APK 1.20.21 (seção 5.3).
 
 ## 6. Pendências técnicas (arquitetura/dívida)
 
