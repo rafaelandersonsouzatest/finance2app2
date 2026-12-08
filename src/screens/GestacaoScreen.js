@@ -7,7 +7,7 @@ import { colors } from '../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
 import { normalizarParaISO, formatarDataParaExibicao } from '../utils/formatarData';
 import { membrosAtivos } from '../utils/membros';
-import { consentiuSaude, podeTerGestacao } from '../utils/saude';
+import { consentiuSaude, podeTerGestacao, foraDaGestacao } from '../utils/saude';
 import { vacinasDoMembro } from '../utils/vacinas';
 import {
   resumoDaGestacao,
@@ -28,6 +28,7 @@ import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import GestacaoModal from '../components/saude/GestacaoModal';
 import NascimentoModal from '../components/gestacao/NascimentoModal';
 import AlertaModal from '../components/AlertaModal';
+import EditarMembroModal, { acoesDoMembro } from '../components/EditarMembroModal';
 
 // Módulo Gestação (1.20.0) — tela principal. Semana e dias, o tamanho do bebê
 // comparado a um alimento (setas: ver outras semanas), "Esta semana" (bebê,
@@ -50,8 +51,9 @@ const dataBR = (iso) => formatarDataParaExibicao(iso).replace(/-/g, '/');
 
 export default function GestacaoScreen({ navigation, route }) {
   const { gestacaoId: idPedido, novaPara } = route.params || {};
-  const { profile } = useAuth();
-  const { membros: todosMembros, loading: carregandoMembros, adicionarMembro } = useMembros();
+  const { profile, atualizarPerfil } = useAuth();
+  const apiMembros = useMembros();
+  const { membros: todosMembros, loading: carregandoMembros, adicionarMembro } = apiMembros;
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
   const { fichas, fichaDe, salvarFicha } = useFichasSaude();
   const { gestacoes, ativas, loading, criarGestacao, atualizarGestacao } = useGestacoes(fichas);
@@ -67,6 +69,11 @@ export default function GestacaoScreen({ navigation, route }) {
   const candidatas = membros.filter(
     (m) => podeTerGestacao(m.dataNascimento, hoje, m.sexo) && !daFamilia.some((g) => g.membroId === m.id)
   );
+  // Quem não aparece em "Quem está grávida?" e por quê, com "Corrigir" (1.21.1).
+  const foraDaLista = foraDaGestacao(todosMembros, hoje);
+  const [corrigindoId, setCorrigindoId] = useState(null);
+  const [corrigirVisivel, setCorrigirVisivel] = useState(false);
+  const corrigindo = todosMembros.find((m) => m.id === corrigindoId) || null;
 
   const [semanaVista, setSemanaVista] = useState(null); // null = a semana de hoje
   const [formVisivel, setFormVisivel] = useState(false);
@@ -194,13 +201,27 @@ export default function GestacaoScreen({ navigation, route }) {
         visivel={formVisivel}
         gestacao={editando ? gestacao : null}
         candidatas={candidatas}
+        foraDaLista={foraDaLista}
+        aoCorrigir={(m) => {
+          vibrarLeve();
+          setCorrigindoId(m.id);
+          setCorrigirVisivel(true);
+        }}
         membroInicial={route.params?.membroInicial || null}
         hoje={hoje}
         ocupado={salvando}
         aoSalvar={salvarForm}
         aoFechar={() => setFormVisivel(false)}
         onDismiss={aoTerminarDeFechar}
-      />
+      >
+        <EditarMembroModal
+          visivel={corrigirVisivel}
+          onFechar={() => setCorrigirVisivel(false)}
+          membro={corrigindo}
+          seedPadraoAvatar={corrigindo?.id}
+          {...acoesDoMembro(corrigindo, apiMembros, atualizarPerfil)}
+        />
+      </GestacaoModal>
       <NascimentoModal
         visivel={nascimentoVisivel}
         hoje={hoje}

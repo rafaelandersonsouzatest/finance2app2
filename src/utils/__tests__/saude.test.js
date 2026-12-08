@@ -23,6 +23,9 @@ import {
   avisoSaudeNovo,
   agendaSaudeDoMes,
   podeTerGestacao,
+  nascimentoNoFuturo,
+  motivoForaDaGestacao,
+  foraDaGestacao,
   preNatalDaGestacao,
   fichaCompletaParaSalvar,
   contatosDaFicha,
@@ -324,6 +327,50 @@ describe('gestação e pré-natal', () => {
     expect(podeTerGestacao('2020-01-01', HOJE)).toBe(false);
     expect(podeTerGestacao('1995-01-01', HOJE)).toBe(true);
     expect(podeTerGestacao(null, HOJE)).toBe(true);
+  });
+
+  // 1.21.1: uma pessoa pôs a data prevista do parto como a de nascimento dela
+  // e sumiu da lista "Quem está grávida?" sem saber por quê.
+  it('data de nascimento depois de hoje', () => {
+    expect(nascimentoNoFuturo('2027-01-23', '2026-12-08')).toBe(true);
+    expect(nascimentoNoFuturo('2026-12-08', '2026-12-08')).toBe(false);
+    expect(nascimentoNoFuturo('1995-05-10', '2026-12-08')).toBe(false);
+    expect(nascimentoNoFuturo(null, '2026-12-08')).toBe(false);
+  });
+
+  it('motivo de não aparecer em "Quem está grávida?"', () => {
+    const h = '2026-12-08';
+    expect(motivoForaDaGestacao({ dataNascimento: '2027-01-23' }, h)).toBe('A data de nascimento (23/01/2027) é depois de hoje.');
+    expect(motivoForaDaGestacao({ dataNascimento: '2023-03-01' }, h)).toBe('Pela data de nascimento (01/03/2023), tem 3 anos.');
+    expect(motivoForaDaGestacao({ dataNascimento: '2026-12-01' }, h)).toBe('Pela data de nascimento (01/12/2026), tem menos de 1 ano.');
+    expect(motivoForaDaGestacao({ dataNascimento: '1990-01-01', sexo: 'masculino' }, h)).toBe('Está com sexo masculino no cadastro.');
+    expect(motivoForaDaGestacao({ dataNascimento: '1995-05-10', ativo: false }, h)).toBe('Está arquivado em Membros.');
+    expect(motivoForaDaGestacao({ dataNascimento: '1995-05-10' }, h)).toBeNull();
+    expect(motivoForaDaGestacao({ dataNascimento: null }, h)).toBeNull();
+  });
+
+  it('o motivo segue a mesma regra de podeTerGestacao (ativos)', () => {
+    const h = '2026-12-08';
+    const casos = [
+      { dataNascimento: '2027-01-23' },
+      { dataNascimento: '2016-12-08' },
+      { dataNascimento: '2016-12-09' },
+      { dataNascimento: '1990-01-01', sexo: 'masculino' },
+      { dataNascimento: '1990-01-01', sexo: 'naoInformar' },
+      { dataNascimento: null, sexo: 'feminino' },
+    ];
+    casos.forEach((m) => expect(motivoForaDaGestacao(m, h) === null).toBe(podeTerGestacao(m.dataNascimento, h, m.sexo)));
+  });
+
+  it('lista quem fica fora; arquivado só se, fora isso, apareceria', () => {
+    const membros = [
+      { id: 'mae', dataNascimento: '1995-05-10' },
+      { id: 'prima', dataNascimento: '2027-01-23' },
+      { id: 'pai', dataNascimento: '1990-01-01', sexo: 'masculino' },
+      { id: 'tia', dataNascimento: '1980-01-01', ativo: false },
+      { id: 'ex', dataNascimento: '1980-01-01', sexo: 'masculino', ativo: false },
+    ];
+    expect(foraDaGestacao(membros, '2026-12-08').map((x) => x.membro.id)).toEqual(['prima', 'pai', 'tia']);
   });
 
   it('consultas e exames do pré-natal de uma gestação', () => {

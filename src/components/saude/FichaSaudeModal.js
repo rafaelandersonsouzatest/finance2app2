@@ -25,6 +25,7 @@ import {
   TIPOS_ALERGIA,
 } from '../../utils/saude';
 import { idadeEmMeses } from '../../utils/vacinas';
+import { nascimentoNoFuturo, AVISO_NASCIMENTO_FUTURO } from '../../utils/saude';
 
 // Roletas das medidas do nascimento (as mesmas do "O bebê nasceu!").
 const ROLETA_NASCIMENTO = {
@@ -94,6 +95,8 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
   const dataIso = data ? normalizarParaISO(data) : null;
   const idade = dataIso ? idadeEmMeses(dataIso, normalizarParaISO(new Date())) : null;
   const mostraNascimento = idade !== null && idade >= 0 && idade < IDADE_MAXIMA_NASCIMENTO;
+  const dataNoFuturo = nascimentoNoFuturo(dataIso, normalizarParaISO(new Date()));
+  const podeSalvar = !ocupado && temPlano !== null && !dataNoFuturo;
 
   // Contatos ficam na lista local e vão para a ficha no Salvar dela.
   const salvarContato = (dados) => {
@@ -160,9 +163,9 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
                   <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[globalStyles.saveButton, (ocupado || temPlano === null) && globalStyles.botaoDesabilitado]}
+                  style={[globalStyles.saveButton, !podeSalvar && globalStyles.botaoDesabilitado]}
                   onPress={salvar}
-                  disabled={ocupado || temPlano === null}
+                  disabled={!podeSalvar}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
                 </TouchableOpacity>
@@ -179,9 +182,13 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
             )}
           </View>
           <SeletorData value={data} onChangeText={setData} />
-          <Text style={globalStyles.helperText}>
-            {data ? 'Acompanhamento completo: vacinas pela idade.' : 'Sem data: só registrar.'}
-          </Text>
+          {dataNoFuturo ? (
+            <Text style={globalStyles.errorText}>{AVISO_NASCIMENTO_FUTURO}</Text>
+          ) : (
+            <Text style={globalStyles.helperText}>
+              {data ? 'Acompanhamento completo: vacinas pela idade.' : 'Sem data: só registrar.'}
+            </Text>
+          )}
 
           <Text style={[globalStyles.label, { marginTop: 14 }]}>Sexo (opcional)</Text>
           <EscolherSexo valor={sexo} aoEscolher={setSexo} />

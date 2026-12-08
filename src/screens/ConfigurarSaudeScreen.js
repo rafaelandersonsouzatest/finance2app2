@@ -13,6 +13,8 @@ import {
   consentiuSaude,
   membrosSemFicha,
   planoParaSalvar,
+  nascimentoNoFuturo,
+  AVISO_NASCIMENTO_FUTURO,
 } from '../utils/saude';
 import { useAuth } from '../auth/useAuth';
 import { useMembros } from '../hooks/useMembros';
@@ -74,6 +76,9 @@ export default function ConfigurarSaudeScreen({ navigation }) {
   const sexoDe = (m) => (sexos[m.id] !== undefined ? sexos[m.id] : m.sexo || null);
   const dataDe = (m) =>
     datas[m.id] !== undefined ? datas[m.id] : m.dataNascimento ? formatarDataParaExibicao(m.dataNascimento) : '';
+  // Data depois de hoje (1.21.1): aviso e "Continuar" desligado até corrigir.
+  const hoje = normalizarParaISO(new Date());
+  const noFuturo = (m) => !!dataDe(m) && nascimentoNoFuturo(normalizarParaISO(dataDe(m)), hoje);
   const marcadosComPlano = useMemo(
     () => (pendentes || []).filter((m) => comPlano.includes(m.id)),
     [pendentes, comPlano]
@@ -116,7 +121,6 @@ export default function ConfigurarSaudeScreen({ navigation }) {
   const concluir = async () => {
     setSalvando(true);
     try {
-      const hoje = normalizarParaISO(new Date());
       if (perguntarEstado && uf !== undefined) await atualizarPerfil({ uf });
       await Promise.all(
         pendentes.map(async (m) => {
@@ -225,9 +229,13 @@ export default function ConfigurarSaudeScreen({ navigation }) {
                   )}
                 </View>
                 <SeletorData value={dataDe(m)} onChangeText={(v) => setDatas((d) => ({ ...d, [m.id]: v }))} />
-                <Text style={globalStyles.helperText}>
-                  {dataDe(m) ? 'Acompanhamento completo' : 'Sem data: só registrar'}
-                </Text>
+                {noFuturo(m) ? (
+                  <Text style={globalStyles.errorText}>{AVISO_NASCIMENTO_FUTURO}</Text>
+                ) : (
+                  <Text style={globalStyles.helperText}>
+                    {dataDe(m) ? 'Acompanhamento completo' : 'Sem data: só registrar'}
+                  </Text>
+                )}
                 <EscolherSexo valor={sexoDe(m)} aoEscolher={(s) => setSexos((x) => ({ ...x, [m.id]: s }))} />
               </View>
             ))}
@@ -241,7 +249,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
                 <EscolherEstado valor={uf} aoEscolher={setUf} />
               </View>
             )}
-            <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'))}</View>
+            <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'), !pendentes.some(noFuturo))}</View>
           </>
         )}
 

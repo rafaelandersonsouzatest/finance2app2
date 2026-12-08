@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.1',
+    data: '2026-12-08',
+    texto: 'Gestação: se alguém da família não aparece em "Quem está grávida?", o app mostra o motivo (por exemplo, a data de nascimento) e um botão Corrigir, que abre o cadastro ali mesmo. E a data de nascimento não aceita mais um dia depois de hoje: a data prevista do parto vai na Gestação.',
+  },
+  {
     versao: '1.21.0',
     data: '2026-12-07',
     texto: 'Saúde e Gestação liberadas para todos: consultas e exames, vacinas (calendário do SUS e da SBIm), ficha, medidas e gráficos de crescimento, desenvolvimento da criança e o acompanhamento da gestação semana a semana. Abra pelo card Saúde na tela inicial.',

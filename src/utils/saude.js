@@ -542,6 +542,35 @@ export const podeTerGestacao = (dataNascimento, hoje, sexo = null) => {
   return anos === null || anos >= 10;
 };
 
+// Data de nascimento depois de hoje (1.21.1): o app recusa. Uma pessoa
+// colocou a data prevista do parto como a dela e sumiu da lista "Quem está
+// grávida?" sem saber por quê (2026-12-08).
+export const nascimentoNoFuturo = (dataNascimento, hoje) => !!dataNascimento && dataNascimento > hoje;
+export const AVISO_NASCIMENTO_FUTURO =
+  'Essa data é depois de hoje. Coloque o dia em que a pessoa nasceu. A data prevista do parto vai na Gestação.';
+
+// Por que alguém não aparece em "Quem está grávida?" (1.21.1) — null = aparece.
+// Mesmas regras de podeTerGestacao. Arquivado só entra se, fora isso,
+// apareceria (não lista quem saiu da família e nem poderia ser escolhido).
+const dataBR = (iso) => iso.split('-').reverse().join('/');
+export function motivoForaDaGestacao(membro, hoje) {
+  const { dataNascimento, sexo } = membro;
+  const pode = podeTerGestacao(dataNascimento, hoje, sexo);
+  if (membro.ativo === false) return pode ? 'Está arquivado em Membros.' : null;
+  if (!pode) {
+    if (sexo === 'masculino') return 'Está com sexo masculino no cadastro.';
+    if (nascimentoNoFuturo(dataNascimento, hoje)) return `A data de nascimento (${dataBR(dataNascimento)}) é depois de hoje.`;
+    const anos = idade(dataNascimento, hoje);
+    const tem = anos < 1 ? 'menos de 1 ano' : anos === 1 ? '1 ano' : `${anos} anos`;
+    return `Pela data de nascimento (${dataBR(dataNascimento)}), tem ${tem}.`;
+  }
+  return null;
+}
+
+// Membros fora da lista, com o motivo: [{ membro, motivo }].
+export const foraDaGestacao = (membros, hoje) =>
+  membros.map((membro) => ({ membro, motivo: motivoForaDaGestacao(membro, hoje) })).filter((x) => x.motivo);
+
 // Sexo do membro (1.19.4, decisão do usuário): para todos, opcional, com
 // "Prefiro não informar". Fica no membro (como a data de nascimento). Usado
 // nas curvas de crescimento (diferentes para meninos e meninas) e na opção

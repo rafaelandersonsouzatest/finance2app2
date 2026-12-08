@@ -18,6 +18,9 @@ import { dppDaDum, dumDaDpp, dppDoUltrassom, idadeGestacional, textoIdade } from
 // peso (opcionais).
 //   `gestacao`: a que está sendo editada (null = nova)
 //   `candidatas`: membros que podem ser a gestante (só ao criar)
+//   `foraDaLista`: [{ membro, motivo }] quem não aparece e por quê (1.21.1),
+//     com "Corrigir" → `aoCorrigir(membro)`; a janela de correção vem como
+//     `children` (desenhada DENTRO desta: troca segura no iPhone)
 //   `aoSalvar({ membroId, dum, dpp, dppPor, pesoAntes, altura })`
 const JEITOS = [
   { id: 'dum', rotulo: 'Última menstruação' },
@@ -30,8 +33,22 @@ const ROLETA_SEMANAS = { min: 4, max: 42, passo: 1, casas: 0 };
 const ROLETA_DIAS = { min: 0, max: 6, passo: 1, casas: 0 };
 const exibir = (iso) => formatarDataParaExibicao(iso);
 
-export default function GestacaoModal({ visivel, gestacao = null, candidatas = [], membroInicial = null, hoje, ocupado = false, aoSalvar, aoFechar, onDismiss }) {
+export default function GestacaoModal({
+  visivel,
+  gestacao = null,
+  candidatas = [],
+  foraDaLista = [],
+  aoCorrigir,
+  membroInicial = null,
+  hoje,
+  ocupado = false,
+  aoSalvar,
+  aoFechar,
+  onDismiss,
+  children,
+}) {
   const [membroId, setMembroId] = useState(null);
+  const [verFora, setVerFora] = useState(false);
   const [jeito, setJeito] = useState('dum');
   const [data, setData] = useState('');
   const [igSemanas, setIgSemanas] = useState('');
@@ -49,7 +66,14 @@ export default function GestacaoModal({ visivel, gestacao = null, candidatas = [
     setIgDias('');
     setPeso(gestacao?.pesoAntes ? textoParaRoleta(gestacao.pesoAntes, 1) : '');
     setAltura(gestacao?.altura ? String(gestacao.altura) : '');
+    setVerFora(false);
   }, [visivel]);
+
+  // Corrigiu o cadastro e a pessoa entrou na lista: se é a única, já vem marcada.
+  const unicaCandidata = candidatas.length === 1 ? candidatas[0].id : null;
+  useEffect(() => {
+    if (visivel && !gestacao && !membroId && unicaCandidata) setMembroId(unicaCandidata);
+  }, [unicaCandidata]);
 
   const dataIso = data ? normalizarParaISO(data) : null;
   const semanas = lerNumero(igSemanas);
@@ -113,7 +137,9 @@ export default function GestacaoModal({ visivel, gestacao = null, candidatas = [
               <Text style={globalStyles.label}>Quem está grávida?</Text>
               {candidatas.length === 0 ? (
                 <Text style={globalStyles.helperText}>
-                  Cadastre a gestante em Membros (com a data de nascimento) para começar.
+                  {foraDaLista.length > 0
+                    ? 'Ninguém da família pode ser escolhido ainda. Veja o motivo abaixo e corrija o cadastro, ou cadastre a gestante em Membros.'
+                    : 'Cadastre a gestante em Membros (com a data de nascimento) para começar.'}
                 </Text>
               ) : (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -128,6 +154,23 @@ export default function GestacaoModal({ visivel, gestacao = null, candidatas = [
                   ))}
                 </View>
               )}
+              {candidatas.length > 0 && foraDaLista.length > 0 && !verFora && (
+                <TouchableOpacity onPress={() => setVerFora(true)} style={{ paddingVertical: 8 }}>
+                  <Text style={globalStyles.gestacaoLink}>Não achou quem está grávida?</Text>
+                </TouchableOpacity>
+              )}
+              {(candidatas.length === 0 || verFora) &&
+                foraDaLista.map(({ membro, motivo }) => (
+                  <View key={membro.id} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                    <View style={{ flex: 1, marginRight: 12 }}>
+                      <Text style={globalStyles.listItemTitle}>{membro.nome}</Text>
+                      <Text style={globalStyles.listItemSubtitle}>{motivo}</Text>
+                    </View>
+                    <TouchableOpacity onPress={() => aoCorrigir?.(membro)} style={{ paddingVertical: 6 }}>
+                      <Text style={globalStyles.gestacaoLink}>Corrigir</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
             </>
           )}
 
@@ -187,6 +230,7 @@ export default function GestacaoModal({ visivel, gestacao = null, candidatas = [
             Com o peso de antes e a altura, o app mostra a faixa de ganho de peso recomendada para você.
           </Text>
         </AreaFormulario>
+        {children}
       </View>
     </JanelaModal>
   );

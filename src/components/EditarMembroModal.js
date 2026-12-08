@@ -21,6 +21,7 @@ import SeletorData from "./SeletorData";
 import ExcluirMembroModal from "./ExcluirMembroModal";
 import EscolherSexo from "./saude/EscolherSexo";
 import { formatarDataParaExibicao, normalizarParaISO } from "../utils/formatarData";
+import { nascimentoNoFuturo, AVISO_NASCIMENTO_FUTURO } from "../utils/saude";
 
 export default function EditarMembroModal({
   visivel,
@@ -45,6 +46,7 @@ export default function EditarMembroModal({
   const [novoNome, setNovoNome] = useState("");
   const [salvandoNome, setSalvandoNome] = useState(false);
   const [erroNome, setErroNome] = useState(null);
+  const [erroData, setErroData] = useState(null);
   const [editorAvatarVisivel, setEditorAvatarVisivel] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [erroExclusao, setErroExclusao] = useState(null);
@@ -56,6 +58,7 @@ export default function EditarMembroModal({
     if (!visivel) return;
     setNovoNome(membro?.nome || "");
     setErroNome(null);
+    setErroData(null);
     setErroExclusao(null);
     setConfirmarExclusao(false);
   }, [visivel]);
@@ -65,10 +68,18 @@ export default function EditarMembroModal({
   const proprietario = isMembroProprietario(membro);
   const arquivado = membro.ativo === false;
 
-  const salvarNascimento = (dataDaRoleta) =>
-    aoSalvarNascimento?.(dataDaRoleta ? normalizarParaISO(dataDaRoleta) : null).catch((err) =>
-      setErroNome(err?.message || "Não foi possível salvar a data. Tente novamente.")
+  // Data depois de hoje não é gravada (1.21.1): a roleta volta para a data salva.
+  const salvarNascimento = (dataDaRoleta) => {
+    const iso = dataDaRoleta ? normalizarParaISO(dataDaRoleta) : null;
+    if (nascimentoNoFuturo(iso, normalizarParaISO(new Date()))) {
+      setErroData(AVISO_NASCIMENTO_FUTURO);
+      return;
+    }
+    setErroData(null);
+    aoSalvarNascimento?.(iso).catch((err) =>
+      setErroData(err?.message || "Não foi possível salvar a data. Tente novamente.")
     );
+  };
 
   const salvarSexo = (sexo) =>
     aoSalvarSexo?.(sexo).catch((err) =>
@@ -162,6 +173,7 @@ export default function EditarMembroModal({
                 value={membro.dataNascimento ? formatarDataParaExibicao(membro.dataNascimento) : ""}
                 onChangeText={salvarNascimento}
               />
+              {!!erroData && <Text style={globalStyles.errorText}>{erroData}</Text>}
               <Text style={globalStyles.helperText}>
                 Coloca a família em ordem (do mais velho ao mais novo) e, no módulo Saúde, mostra as vacinas para a idade.
               </Text>
