@@ -420,6 +420,18 @@ Conforme `git status` no momento desta análise:
   - **Outras vacinas em cartões** na visão Por vacina (`cartoesDasOutras`, junta pelo nome sem maiúscula/acento,
     "+ Registrar" abre `OutraVacinaModal` com o nome). Na visão Por situação e na busca, continua a lista.
   - Ideia descartada pelo usuário: "Marcar várias" com doses de campanha (os cartões já resolvem).
+- **1.20.25 + 1.21.0 publicadas em 2026-12-07** nos 3 (`4e2f0f5`); **1.21.1 + 1.21.2 publicadas em 2026-12-08** nos 3
+  (`30556a8`), a testar no iPhone:
+  - **Gestação, "Quem está grávida?" (1.21.1):** a prima do usuário pôs a data prevista do parto como a data de
+    nascimento dela, ficou com "menos de 10 anos" e sumiu da lista sem explicação (Salvar desligado). Agora quem fica
+    de fora aparece com o motivo (`motivoForaDaGestacao`/`foraDaGestacao` em `utils/saude.js`: data no futuro, idade,
+    sexo masculino, arquivado — este só se, fora isso, apareceria) e um **Corrigir** que abre a `EditarMembroModal`
+    desenhada DENTRO da `GestacaoModal` (via `children`; as datas da gestação não se perdem). Com candidatas, a lista
+    fica atrás de "Não achou quem está grávida?".
+  - **Data de nascimento no futuro recusada (1.21.1)** — `nascimentoNoFuturo` + `AVISO_NASCIMENTO_FUTURO`: primeiro
+    acesso da Saúde ("Continuar" desligado), Ficha ("Salvar" desligado) e Editar membro (não grava).
+  - **Aviso no primeiro acesso vindo da Gestação (1.21.2):** `ConfigurarSaude` com `vindoDaGestacao` mostra que ali vai
+    o dia em que cada um nasceu, inclusive a gestante.
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
