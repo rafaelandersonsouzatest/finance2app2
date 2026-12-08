@@ -178,7 +178,7 @@ export default function GestacaoScreen({ navigation, route }) {
           </Text>
           <TouchableOpacity
             style={[globalStyles.botaoPrimarioLargo, { alignSelf: 'stretch' }]}
-            onPress={() => navigation.navigate('ConfigurarSaude')}
+            onPress={() => navigation.navigate('ConfigurarSaude', { vindoDaGestacao: true })}
           >
             <Text style={globalStyles.saveButtonText}>Começar</Text>
           </TouchableOpacity>

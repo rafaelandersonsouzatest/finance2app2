@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.2',
+    data: '2026-12-08',
+    texto: 'Gestação: quem chega à configuração da Saúde pela Gestação vê um aviso de que ali vai o dia em que cada pessoa nasceu, inclusive a gestante, e que a data prevista do parto vem logo depois.',
+  },
+  {
     versao: '1.21.1',
     data: '2026-12-08',
     texto: 'Gestação: se alguém da família não aparece em "Quem está grávida?", o app mostra o motivo (por exemplo, a data de nascimento) e um botão Corrigir, que abre o cadastro ali mesmo. E a data de nascimento não aceita mais um dia depois de hoje: a data prevista do parto vai na Gestação.',

@@ -39,7 +39,10 @@ import AlertaModal from '../components/AlertaModal';
 
 const planoVazio = { operadora: '', nome: '', carteirinha: '' };
 
-export default function ConfigurarSaudeScreen({ navigation }) {
+export default function ConfigurarSaudeScreen({ navigation, route }) {
+  // Veio da Gestação (1.21.2): aviso de que aqui é a data em que cada um
+  // nasceu, não a do bebê (uma pessoa pôs a data prevista do parto como a dela).
+  const vindoDaGestacao = !!route?.params?.vindoDaGestacao;
   const { profile, atualizarPerfil } = useAuth();
   const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
   const { fichas, loading: carregandoFichas, salvarFicha } = useFichasSaude();
@@ -217,6 +220,15 @@ export default function ConfigurarSaudeScreen({ navigation }) {
               O sexo escolhe a curva de crescimento certa (é diferente para meninos e meninas). Pode deixar em branco e
               preencher depois na Ficha de cada um ou no Menu → Membros.
             </Text>
+            {vindoDaGestacao && (
+              <View style={[globalStyles.card, { flexDirection: 'row', alignItems: 'center', marginBottom: 12 }]}>
+                <MaterialCommunityIcons name="information-outline" size={24} color={colors.primary} style={{ marginRight: 10 }} />
+                <Text style={[globalStyles.gestacaoTexto, { flex: 1 }]}>
+                  Aqui vai o dia em que cada pessoa nasceu, inclusive a gestante. A data prevista do parto você coloca
+                  logo depois, na Gestação.
+                </Text>
+              </View>
+            )}
             {pendentes.map((m) => (
               <View key={m.id} style={[globalStyles.card, { marginBottom: 12 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
