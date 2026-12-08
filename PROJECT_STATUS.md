@@ -404,10 +404,22 @@ Conforme `git status` no momento desta análise:
   gripe com **Início** (as 2 doses da primeira vez, `aplicacoes[].inicio`, `inicioAntes`) e **Campanhas**, e "+ Campanha"
   em Pólio, Tríplice viral e COVID-19 (`registro.campanhas[]`, `CampanhaVacinaModal` — dose extra que não conta no
   esquema, 1.20.20).
-- **Vacinas, ideias anotadas (não pedidas ainda):** (a) doses de campanha (`registro.campanhas`) no calendário da Saúde —
-  hoje `vacinasNoMes` mostra doses, aplicações e "outras", mas não as campanhas; (b) "Marcar várias" com doses de
-  campanha/recorrentes — hoje só doses únicas (`paraMarcar`); (c) "Outras vacinas" (`registro.outras`) em cartão na visão
-  Por vacina — hoje é uma lista solta embaixo dos cartões.
+- **Campanha por região + calendário + outras em cartões (1.20.25, 2026-12-07, commit local, a testar):**
+  - **Estado (UF) no perfil** (`users/{uid}.uf`: 'MG' | null = "prefiro não dizer" | ausente = não respondeu; sem
+    regra nova — o perfil só protege `plano`/`testador`/`tenantId`/`documento`). Perguntado no passo 1 do primeiro
+    acesso da Saúde (`EscolherEstado`, `data/estados.js`) ou num card no topo da aba Vacinas; muda pelo "Mudar estado"
+    no fim da aba.
+  - **Campanhas por região** (`CAMPANHAS_BR`: `regiao` 'norte' | 'demais', `aproximado` = só o mês é certo):
+    `campanhasDaRegiao`/`regiaoDaUf`; sem estado = 'demais' + aviso "No Norte, as datas são outras". Gripe no Norte:
+    dose desde o início da campanha conta ("Tomada nesta campanha"), porque ela passa de um ano para o outro.
+    **Atualizar `CAMPANHAS_BR` todo ano** (demais regiões ~março; Norte ~novembro). A do Norte 2026/2027 está como
+    aproximada (nov–jul, Agência Acre/Sesacre) — sem comunicado do Ministério com o dia; trocar pela data oficial quando sair.
+  - **Calendário da Saúde:** período da campanha com linha embaixo dos dias (`campanhasNoMes`,
+    `calendarioDiaCampanha`), a campanha no dia tocado e aviso no mês para a aproximada; doses do "+ Campanha" no dia;
+    gripe com "· início"/"· campanha".
+  - **Outras vacinas em cartões** na visão Por vacina (`cartoesDasOutras`, junta pelo nome sem maiúscula/acento,
+    "+ Registrar" abre `OutraVacinaModal` com o nome). Na visão Por situação e na busca, continua a lista.
+  - Ideia descartada pelo usuário: "Marcar várias" com doses de campanha (os cartões já resolvem).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina

@@ -20,6 +20,7 @@ import { useFichasSaude } from '../hooks/useFichasSaude';
 import AvatarRenderer from '../components/AvatarRenderer';
 import SeletorData from '../components/SeletorData';
 import EscolherSexo from '../components/saude/EscolherSexo';
+import EscolherEstado from '../components/saude/EscolherEstado';
 import AlertaModal from '../components/AlertaModal';
 
 // Primeiro acesso da Saúde (2026-11-25, decisões do usuário):
@@ -28,6 +29,9 @@ import AlertaModal from '../components/AlertaModal';
 //      acompanhamento completo, vacinas pela idade; sem = só registrar);
 //   3. plano de saúde: quem tem e os dados (ou "preencher depois" → bolinha
 //      na Ficha). Quem tem plano já vem com "Plano" marcado nas consultas.
+// 1.20.25: no passo 1, o estado onde moram (`uf` no perfil, opcional) — escolhe
+// as datas das campanhas de vacinação da região. Quem já passou por aqui
+// responde na aba Vacinas.
 // Só aparecem os membros sem ficha — quem for cadastrado depois passa por
 // aqui na próxima vez. Regras: utils/saude.js.
 
@@ -63,6 +67,9 @@ export default function ConfigurarSaudeScreen({ navigation }) {
   const [depois, setDepois] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
+  // Estado onde moram (1.20.25): só pergunta se a conta ainda não respondeu.
+  const perguntarEstado = profile?.uf === undefined;
+  const [uf, setUf] = useState(undefined);
 
   const sexoDe = (m) => (sexos[m.id] !== undefined ? sexos[m.id] : m.sexo || null);
   const dataDe = (m) =>
@@ -110,6 +117,7 @@ export default function ConfigurarSaudeScreen({ navigation }) {
     setSalvando(true);
     try {
       const hoje = normalizarParaISO(new Date());
+      if (perguntarEstado && uf !== undefined) await atualizarPerfil({ uf });
       await Promise.all(
         pendentes.map(async (m) => {
           const escolhida = dataDe(m) ? normalizarParaISO(dataDe(m)) : null;
@@ -223,6 +231,16 @@ export default function ConfigurarSaudeScreen({ navigation }) {
                 <EscolherSexo valor={sexoDe(m)} aoEscolher={(s) => setSexos((x) => ({ ...x, [m.id]: s }))} />
               </View>
             ))}
+            {perguntarEstado && (
+              <View style={[globalStyles.card, { marginBottom: 12 }]}>
+                <Text style={globalStyles.listItemTitle}>Em que estado vocês moram?</Text>
+                <Text style={globalStyles.helperText}>
+                  As campanhas de vacinação (como a da gripe) têm datas diferentes conforme a região. Com o estado, o app
+                  mostra as da sua. Opcional.
+                </Text>
+                <EscolherEstado valor={uf} aoEscolher={setUf} />
+              </View>
+            )}
             <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'))}</View>
           </>
         )}

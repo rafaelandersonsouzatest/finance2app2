@@ -7,8 +7,7 @@
 //     edição (08/10/2026), e calendários técnicos 2026 do Ministério da Saúde
 //     (gov.br/saude/pt-br/vacinacao/calendario).
 //   - SBIm: calendários 2026/2027 (17/06/2026), sbim.org.br/calendarios-de-vacinacao.
-//   - Influenza 2026: 28/03 a 30/05 (Sul, Sudeste, Centro-Oeste e Nordeste);
-//     Norte no 2º semestre.
+//   - Influenza: datas por região em CAMPANHAS_BR (no fim do arquivo).
 // Decisões do usuário: pólio com 2 reforços (segue a IN); pneumocócica sem o
 // número no nome (transição VPC10 → VPC20), a pessoa registra qual tomou;
 // grupos especiais e Dengue Butantan-DV ficam de fora por ora (radar).
@@ -287,14 +286,48 @@ const GESTACAO_BR = [
 
 // ---------- Campanhas ----------
 // Atualizar a cada ano (decisão do usuário: no arquivo, publicado por OTA).
+// 1.20.25 (decisão do usuário): por região, pelo estado do perfil (`uf`).
+//   regiao: 'norte' (AC, AP, AM, PA, RO, RR, TO — campanha própria, por causa
+//           do inverno amazônico) | 'demais' (o resto do país). Sem estado no
+//           perfil, o app usa 'demais' e o texto diz que no Norte é diferente.
+//   aproximado: true = só se sabe o mês (sem data oficial do dia): o app avisa
+//           na aba Vacinas, mas não desenha o período no calendário.
+// Fontes (pesquisa de 2026-12-07):
+//   - 2026, demais regiões: 28/03 a 30/05 (Ministério da Saúde/Secom, 03/2026).
+//   - Norte 2025/2026: 03/11/2025 a 26/02/2026 (Ministério da Saúde, 11/2025).
+//   - Norte 2026/2027: "de novembro a julho", começou em novembro de 2026
+//     (Agência Acre/Sesacre, 03/11/2026); sem comunicado do Ministério com o dia.
+export const REGIOES_UF = {
+  norte: ['AC', 'AP', 'AM', 'PA', 'RO', 'RR', 'TO'],
+};
 const CAMPANHAS_BR = [
+  {
+    id: 'influenza-2025-norte',
+    vacina: 'influenza',
+    regiao: 'norte',
+    nome: 'Campanha da gripe no Norte 2025/2026',
+    inicio: '2025-11-03',
+    fim: '2026-02-26',
+    onde: 'Região Norte.',
+  },
   {
     id: 'influenza-2026',
     vacina: 'influenza',
+    regiao: 'demais',
     nome: 'Campanha da gripe 2026',
     inicio: '2026-03-28',
     fim: '2026-05-30',
-    onde: 'Sul, Sudeste, Centro-Oeste e Nordeste. No Norte, a campanha é no 2º semestre.',
+    onde: 'Sul, Sudeste, Centro-Oeste e Nordeste.',
+  },
+  {
+    id: 'influenza-2026-norte',
+    vacina: 'influenza',
+    regiao: 'norte',
+    nome: 'Campanha da gripe no Norte 2026/2027',
+    inicio: '2026-11-01',
+    fim: '2027-07-31',
+    aproximado: true,
+    onde: 'Região Norte, de novembro a julho. Confira as datas no posto.',
   },
 ];
 

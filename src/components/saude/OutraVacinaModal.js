@@ -10,17 +10,20 @@ import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formata
 
 // Vacinas (1.19.0): vacina fora do calendário (viagem, raiva...) — nome livre,
 // data opcional e onde. `outra` vazia = nova. `aoSalvar({ id?, nome, data, onde })`.
+// 1.20.25: `outra` só com nome (sem id) = nova dose dessa vacina ("+ Registrar"
+// no cartão dela) — o nome já vem preenchido.
 export default function OutraVacinaModal({ visivel, outra, aoSalvar, aoExcluir, aoFechar, onDismiss }) {
   const [nome, setNome] = useState('');
   const [data, setData] = useState('');
   const [semData, setSemData] = useState(false);
   const [onde, setOnde] = useState(null);
+  const editando = !!outra?.id;
 
   useEffect(() => {
     if (!visivel) return;
     setNome(outra?.nome || '');
     setData(formatarDataParaExibicao(outra?.data || normalizarParaISO(new Date())));
-    setSemData(!!outra && !outra.data);
+    setSemData(editando && !outra.data);
     setOnde(outra?.onde || null);
   }, [visivel]);
 
@@ -32,7 +35,7 @@ export default function OutraVacinaModal({ visivel, outra, aoSalvar, aoExcluir, 
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
-          <Text style={globalStyles.modalTitle}>{outra ? 'Editar vacina' : 'Outra vacina'}</Text>
+          <Text style={globalStyles.modalTitle}>{editando ? 'Editar vacina' : outra?.nome ? 'Nova dose' : 'Outra vacina'}</Text>
           <TouchableOpacity onPress={aoFechar}>
             <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -40,7 +43,7 @@ export default function OutraVacinaModal({ visivel, outra, aoSalvar, aoExcluir, 
         <AreaFormulario
           rodape={
             <View style={globalStyles.buttonRow}>
-              {outra ? (
+              {editando ? (
                 <TouchableOpacity style={globalStyles.deleteButton} onPress={aoExcluir}>
                   <Text style={globalStyles.deleteButtonText}>Excluir</Text>
                 </TouchableOpacity>

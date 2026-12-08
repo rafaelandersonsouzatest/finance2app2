@@ -10,7 +10,9 @@ import { calendarioDoPais } from '../../data/calendarioVacinal';
 import {
   vacinasDoMembro,
   agruparVacinas,
-  campanhaAtiva,
+  campanhasDaRegiao,
+  avisoDaCampanha,
+  cartoesDasOutras,
   comDose,
   semDose,
   comNaoTomou,
@@ -37,6 +39,9 @@ import VacinaDoseModal from './VacinaDoseModal';
 import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
 import OutraVacinaModal from './OutraVacinaModal';
 import CampanhaVacinaModal from './CampanhaVacinaModal';
+import EscolherEstado from './EscolherEstado';
+import { useAuth } from '../../auth/useAuth';
+import { nomeDoEstado } from '../../data/estados';
 
 // Aba Vacinas de um membro (1.19.0, 2026-11-25). Com data de nascimento:
 // atrasadas, para agora, sem registro, próximas... (regras em utils/vacinas.js).
@@ -49,6 +54,9 @@ import CampanhaVacinaModal from './CampanhaVacinaModal';
 // 1.20.18 (pedido do usuário): duas visões — "Por vacina" (padrão, como a
 // caderneta: um cartão por vacina, um quadradinho por dose) e "Por situação"
 // (os filtros de antes). O app lembra a última escolhida (neste celular).
+// 1.20.25 (pedido do usuário): campanha da região pelo estado do perfil (`uf`,
+// card para responder se ainda não respondeu; "Mudar estado" depois) e as
+// vacinas fora do calendário em cartões na visão Por vacina.
 
 const ESTADO = {
   atrasada: { texto: 'Atrasada', estilo: globalStyles.vacinaEstadoAtrasada, cor: colors.error, icone: 'alert-circle-outline' },
@@ -96,9 +104,12 @@ const dataTexto = (iso) => (iso ? formatarDataParaExibicao(iso).replace(/-/g, '/
 
 export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar, aoErro }) {
   const calendario = calendarioDoPais();
+  const { profile, atualizarPerfil } = useAuth();
+  const uf = profile?.uf; // undefined = ainda não respondeu; null = prefere não dizer
+  const [escolhendoUf, setEscolhendoUf] = useState(false);
   const itens = useMemo(
-    () => vacinasDoMembro({ nascimento: membro.dataNascimento, hoje, registro, gestacao }),
-    [membro.dataNascimento, hoje, registro, gestacao]
+    () => vacinasDoMembro({ nascimento: membro.dataNascimento, hoje, registro, gestacao, uf }),
+    [membro.dataNascimento, hoje, registro, gestacao, uf]
   );
   const grupos = useMemo(() => agruparVacinas(itens), [itens]);
   const [filtro, setFiltro] = useState(null);
@@ -125,10 +136,17 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   const [doseCampanha, setDoseCampanha] = useState(null);
   const [campanhaVisivel, setCampanhaVisivel] = useState(false);
 
-  const campanha = calendario.campanhas.find((c) => campanhaAtiva([c], c.vacina, hoje));
+  const campanha = campanhasDaRegiao(calendario.campanhas, uf).find((c) => c.inicio <= hoje && hoje <= c.fim);
   const meses = idadeEmMeses(membro.dataNascimento, hoje);
   const podeGestacao = meses === null || meses >= 120;
   const outras = registro?.outras || [];
+  const cartoesOutras = useMemo(() => cartoesDasOutras(registro), [registro]);
+
+  const escolherUf = (novo) => {
+    vibrarLeve();
+    setEscolhendoUf(false);
+    atualizarPerfil({ uf: novo }).catch(() => aoErro('Não foi possível salvar o estado. Confira a internet e tente de novo.'));
+  };
   // Para "marcar várias": doses únicas ainda não tomadas (não as do futuro).
   const paraMarcar = itens.filter(
     (i) => i.tipo === 'dose' && !['tomada', 'futura', 'proxima'].includes(i.estado)
@@ -162,6 +180,13 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   };
 
   const abrirCelula = (cel, nomeVacina) => {
+    // 1.20.25: cartão de vacina fora do calendário — a dose, ou uma nova com o mesmo nome
+    if (cel.outra || cel.registrarOutra) {
+      vibrarLeve();
+      setOutra(cel.outra || { nome: cel.registrarOutra });
+      setOutraVisivel(true);
+      return;
+    }
     if (cel.registrarCampanha || cel.campanhaRegistro) {
       vibrarLeve();
       setDoseCampanha({ vacinaId: cel.registrarCampanha || cel.campanhaRegistro.vacina, nomeVacina, campanha: cel.campanhaRegistro || null });
@@ -199,6 +224,66 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
     );
   };
 
+  // Estado onde moram (1.20.25): no topo enquanto não respondeu; depois, no
+  // fim da aba pelo "Mudar estado".
+  const cartaoEstado = (
+    <View style={[globalStyles.card, { marginBottom: 12 }]}>
+      <Text style={globalStyles.listItemTitle}>Em que estado vocês moram?</Text>
+      <Text style={globalStyles.listItemSubtitle}>
+        As campanhas de vacinação (como a da gripe) têm datas diferentes conforme a região. Com o estado, o app mostra as
+        da sua.
+      </Text>
+      <EscolherEstado valor={uf} aoEscolher={escolherUf} />
+      {escolhendoUf && (
+        <TouchableOpacity onPress={() => setEscolhendoUf(false)} style={{ marginTop: 10, alignSelf: 'flex-end' }}>
+          <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  // Um cartão da visão Por vacina (do calendário ou fora dele — 1.20.25).
+  const cartao = (id, titulo, resumo, celulas) => (
+    <View key={id} style={globalStyles.vacinaCartao}>
+      <View style={globalStyles.vacinaCartaoCabecalho}>
+        <Text style={[globalStyles.vacinaCartaoTitulo, { flex: 1 }]}>{titulo}</Text>
+        <Text style={TOM_RESUMO[resumo.tom]}>{resumo.texto}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {celulas.map((cel) => {
+          if (cel.separador) {
+            return (
+              <Text key={cel.chave} style={[globalStyles.vacinaFaixa, { width: '100%' }]}>
+                {cel.rotulo}
+              </Text>
+            );
+          }
+          const botao = cel.registrar || cel.registrarCampanha || cel.registrarOutra;
+          const [estiloCelula, estiloTexto] = botao
+            ? [null, cel.registrarCampanha ? globalStyles.vacinaCampanhaTexto : globalStyles.botaoContornoTexto]
+            : cel.campanha && cel.estado === 'tomada'
+              ? [globalStyles.vacinaCelulaCampanha, globalStyles.vacinaCampanhaTexto]
+              : CELULA[cel.estado] || CELULA_PADRAO;
+          return (
+            <TouchableOpacity
+              key={cel.chave}
+              style={[globalStyles.vacinaCelula, { width: '33.33%' }, estiloCelula, botao && { justifyContent: 'center', alignItems: 'center' }]}
+              onPress={() => abrirCelula(cel, titulo)}
+            >
+              {!!cel.rotulo && <Text style={globalStyles.vacinaCelulaRotulo}>{cel.rotulo}</Text>}
+              <Text style={estiloTexto}>{cel.texto}</Text>
+              {!!cel.detalhe && (
+                <Text style={globalStyles.vacinaCelulaDetalhe} numberOfLines={2}>
+                  {cel.detalhe}
+                </Text>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+
   // O que é o roxo (pedido do usuário): aparece nas duas visões.
   const legendaParticular = (
     <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
@@ -222,13 +307,15 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         </View>
       )}
 
-      {!!campanha && (
-        <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
-          <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
-          <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
-            {campanha.nome} até {dataTexto(campanha.fim)}. {campanha.onde}
-          </Text>
-        </View>
+      {uf === undefined ? (
+        cartaoEstado
+      ) : (
+        !!campanha && (
+          <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
+            <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
+            <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>{avisoDaCampanha(campanha, uf)}</Text>
+          </View>
+        )
       )}
 
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
@@ -317,46 +404,13 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
             </View>
           )}
           {temParticular && legendaParticular}
-          {cartoes.map((c) => (
-            <View key={c.id} style={globalStyles.vacinaCartao}>
-              <View style={globalStyles.vacinaCartaoCabecalho}>
-                <Text style={[globalStyles.vacinaCartaoTitulo, { flex: 1 }]}>{c.vacina.nome}</Text>
-                <Text style={TOM_RESUMO[c.resumo.tom]}>{c.resumo.texto}</Text>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {c.celulas.map((cel) => {
-                  if (cel.separador) {
-                    return (
-                      <Text key={cel.chave} style={[globalStyles.vacinaFaixa, { width: '100%' }]}>
-                        {cel.rotulo}
-                      </Text>
-                    );
-                  }
-                  const botao = cel.registrar || cel.registrarCampanha;
-                  const [estiloCelula, estiloTexto] = botao
-                    ? [null, cel.registrarCampanha ? globalStyles.vacinaCampanhaTexto : globalStyles.botaoContornoTexto]
-                    : cel.campanha && cel.estado === 'tomada'
-                      ? [globalStyles.vacinaCelulaCampanha, globalStyles.vacinaCampanhaTexto]
-                      : CELULA[cel.estado] || CELULA_PADRAO;
-                  return (
-                    <TouchableOpacity
-                      key={cel.chave}
-                      style={[globalStyles.vacinaCelula, { width: '33.33%' }, estiloCelula, botao && { justifyContent: 'center', alignItems: 'center' }]}
-                      onPress={() => abrirCelula(cel, c.vacina.nome)}
-                    >
-                      {!!cel.rotulo && <Text style={globalStyles.vacinaCelulaRotulo}>{cel.rotulo}</Text>}
-                      <Text style={estiloTexto}>{cel.texto}</Text>
-                      {!!cel.detalhe && (
-                        <Text style={globalStyles.vacinaCelulaDetalhe} numberOfLines={2}>
-                          {cel.detalhe}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
+          {cartoes.map((c) => cartao(c.id, c.vacina.nome, c.resumo, c.celulas))}
+          {cartoesOutras.length > 0 && (
+            <>
+              <Text style={[globalStyles.mercadoSecaoTitulo, { marginTop: 4, marginBottom: 8 }]}>Outras vacinas</Text>
+              {cartoesOutras.map((c) => cartao(c.id, c.nome, c.resumo, c.celulas))}
+            </>
+          )}
         </View>
       ) : (
         <>
@@ -389,7 +443,8 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         </>
       )}
 
-      {outras.length > 0 && (
+      {/* Na visão Por vacina, as outras já estão em cartões (1.20.25) */}
+      {outras.length > 0 && (busca.trim() || visao !== 'vacina') && (
         <View style={{ marginBottom: 12 }}>
           <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Outras vacinas</Text>
           {outras.map((o) => (
@@ -426,6 +481,23 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         posto. Algumas pessoas (com doença crônica, trabalhadores da saúde, entre outras) têm esquemas especiais —
         confira no posto.
       </Text>
+      {uf !== undefined &&
+        (escolhendoUf ? (
+          <View style={{ marginTop: 12 }}>{cartaoEstado}</View>
+        ) : (
+          <TouchableOpacity
+            onPress={() => {
+              vibrarLeve();
+              setEscolhendoUf(true);
+            }}
+            style={{ marginTop: 8 }}
+          >
+            <Text style={globalStyles.helperText}>
+              Campanhas de vacinação: {nomeDoEstado(uf) || 'datas do Sul, Sudeste, Centro-Oeste e Nordeste'} ·{' '}
+              <Text style={globalStyles.textAccent}>Mudar estado</Text>
+            </Text>
+          </TouchableOpacity>
+        ))}
 
       <VacinaDoseModal
         visivel={doseVisivel}

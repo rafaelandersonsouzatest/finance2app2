@@ -13,7 +13,8 @@ import { agendaSaudeDoMes } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useVacinas } from '../hooks/useVacinas';
-import { vacinasNoMes } from '../utils/vacinas';
+import { vacinasNoMes, campanhasNoMes, fimDaCampanha } from '../utils/vacinas';
+import { useAuth } from '../auth/useAuth';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 import EscolherMembroModal from '../components/saude/EscolherMembroModal';
@@ -30,11 +31,16 @@ import EscolherMembroModal from '../components/saude/EscolherMembroModal';
 // Gestação (1.20.0, decisão do usuário: o mesmo calendário nos dois módulos):
 // com `gestacaoId` nos parâmetros, mostra só a gestante e o que é do pré-natal
 // dessa gestação; "Adicionar neste dia" já marca "pré-natal".
+// 1.20.25 (pedido do usuário): o período das campanhas de vacinação da região
+// (estado do perfil) — linha verde-azulada embaixo dos dias e a campanha no dia
+// tocado; campanha sem data certa (só o mês) vira um aviso no mês.
 
 const LEGENDA = [
   { estilo: globalStyles.limpezaLegendaPrevista, texto: 'Agendado' },
   { estilo: globalStyles.saudeLegendaPassado, texto: 'Já passou' },
 ];
+const LEGENDA_CAMPANHA = { estilo: globalStyles.saudeLegendaCampanha, texto: 'Campanha de vacinação' };
+const diaMes = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default function AgendaSaudeScreen({ navigation, route }) {
   const { gestacaoId = null, membroId: gestante = null } = route?.params || {};
@@ -46,6 +52,8 @@ export default function AgendaSaudeScreen({ navigation, route }) {
     [todosItens, gestacaoId]
   );
   const { registros, registroDe } = useVacinas();
+  const { profile } = useAuth();
+  const uf = profile?.uf;
   const hoje = normalizarParaISO(new Date());
   const [mes, setMes] = useState(Number(hoje.slice(5, 7)));
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)));
@@ -72,19 +80,24 @@ export default function AgendaSaudeScreen({ navigation, route }) {
       ),
     [membros, filtro, ano, mes, hoje, registros]
   );
+  const campanhas = useMemo(() => campanhasNoMes(ano, mes, uf), [ano, mes, uf]);
 
   const marcados = useMemo(() => {
     const marcado = {};
-    const datas = new Set([...Object.keys(dias), ...Object.keys(vacinas)]);
+    const datas = new Set([...Object.keys(dias), ...Object.keys(vacinas), ...Object.keys(campanhas.dias)]);
     datas.forEach((data) => {
       // Agendado: consulta de hoje em diante ou vacina prevista.
       const agendado = !!dias[data]?.agendado || (vacinas[data] || []).some((v) => !v.tomada);
+      const temAlgo = !!dias[data] || !!vacinas[data];
       marcado[data] = {
         customStyles: {
-          container: agendado ? globalStyles.calendarioDiaAgendado : {},
+          container: {
+            ...(agendado ? globalStyles.calendarioDiaAgendado : {}),
+            ...(campanhas.dias[data] ? globalStyles.calendarioDiaCampanha : {}),
+          },
           text: globalStyles.calendarioDiaTexto,
         },
-        marked: !agendado,
+        marked: temAlgo && !agendado,
         dotColor: colors.textSecondary,
       };
     });
@@ -96,7 +109,9 @@ export default function AgendaSaudeScreen({ navigation, route }) {
       },
     };
     return marcado;
-  }, [dias, vacinas, diaSelecionado]);
+  }, [dias, vacinas, campanhas, diaSelecionado]);
+  const campanhasDoDia = campanhas.dias[diaSelecionado] || [];
+  const temCampanhaNoMes = Object.keys(campanhas.dias).length > 0;
 
   const doDia = dias[diaSelecionado]?.itens || [];
   // A agendar (1.19.2): retorno pedido para este mês, ainda sem dia.
@@ -183,13 +198,23 @@ export default function AgendaSaudeScreen({ navigation, route }) {
         />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 12 }}>
-          {LEGENDA.map((item) => (
+          {[...LEGENDA, ...(temCampanhaNoMes ? [LEGENDA_CAMPANHA] : [])].map((item) => (
             <View key={item.texto} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={item.estilo} />
               <Text style={globalStyles.estatisticaLegenda}>{item.texto}</Text>
             </View>
           ))}
         </View>
+
+        {/* Campanha sem data certa (só o mês): aviso, sem dias marcados */}
+        {campanhas.aproximadas.map((c) => (
+          <View key={c.id} style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginTop: 12 }]}>
+            <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.campaign} style={{ marginRight: 10 }} />
+            <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
+              {c.nome}. {c.onde}
+            </Text>
+          </View>
+        ))}
 
         {aAgendarDoMes.length > 0 && (
           <View style={{ marginTop: 16 }}>
@@ -226,6 +251,22 @@ export default function AgendaSaudeScreen({ navigation, route }) {
               )}
             </View>
 
+            {campanhasDoDia.map((c) => (
+              <View key={c.id} style={globalStyles.listItem}>
+                <View style={globalStyles.listItemContent}>
+                  <MaterialCommunityIcons name="bullhorn-outline" size={24} color={colors.campaign} style={globalStyles.listItemIcon} />
+                  <View style={globalStyles.listItemInfo}>
+                    <Text style={globalStyles.listItemTitle} numberOfLines={1}>
+                      {c.nome}
+                    </Text>
+                    <Text style={globalStyles.listItemSubtitle}>
+                      De {diaMes(c.inicio)} a {fimDaCampanha(c)} · {c.onde}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ))}
+
             {vacinasDoDia.map((v) => (
               <TouchableOpacity
                 key={`${v.membroId}-${v.chave}`}
@@ -253,7 +294,7 @@ export default function AgendaSaudeScreen({ navigation, route }) {
               </TouchableOpacity>
             ))}
 
-            {doDia.length === 0 && vacinasDoDia.length === 0 ? (
+            {doDia.length === 0 && vacinasDoDia.length === 0 && campanhasDoDia.length === 0 ? (
               <View style={globalStyles.emptyContainer}>
                 <Text style={globalStyles.noDataText}>Nada neste dia.</Text>
               </View>

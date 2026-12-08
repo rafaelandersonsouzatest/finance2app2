@@ -27,6 +27,12 @@ import {
   comInicioAntes,
   comCampanha,
   semCampanha,
+  regiaoDaUf,
+  campanhasDaRegiao,
+  avisoDaCampanha,
+  fimDaCampanha,
+  campanhasNoMes,
+  cartoesDasOutras,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -256,6 +262,104 @@ describe('calendário da saúde', () => {
     expect(novembro['2026-11-25'].every((i) => !i.tomada)).toBe(true);
     const setembro = vacinasNoMes([{ membro, registro }], 2026, 9, HOJE);
     expect(setembro['2026-09-26']).toEqual([expect.objectContaining({ chave: 'bcg', tomada: true })]);
+  });
+});
+
+describe('campanha por região (1.20.25)', () => {
+  const { campanhas } = CALENDARIOS.BR;
+  const ids = (uf) => campanhasDaRegiao(campanhas, uf).map((c) => c.id);
+
+  it('estado do Norte recebe as do Norte; outro estado, sem estado ou "prefiro não dizer", as demais', () => {
+    expect(regiaoDaUf('AM')).toBe('norte');
+    expect(regiaoDaUf('MG')).toBe('demais');
+    expect(ids('PA')).toEqual(['influenza-2025-norte', 'influenza-2026-norte']);
+    expect(ids('SP')).toEqual(['influenza-2026']);
+    expect(ids(undefined)).toEqual(['influenza-2026']);
+    expect(ids(null)).toEqual(['influenza-2026']);
+  });
+
+  it('aviso: sem estado diz que no Norte é diferente; aproximada sem dia', () => {
+    const demais = campanhas.find((c) => c.id === 'influenza-2026');
+    expect(avisoDaCampanha(demais, undefined)).toContain('No Norte, as datas são outras.');
+    expect(avisoDaCampanha(demais, 'MG')).toBe('Campanha da gripe 2026 até 30/05/2026. Sul, Sudeste, Centro-Oeste e Nordeste.');
+    const norte = campanhas.find((c) => c.id === 'influenza-2026-norte');
+    expect(avisoDaCampanha(norte, 'AM')).not.toContain(' até ');
+    expect(fimDaCampanha(norte)).toBe('julho');
+    expect(fimDaCampanha(demais)).toBe('30/05');
+  });
+
+  it('gripe do idoso no Norte: campanha aproximada vale; dose de novembro conta em janeiro', () => {
+    const gripe = (hoje, uf, registro = null) =>
+      vacinasDoMembro({ nascimento: '1950-01-01', hoje, registro, uf }).find((i) => i.chave === 'influenza');
+    expect(gripe('2026-12-10', 'AM')).toMatchObject({ estado: 'agora', quando: 'Campanha até julho' });
+    expect(gripe('2026-12-10', 'MG').estado).toBe('proxima');
+    const reg = comAplicacao(null, 'influenza', { data: '2026-11-20' });
+    expect(gripe('2027-01-15', 'AM', reg)).toMatchObject({ estado: 'tomada', quando: 'Tomada nesta campanha' });
+    expect(gripe('2027-01-15', 'MG', reg).estado).toBe('proxima');
+  });
+
+  it('calendário: dias dentro da campanha, cortados no mês; aproximada só como aviso', () => {
+    const marco = campanhasNoMes(2026, 3, 'SP');
+    expect(Object.keys(marco.dias)).toEqual(['2026-03-28', '2026-03-29', '2026-03-30', '2026-03-31']);
+    expect(Object.keys(campanhasNoMes(2026, 4, 'SP').dias)).toHaveLength(30);
+    expect(Object.keys(campanhasNoMes(2026, 5, 'SP').dias).pop()).toBe('2026-05-30');
+    expect(Object.keys(campanhasNoMes(2026, 6, 'SP').dias)).toEqual([]);
+    expect(Object.keys(campanhasNoMes(2026, 4, 'AM').dias)).toEqual([]);
+    const fev = campanhasNoMes(2026, 2, 'AM');
+    expect(Object.keys(fev.dias).pop()).toBe('2026-02-26');
+    const dez = campanhasNoMes(2026, 12, 'AM');
+    expect(dez.dias).toEqual({});
+    expect(dez.aproximadas.map((c) => c.id)).toEqual(['influenza-2026-norte']);
+  });
+});
+
+describe('calendário da saúde: doses de campanha (1.20.25)', () => {
+  it('"+ Campanha" com data aparece no dia; sem data, não', () => {
+    const membro = { id: 'm1', dataNascimento: '2020-01-01' };
+    let registro = comCampanha(null, { vacina: 'vip', data: '2026-10-11' });
+    registro = comCampanha(registro, { vacina: 'scr', data: null });
+    const outubro = vacinasNoMes([{ membro, registro }], 2026, 10, HOJE);
+    expect(outubro['2026-10-11']).toEqual([
+      expect.objectContaining({ titulo: 'Poliomielite (VIP/VOP) · campanha', tomada: true }),
+    ]);
+    expect(Object.values(outubro).flat().filter((v) => v.tomada)).toHaveLength(1);
+  });
+
+  it('gripe da criança: dose do início e de campanha', () => {
+    const membro = { id: 'm1', dataNascimento: '2022-01-10' };
+    let registro = comAplicacao(null, 'influenza', { data: '2023-04-10', inicio: true });
+    registro = comAplicacao(registro, 'influenza', { data: '2023-05-10', inicio: true });
+    registro = comAplicacao(registro, 'influenza', { data: '2026-04-15', inicio: false });
+    const titulo = (ano, mes, dia) => vacinasNoMes([{ membro, registro }], ano, mes, HOJE)[dia][0].titulo;
+    expect(titulo(2023, 4, '2023-04-10')).toBe('Gripe (Influenza) · início');
+    expect(titulo(2026, 4, '2026-04-15')).toBe('Gripe (Influenza) · campanha');
+  });
+});
+
+describe('outras vacinas em cartões (1.20.25)', () => {
+  it('junta o mesmo nome escrito de jeitos diferentes; título do primeiro registro', () => {
+    let r = comOutra(null, { nome: 'Raiva', data: '2026-03-10', onde: 'sus' });
+    r = comOutra(r, { nome: 'Febre tifoide', data: '2025-01-05' });
+    r = comOutra(r, { nome: ' raiva ', data: '2026-03-03' });
+    r = comOutra(r, { nome: 'RÁIVA', data: null });
+    const cartoes = cartoesDasOutras(r);
+    expect(cartoes.map((c) => c.nome)).toEqual(['Raiva', 'Febre tifoide']);
+    expect(cartoes[0].resumo.texto).toBe('3 doses');
+  });
+
+  it('doses da mais antiga para a mais nova, sem data no fim, e "+ Registrar" com o nome', () => {
+    let r = comOutra(null, { nome: 'Raiva', data: '2026-03-10', onde: 'particular' });
+    r = comOutra(r, { nome: 'raiva', data: null });
+    r = comOutra(r, { nome: 'Raiva', data: '2026-03-03' });
+    const [cartao] = cartoesDasOutras(r);
+    expect(cartao.celulas.map((c) => c.texto)).toEqual(['✓ 03/03/26', '✓ 10/03/26', '✓ Tomada', '+ Registrar']);
+    expect(cartao.celulas.map((c) => c.rotulo).slice(0, 3)).toEqual(['1ª dose', '2ª dose', '3ª dose']);
+    expect(cartao.celulas[1].detalhe).toBe('Particular');
+    expect(cartao.celulas[3].registrarOutra).toBe('Raiva');
+  });
+
+  it('sem outras vacinas, nenhum cartão', () => {
+    expect(cartoesDasOutras(null)).toEqual([]);
   });
 });
 

@@ -2106,11 +2106,23 @@ export const globalStyles = StyleSheet.create({
   calendarioDiaTexto: {
     color: colors.textPrimary
   },
+  // Dia dentro de uma campanha de vacinação (calendário da saúde, 1.20.25)
+  calendarioDiaCampanha: {
+    borderBottomWidth: 3,
+    borderBottomColor: colors.campaign,
+    borderRadius: 6
+  },
   saudeLegendaPassado: {
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.textSecondary
+  },
+  saudeLegendaCampanha: {
+    width: 14,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.campaign
   },
   // Ficha de saúde (ResumoFicha): telefone que liga, alergia em destaque e a
   // versão "Mostrar ficha" em letra grande

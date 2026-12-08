@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.20.25',
+    data: '2026-12-07',
+    texto: 'Vacinas: o app pergunta em que estado vocês moram (opcional) para mostrar as datas da campanha da sua região — no Norte, a campanha da gripe é em outra época. Dá para mudar no fim da aba Vacinas. O calendário da Saúde mostra o período da campanha (linha embaixo dos dias) e as doses de campanha no dia em que foram tomadas; a gripe diz se a dose foi do início ou de campanha. E as vacinas fora do calendário (raiva, febre tifoide...) ganharam cartão próprio na visão Por vacina, com "+ Registrar" para a próxima dose.',
+  },
+  {
     versao: '1.20.24',
     data: '2026-12-02',
     texto: 'Abertura: o app só começa a ser montado quando as formas terminam de encaixar. Antes, montar o app no meio da animação fazia o celular pular o final, e o app aparecia com as formas ainda brigando.',

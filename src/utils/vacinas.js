@@ -1,4 +1,4 @@
-import { VACINAS, calendarioDoPais } from '../data/calendarioVacinal';
+import { VACINAS, REGIOES_UF, calendarioDoPais } from '../data/calendarioVacinal';
 import { diasAte } from './saude';
 
 // Vacinas (1.19.0, 2026-11-25). Regras puras: o estado de cada dose para a
@@ -76,6 +76,24 @@ const naFaixa = (faixas, meses) =>
 
 export const campanhaAtiva = (campanhas, vacina, hoje) =>
   campanhas.find((c) => c.vacina === vacina && c.inicio <= hoje && hoje <= c.fim) || null;
+
+// Campanha por região (1.20.25, decisão do usuário): pelo estado do perfil
+// (`uf`). Sem estado, ou "prefiro não dizer" (null): as do resto do país,
+// como antes — o aviso diz que no Norte é diferente.
+export const regiaoDaUf = (uf) => (REGIOES_UF.norte.includes(uf) ? 'norte' : 'demais');
+export const campanhasDaRegiao = (campanhas, uf) => {
+  const regiao = regiaoDaUf(uf);
+  return campanhas.filter((c) => !c.regiao || c.regiao === regiao);
+};
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// "30/05" — ou só o mês, quando não há data oficial do dia ("julho").
+export const fimDaCampanha = (c) => (c.aproximado ? MESES[Number(c.fim.slice(5, 7)) - 1] : dataBR(c.fim));
+// Aviso no alto da aba Vacinas.
+export function avisoDaCampanha(c, uf) {
+  const ate = c.aproximado ? '' : ` até ${dataBR(c.fim)}/${c.fim.slice(0, 4)}`;
+  const semEstado = !uf && c.regiao === 'demais' ? ' No Norte, as datas são outras.' : '';
+  return `${c.nome}${ate}. ${c.onde}${semEstado}`;
+}
 
 // Última aplicação de uma vacina que se repete (sem data fica antes das datadas).
 function ultimaAplicacao(registro, recorrenteId) {
@@ -162,7 +180,7 @@ function segundaDoseQueFalta(rec, meses, registro, hoje, esquema) {
 }
 
 // Estado de uma vacina que se repete.
-function estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema) {
+function estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema, uf) {
   const ultima = ultimaAplicacao(registro, rec.id);
   const sus = naFaixa(rec.faixas, meses);
   const particular = !sus && naFaixa(rec.faixasParticular, meses);
@@ -173,11 +191,16 @@ function estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema) {
 
   if (rec.porCampanha) {
     const anoAtual = hoje.slice(0, 4);
+    const campanha = campanhaAtiva(campanhasDaRegiao(calendario.campanhas, uf), rec.vacina, hoje);
     if (ultima?.data?.startsWith(anoAtual)) return { estado: 'tomada', registro: ultima, quando: 'Tomada este ano' };
+    // 1.20.25: no Norte a campanha passa de um ano para o outro (nov–jul) —
+    // a dose desde o começo dela também vale.
+    if (campanha && ultima?.data && ultima.data >= campanha.inicio) {
+      return { estado: 'tomada', registro: ultima, quando: 'Tomada nesta campanha' };
+    }
     if (particular) return { estado: 'recomendada', registro: ultima };
-    const campanha = campanhaAtiva(calendario.campanhas, rec.vacina, hoje);
     return campanha
-      ? { estado: 'agora', registro: ultima, quando: `Campanha até ${dataBR(campanha.fim)}` }
+      ? { estado: 'agora', registro: ultima, quando: `Campanha até ${fimDaCampanha(campanha)}` }
       : { estado: 'proxima', registro: ultima, quando: 'Na próxima campanha' };
   }
 
@@ -193,7 +216,8 @@ function estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema) {
 //   { chave, tipo: 'dose'|'recorrente'|'gestacao', def, vacina, estado,
 //     registro, quando, rede }
 // `gestacao`: { id, dpp, ativa } da ficha (só conta se ativa).
-export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, pais }) {
+// `uf`: estado do perfil (1.20.25) — escolhe as campanhas da região.
+export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, pais, uf }) {
   const calendario = calendarioDoPais(pais);
   const registro = normalizar(bruto);
   const meses = idadeEmMeses(nascimento, hoje);
@@ -217,7 +241,7 @@ export function vacinasDoMembro({ nascimento, hoje, registro: bruto, gestacao, p
 
   calendario.recorrentes.forEach((rec) => {
     const esquema = esquemaDoRecorrente(rec, registro, nascimento, meses);
-    const r = estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema);
+    const r = estadoDoRecorrente(rec, meses, registro, calendario, hoje, esquema, uf);
     if (!r) return;
     itens.push({
       esquema,
@@ -619,6 +643,35 @@ export function vacinasPorVacina(itens, bruto) {
     });
 }
 
+// Vacinas fora do calendário em cartões (1.20.25, pedido do usuário): um
+// cartão por nome — "raiva" e "Raiva" são a mesma (sem maiúscula, acento ou
+// espaço a mais). Título = nome como foi escrito no primeiro registro. Doses da
+// mais antiga para a mais nova; sem data no fim. No fim, "+ Registrar".
+//   cartão: { id, nome, celulas, resumo }
+//   célula: { chave, outra, rotulo, texto, detalhe, estado } | { ..., registrarOutra: nome }
+const chaveDoNome = (nome) => semAcentoVacina(nome).replace(/\s+/g, ' ');
+export function cartoesDasOutras(bruto) {
+  const grupos = new Map();
+  normalizar(bruto).outras.forEach((o) => {
+    const k = chaveDoNome(o.nome);
+    if (!grupos.has(k)) grupos.set(k, { id: `outra-${k}`, nome: o.nome, doses: [] });
+    grupos.get(k).doses.push(o);
+  });
+  return [...grupos.values()].map((g) => {
+    const doses = [...g.doses].sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
+    const celulas = doses.map((o, i) => ({
+      chave: `outra-${o.id}`,
+      outra: o,
+      rotulo: doses.length > 1 ? `${i + 1}ª dose` : 'Dose',
+      texto: textoTomada(o),
+      detalhe: o.onde === 'particular' ? 'Particular' : o.onde === 'sus' ? 'SUS' : null,
+      estado: 'tomada',
+    }));
+    celulas.push({ chave: `${g.id}-nova`, rotulo: '', texto: '+ Registrar', detalhe: null, estado: 'registrar', registrarOutra: g.nome });
+    return { id: g.id, nome: g.nome, celulas, resumo: { texto: doses.length === 1 ? '1 dose' : `${doses.length} doses`, tom: 'ok' } };
+  });
+}
+
 // Tem alguma dose roxa (recomendada na rede particular)? — para a legenda.
 export const temRecomendadaParticular = (itens) => itens.some((i) => i.estado === 'recomendada');
 
@@ -647,10 +700,22 @@ export function vacinasNoMes(pessoas, ano, mes, hoje, pais) {
           : 'Vacina';
       por(dados.data, { ...base, chave, titulo: nome, tomada: true });
     });
+    // 1.20.25: gripe diz se a dose é do início ou de campanha (esquemaDoRecorrente)
+    const meses = idadeEmMeses(membro.dataNascimento, hoje);
     registro.aplicacoes.forEach((a) => {
       const rec = calendario.recorrentes.find((r) => r.id === a.recorrente);
-      por(a.data, { ...base, chave: a.id, titulo: VACINAS[rec?.vacina]?.nome || 'Vacina', tomada: true });
+      const nome = VACINAS[rec?.vacina]?.nome || 'Vacina';
+      let tipo = '';
+      if (rec?.duasDosesAte !== undefined) {
+        const esquema = esquemaDoRecorrente(rec, registro, membro.dataNascimento, meses);
+        tipo = esquema.inicio.some((x) => x.id === a.id) ? ' · início' : ' · campanha';
+      }
+      por(a.data, { ...base, chave: a.id, titulo: `${nome}${tipo}`, tomada: true });
     });
+    // 1.20.25: doses extras de campanha (+ Campanha: pólio, sarampo, COVID)
+    registro.campanhas.forEach((x) =>
+      por(x.data, { ...base, chave: x.id, titulo: `${VACINAS[x.vacina]?.nome || 'Vacina'} · campanha`, tomada: true })
+    );
     registro.outras.forEach((o) => por(o.data, { ...base, chave: o.id, titulo: o.nome, tomada: true }));
     if (membro.dataNascimento) {
       calendario.doses
@@ -664,4 +729,28 @@ export function vacinasNoMes(pessoas, ano, mes, hoje, pais) {
     }
   });
   return dias;
+}
+
+// Campanhas no calendário da saúde (1.20.25, decisão do usuário): os dias do
+// mês dentro de cada campanha da região (só as com data certa) e as
+// aproximadas que pegam o mês (essas só viram aviso, sem dias marcados).
+// Valem para a região, não para uma pessoa: não dependem do filtro.
+const doisDigitos = (n) => String(n).padStart(2, '0');
+export function campanhasNoMes(ano, mes, uf, pais) {
+  const primeiro = `${ano}-${doisDigitos(mes)}-01`;
+  const ultimo = `${ano}-${doisDigitos(mes)}-${doisDigitos(new Date(ano, mes, 0).getDate())}`;
+  const dias = {};
+  const aproximadas = [];
+  campanhasDaRegiao(calendarioDoPais(pais).campanhas, uf).forEach((c) => {
+    if (c.fim < primeiro || c.inicio > ultimo) return;
+    if (c.aproximado) {
+      aproximadas.push(c);
+      return;
+    }
+    const ate = c.fim < ultimo ? c.fim : ultimo;
+    for (let d = c.inicio > primeiro ? c.inicio : primeiro; d <= ate; d = somarDias(d, 1)) {
+      (dias[d] = dias[d] || []).push(c);
+    }
+  });
+  return { dias, aproximadas };
 }
