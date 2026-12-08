@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.0',
+    data: '2026-12-07',
+    texto: 'Saúde e Gestação liberadas para todos: consultas e exames, vacinas (calendário do SUS e da SBIm), ficha, medidas e gráficos de crescimento, desenvolvimento da criança e o acompanhamento da gestação semana a semana. Abra pelo card Saúde na tela inicial.',
+  },
+  {
     versao: '1.20.25',
     data: '2026-12-07',
     texto: 'Vacinas: o app pergunta em que estado vocês moram (opcional) para mostrar as datas da campanha da sua região — no Norte, a campanha da gripe é em outra época. Dá para mudar no fim da aba Vacinas. O calendário da Saúde mostra o período da campanha (linha embaixo dos dias) e as doses de campanha no dia em que foram tomadas; a gripe diz se a dose foi do início ou de campanha. E as vacinas fora do calendário (raiva, febre tifoide...) ganharam cartão próprio na visão Por vacina, com "+ Registrar" para a próxima dose.',

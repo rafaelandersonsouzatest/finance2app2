@@ -275,7 +275,7 @@ Conforme `git status` no momento desta análise:
   (criar/renomear pelo nome, com sugestões). Liberação em `config/recursosEmTeste.js`; quem não é testador não vê os
   dois módulos (nem como "em breve"). Coleções cobertas pela regra de subcoleções e incluídas na exclusão de conta.
 
-## 5.5 Módulo Saúde — entrega 1a: consultas e exames + primeiro acesso e ficha (🚧 2026-11-25, só testador, a testar 1.17.0)
+## 5.5 Módulo Saúde — entrega 1a: consultas e exames + primeiro acesso e ficha (🚧 2026-11-25; ✅ Saúde e Gestação liberadas para todos na 1.21.0, 2026-12-07)
 
 - **Tela Saúde** (`SaudeScreen`): "Próximos" (até 5, de todos os membros; tocar abre o item na tela do membro) e
   "Família" — um card por membro (avatar, "Próximo: Pediatra · amanhã" / "Nada agendado") + "Cadastrar membro" (leva a
