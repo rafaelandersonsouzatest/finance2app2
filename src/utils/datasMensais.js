@@ -31,3 +31,26 @@ export function vencimentosDasParcelas(dataBase, quantidade, { dia = dataBase.ge
     dataNoMes(dataBase.getFullYear(), dataBase.getMonth() + 1 + mesesDepois + i, dia)
   );
 }
+
+// Cartão: quantos meses depois do mês da compra vence a 1ª parcela (2026-12-10,
+// bug encontrado pelo usuário: cartão que fecha 26 e vence 3 tinha a 1ª
+// parcela de uma compra de 20/10 vencendo em 03/10 — antes da compra; tudo um
+// mês adiantado). Regra (decisão do usuário: como na maioria dos bancos):
+//   1. a compra entra na fatura que fecha no próximo dia de fechamento —
+//      compra ANTES do dia do fechamento fecha neste mês; NO dia do fechamento
+//      ou depois, no mês seguinte (o "melhor dia de compra" é o do fechamento);
+//   2. a fatura vence no primeiro dia de vencimento depois do fechamento:
+//      no mesmo mês se o vencimento for depois do fechamento (fecha 8, vence
+//      15), no mês seguinte se não (fecha 26, vence 3).
+// Fechamento que não existe no mês (31 em fevereiro) vira o último dia dele.
+// `diaFechamento` ≤ 0 (estimativa "vencimento − 7" de cartão sem cadastro,
+// com vencimento até o dia 7) = dias antes do fim do mês anterior: vira
+// `diaFechamento + 30`.
+export function mesesAteOPrimeiroVencimento(dataCompra, diaFechamento, diaVencimento) {
+  const fechamento = diaFechamento > 0 ? diaFechamento : diaFechamento + 30;
+  const ano = dataCompra.getFullYear();
+  const mes = dataCompra.getMonth() + 1;
+  const fechaNesteMes = dataCompra.getDate() < Math.min(fechamento, ultimoDiaDoMes(mes, ano));
+  const venceNoMesSeguinteAoFechamento = diaVencimento <= fechamento;
+  return (fechaNesteMes ? 0 : 1) + (venceNoMesSeguinteAoFechamento ? 1 : 0);
+}

@@ -432,7 +432,31 @@ Conforme `git status` no momento desta análise:
     acesso da Saúde ("Continuar" desligado), Ficha ("Salvar" desligado) e Editar membro (não grava).
   - **Aviso no primeiro acesso vindo da Gestação (1.21.2):** `ConfigurarSaude` com `vindoDaGestacao` mostra que ali vai
     o dia em que cada um nasceu, inclusive a gestante.
+- **Estado de cada um (1.21.3, 2026-12-09, não publicada, a testar):** o usuário não achou onde mudar o estado (só
+  aparecia num card da aba Vacinas). Agora: linha "Campanhas de vacinação: X · Mudar" na tela da Saúde (com quem mora
+  em outro estado), "Estado da família" no Menu → Conta, linha "Estado onde mora" na Ficha (não no "Mostrar ficha") e
+  no fim da aba Vacinas (o card grande do topo saiu). Pergunta única para quem já usava (`dicasVistas`
+  `perguntarEstado`, conta ao abrir — "Agora não" também), com **"Todos da família moram em X?"** (decisão do usuário:
+  pode haver membros em estados diferentes) → `fichasSaude/{id}.uf`. Escolher para alguém o mesmo estado da família
+  não cria estado próprio (`ufParaFicha`: acompanha a família). Mudar o estado da família (tela da Saúde, Conta)
+  pergunta a quem tem estado próprio "continua lá ou vai junto?" ("continua" marcado; `quemPerguntarAoMudar`/
+  `mudancasAoMudarFamilia`). Lembrete (`estadoPendente`, só quem nunca respondeu): bolinha na linha da Saúde e
+  "Falta responder" na Ficha — não nos cards dos membros nem no card da tela inicial (decisão do usuário).
+  Ver `ARQUITETURA.md` (Saúde, Estado onde mora).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
+
+**🐞 Cartões: 1ª parcela um mês adiantada (1.21.4, 2026-12-10, a testar) — prioridade alta.**
+Achado pelo usuário: cartão que fecha 26 e vence 3, compra de 20/10 → 1ª parcela gravada em 03/10 (antes da compra).
+O cálculo (`useCartoes.addCartao`) só olhava compra antes/depois do fechamento e não somava o mês quando o vencimento
+cai no mês seguinte ao fechamento (vencimento ≤ fechamento). Afeta toda compra em cartão cadastrado assim; cartão sem
+cadastro (estimativa vencimento − 7) errava só nas compras entre o fechamento estimado e o fim do mês. Agora
+`mesesAteOPrimeiroVencimento` (`utils/datasMensais.js`, testado). Regra do usuário: compra NO dia do fechamento vai para
+a fatura seguinte (como na maioria dos bancos). **Passo 2 (opção B do usuário):** correção única das compras já
+gravadas (`utils/corrigirVencimentosCartao.js` — `planoDeCorrecao`, testado; `hooks/useCorrecaoVencimentoCartao.js`,
+chamado na `InicioScreen`; marca `correcoesFeitas: ['vencimentoCartao']` no perfil; sem internet tenta de novo). Só
+mexe na compra cuja 1ª parcela está onde a regra antiga a poria; o **"pago" fica no mês** (a pessoa pagou a fatura
+daquele mês); compra com parcela adiantada ou com pagamento num mês que sairia fica de fora e vai para "confira à
+mão" no aviso único.
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
   por foto/PDF e anexos. Ver `ROADMAP.md`.

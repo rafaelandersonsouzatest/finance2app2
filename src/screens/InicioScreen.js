@@ -14,6 +14,7 @@ import { useProximosEventos } from '../hooks/useEventosFinanceiros';
 import { resumoDoMes } from '../utils/resumoInicio';
 import CabecalhoUsuario from '../components/CabecalhoUsuario';
 import AlertaModal from '../components/AlertaModal';
+import { useCorrecaoVencimentoCartao } from '../hooks/useCorrecaoVencimentoCartao';
 import { useAuth } from '../auth/useAuth';
 import { recursoLiberado } from '../config/recursosEmTeste';
 import SeloTestador from '../components/SeloTestador';
@@ -88,6 +89,8 @@ export default function InicioScreen({ navigation }) {
     !carregandoMembros &&
     !carregandoFichas &&
     avisoSaudeNovo(assinaturaPendenciasSaude(membros, fichas, consentiuSaude(profile)), profile);
+  // 1.21.4: correção única das parcelas de cartão um mês adiantadas + aviso.
+  const { aviso: avisoCorrecao, fecharAviso: fecharAvisoCorrecao } = useCorrecaoVencimentoCartao();
   // Módulo "em breve" tocado: mostra a frase do que ele vai fazer.
   const [previa, setPrevia] = useState(null);
   // Modo de organizar os módulos (segurar um módulo liga; "Pronto" desliga).
@@ -300,6 +303,15 @@ export default function InicioScreen({ navigation }) {
         icone={previa?.icone}
         corIcone={colors.primary}
         textoBotao="Legal!"
+      />
+      <AlertaModal
+        visible={!!avisoCorrecao && !previa}
+        onClose={fecharAvisoCorrecao}
+        titulo={avisoCorrecao?.titulo || ''}
+        mensagem={avisoCorrecao?.mensagem || ''}
+        icone="credit-card-check-outline"
+        corIcone={colors.primary}
+        textoBotao="Entendi"
       />
     </SafeAreaView>
   );

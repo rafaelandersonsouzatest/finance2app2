@@ -18,7 +18,7 @@ import { getBasePath } from '../utils/firestorePaths';
 import { colors } from '../styles/colors';
 import { normalizarParaISO } from '../utils/formatarData';
 import { ordenarCartoes } from '../utils/ordenarLancamentos';
-import { vencimentosDasParcelas } from '../utils/datasMensais';
+import { vencimentosDasParcelas, mesesAteOPrimeiroVencimento } from '../utils/datasMensais';
 import { vencimentoCartaoPorNome } from '../utils/datasPadrao';
 import { parseBRL } from '../utils/formatarValor';
 import { dividirValorIgualmente, somarParcelas } from '../utils/parcelamento';
@@ -193,12 +193,10 @@ export const useCartoes = (month, year) => {
       // achado de baixa severidade já catalogado) só para quem já cadastrou
       // o cartão; sem isso, comportamento antigo preservado.
       const diaFechamento = cartaoCadastrado?.diaFechamento || diaVencimento - 7;
-      const dataFechamentoEstimada = new Date(
-        dataBase.getFullYear(),
-        dataBase.getMonth(),
-        diaFechamento
-      );
-      const mesOffset = dataBase > dataFechamentoEstimada ? 1 : 0;
+      // Fatura e vencimento da 1ª parcela (2026-12-10): antes não contava o
+      // vencimento no mês seguinte ao fechamento (fecha 26, vence 3) e a
+      // parcela saía um mês adiantada. Regra em utils/datasMensais.js.
+      const mesOffset = mesesAteOPrimeiroVencimento(dataBase, diaFechamento, diaVencimento);
 
       // Dia de vencimento que não existe no mês vira o último dia dele; antes
       // `setMonth` sobre uma compra do dia 29–31 transbordava e pulava

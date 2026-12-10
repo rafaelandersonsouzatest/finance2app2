@@ -1,4 +1,4 @@
-import { dataNoMes, ultimoDiaDoMes, vencimentosDasParcelas } from '../datasMensais';
+import { dataNoMes, ultimoDiaDoMes, vencimentosDasParcelas, mesesAteOPrimeiroVencimento } from '../datasMensais';
 import { gerarDataComDia } from '../gerarDataComDia';
 import { normalizarParaISO } from '../formatarData';
 
@@ -71,5 +71,47 @@ describe('gerarDataComDia — lançamento fixo de modelo', () => {
 
   it('dia normal continua igual', () => {
     expect(gerarDataComDia(5, 10, 2026)).toBe('2026-10-05');
+  });
+});
+
+describe('mesesAteOPrimeiroVencimento — 1ª parcela do cartão (2026-12-10)', () => {
+  const d = (iso) => new Date(`${iso}T00:00:00`);
+  const primeiras = (compra, fecha, vence, n = 3) =>
+    vencimentosDasParcelas(d(compra), n, { dia: vence, mesesDepois: mesesAteOPrimeiroVencimento(d(compra), fecha, vence) }).map(
+      (x) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}/${x.getFullYear()}`
+    );
+
+  it('caso do usuário: fecha 26, vence 3, compra 20/10 → 1ª em 03/11 (não 03/10)', () => {
+    expect(primeiras('2026-10-20', 26, 3)).toEqual(['03/11/2026', '03/12/2026', '03/01/2027']);
+  });
+  it('fecha 26, vence 3, compra depois do fechamento → fatura de novembro, vence 03/12', () => {
+    expect(primeiras('2026-10-28', 26, 3, 1)).toEqual(['03/12/2026']);
+  });
+  it('compra no dia do fechamento vai para a fatura seguinte (como na maioria dos bancos)', () => {
+    expect(primeiras('2026-10-26', 26, 3, 1)).toEqual(['03/12/2026']);
+    expect(primeiras('2026-10-25', 26, 3, 1)).toEqual(['03/11/2026']);
+    expect(primeiras('2026-10-08', 8, 15, 1)).toEqual(['15/11/2026']);
+  });
+  it('vencimento depois do fechamento no mesmo mês (fecha 8, vence 15) continua como antes', () => {
+    expect(primeiras('2026-10-05', 8, 15, 1)).toEqual(['15/10/2026']);
+    expect(primeiras('2026-10-20', 8, 15, 1)).toEqual(['15/11/2026']);
+  });
+  it('virada de ano: compra em dezembro', () => {
+    expect(primeiras('2026-12-20', 26, 3, 2)).toEqual(['03/01/2027', '03/02/2027']);
+    expect(primeiras('2026-12-27', 26, 3, 1)).toEqual(['03/02/2027']);
+  });
+  it('fechamento no dia 31: em fevereiro vira o último dia', () => {
+    expect(primeiras('2027-02-27', 31, 10, 1)).toEqual(['10/03/2027']);
+    expect(primeiras('2027-02-28', 31, 10, 1)).toEqual(['10/04/2027']);
+  });
+  it('vencimento no dia 31 depois de fechar no 24: segura no último dia do mês', () => {
+    expect(primeiras('2027-01-20', 24, 31, 2)).toEqual(['31/01/2027', '28/02/2027']);
+  });
+  it('cartão sem cadastro (fechamento estimado = vencimento − 7, pode dar ≤ 0)', () => {
+    // vence 3 → fecha ~26 do mês anterior
+    expect(primeiras('2026-10-20', 3 - 7, 3, 1)).toEqual(['03/11/2026']);
+    expect(primeiras('2026-10-28', 3 - 7, 3, 1)).toEqual(['03/12/2026']);
+    // vence 15 → fecha 8
+    expect(primeiras('2026-10-05', 15 - 7, 15, 1)).toEqual(['15/10/2026']);
   });
 });

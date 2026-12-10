@@ -20,6 +20,16 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.4',
+    data: '2026-12-10',
+    texto: 'Cartões: conserto no cálculo das parcelas. Em cartão que vence no mês seguinte ao fechamento (por exemplo, fecha dia 26 e vence dia 3), a 1ª parcela saía um mês adiantada — às vezes antes da própria compra. Agora segue a regra dos bancos: compra até a véspera do fechamento entra na fatura do mês; no dia do fechamento ou depois, na seguinte; e a fatura vence no primeiro vencimento depois do fechamento. As compras que já estavam com as datas erradas são corrigidas sozinhas, uma vez, ao abrir o app — os meses que você já pagou continuam pagos — e um aviso mostra o que mudou (compras com parcela adiantada ficam de fora, para conferir à mão).',
+  },
+  {
+    versao: '1.21.3',
+    data: '2026-12-09',
+    texto: 'Saúde: o estado onde vocês moram (que escolhe as datas das campanhas de vacinação) ficou fácil de achar: aparece na tela da Saúde, embaixo da Família, no Menu → Conta e na Ficha de cada pessoa, sempre com "Mudar". Quem ainda não tinha respondido recebe a pergunta uma vez só, junto com "Todos da família moram nesse estado?": quem mora em outro estado ganha o seu, e as vacinas e o calendário passam a usar as campanhas da região de cada um. Ao mudar o estado da família, o app pergunta se quem mora em outro estado continua lá ou vai junto. Enquanto ninguém responde, uma bolinha lembra na tela da Saúde e na Ficha.',
+  },
+  {
     versao: '1.21.2',
     data: '2026-12-08',
     texto: 'Gestação: quem chega à configuração da Saúde pela Gestação vê um aviso de que ali vai o dia em que cada pessoa nasceu, inclusive a gestante, e que a data prevista do parto vem logo depois.',

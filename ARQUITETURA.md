@@ -1008,6 +1008,13 @@ em `utils/datasPadrao.js`, `colors.byInstitution` lido em 4 lugares com fallback
 e uma heurística de ícone por `.includes()` em `GastoCartaoCard.js`) — não escalava para
 usuários com bancos diferentes dos 3 hardcoded (Nubank/Inter/C6).
 
+> **1ª parcela da compra no cartão (1.21.4, 2026-12-10):** `mesesAteOPrimeiroVencimento`
+> (`utils/datasMensais.js`) — compra antes do dia do fechamento fecha neste mês, no dia ou depois no
+> seguinte; vence no primeiro vencimento depois do fechamento (vencimento ≤ fechamento = mês seguinte).
+> Antes, esse segundo mês não era somado (parcelas um mês adiantadas). As compras antigas foram
+> corrigidas uma vez por `useCorrecaoVencimentoCartao` (`utils/corrigirVencimentosCartao.js`, flag
+> `correcoesFeitas` no perfil) — o "pago" fica no mês, não na parcela.
+
 ### 16.1 Escolha de nome da coleção: `carteira`, não `cartoes`
 
 Decisão tomada em conversa com o usuário antes de escrever qualquer código: o nome óbvio
@@ -2096,6 +2103,14 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
 - **Ficha:** `users/{uid}/fichasSaude/{membroId}` (`hooks/useFichasSaude.js`, id = id do membro; existir = passou pelo
   primeiro acesso). A data de nascimento fica no **membro** (`dataNascimento`), porque ordena os membros no app todo
   (`ordenarMembros`, aplicada dentro do `useMembros`). Consentimento LGPD no perfil (`consentimentoSaude`).
+- **Estado onde mora (campanhas de vacinação, 1.20.25 / 1.21.3):** o da família no perfil (`users/{uid}.uf`); quem
+  mora em outro estado tem `uf` na **ficha** (`fichasSaude/{id}.uf`; `null` = prefere não dizer; sem o campo = o da
+  família — `definirEstado` apaga com `deleteField`). Qual vale: `ufDoMembro` (`utils/vacinas.js`); calendário em
+  "Todos" junta as regiões da família (`campanhasNoMes` aceita lista). Perguntado uma vez só (`dicasVistas`
+  `perguntarEstado`: primeiro acesso ou janela ao entrar na Saúde, com "Todos moram em X?" — `OutrosEstados`,
+  `estadosParaSalvar`); depois, `EstadoModal` pelo "Mudar" (tela da Saúde, Menu → Conta, Ficha, aba Vacinas).
+  Regra: o mesmo estado da família nunca é gravado na ficha (`ufParaFicha`); mudar o da família pergunta a quem tem
+  estado próprio se vai junto (`confirmar="mudanca"`, `mudancasAoMudarFamilia`).
 - **Consulta ↔ lançamento:** `financasRef` na consulta; `addGasto` devolve o id e `addCartao` devolve
   `{idCompra, parcelaId, parcelas}`. `mudancasParaFinancas` decide o que levar ao editar.
 - **Gestação (1.20.0):** `users/{uid}/gestacoes/{id}` — uma por gestação, com ultrassons, contrações, movimentos e
