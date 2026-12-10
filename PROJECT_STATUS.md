@@ -640,6 +640,11 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
 3. Finalizar e commitar o fluxo de onboarding em andamento.
 4. Limpar código morto e dependências não usadas (baixo risco, alto ganho de clareza).
 5. Só então avançar para os itens estruturais maiores (unificação de hooks, unificação Criação/Edição) descritos em `ARQUITETURA.md`.
+6. **Usar a coleção de avisos** (`users/{uid}/avisos`, `hooks/useAvisos.js`, desde a 1.21.5 — pedido do usuário em
+   2026-12-10: "não esquecer de usar"). Hoje só a correção das datas do cartão grava lá. Todo aviso que a pessoa
+   precisa poder **rever depois** (não só um alerta que some) deve ir para essa coleção com um `tipo` novo + um item
+   na Central de Avisos, em vez de inventar outro lugar. Candidatos: lembretes de vacina/consulta da Saúde, compras
+   para conferir, convites/avisos de módulos novos. Ver `ARQUITETURA.md` seção 16 (nota da 1.21.4/1.21.5).
 
 ## 8. Sprint 2 (✅ implementada em 2026-07-27) — Menu do Usuário / Hub de Configurações
 
