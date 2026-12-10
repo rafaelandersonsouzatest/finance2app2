@@ -645,6 +645,15 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
    precisa poder **rever depois** (não só um alerta que some) deve ir para essa coleção com um `tipo` novo + um item
    na Central de Avisos, em vez de inventar outro lugar. Candidatos: lembretes de vacina/consulta da Saúde, compras
    para conferir, convites/avisos de módulos novos. Ver `ARQUITETURA.md` seção 16 (nota da 1.21.4/1.21.5).
+7. **Ideia (2026-12-10, escolhida pelo usuário entre A/B, não iniciar sem alinhar): "Recalcular datas pelo cartão"**
+   no detalhe de qualquer compra no cartão — refaz as datas pela regra `mesesAteOPrimeiroVencimento` com os dias
+   atuais do cartão, com **prévia** parcela por parcela (hoje → depois) e "Corrigir". Regras já combinadas:
+   o "pago" fica no mês (como na correção da 1.21.4); pagamento num mês que sai da compra → perguntar "Passar o
+   pagamento para <1º mês>" (marcado) ou "Desmarcar"; parcela adiantada mantém tudo do pagamento (mês pago, valor,
+   desconto) e só o vencimento original anda; grava "Datas corrigidas" na Linha do Tempo. Os avisos "para conferir"
+   da Central de Avisos ganham "Corrigir esta compra" usando o mesmo fluxo. Serve também para: cartão que mudou o
+   dia de fechamento/vencimento, compra de "Outro cartão" que depois foi cadastrado. Quando fazer: no segundo caso
+   real ou quando alguém mudar os dias de um cartão com compras. Base: `utils/corrigirVencimentosCartao.js`.
 
 ## 8. Sprint 2 (✅ implementada em 2026-07-27) — Menu do Usuário / Hub de Configurações
 
