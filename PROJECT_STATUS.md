@@ -432,7 +432,7 @@ Conforme `git status` no momento desta análise:
     acesso da Saúde ("Continuar" desligado), Ficha ("Salvar" desligado) e Editar membro (não grava).
   - **Aviso no primeiro acesso vindo da Gestação (1.21.2):** `ConfigurarSaude` com `vindoDaGestacao` mostra que ali vai
     o dia em que cada um nasceu, inclusive a gestante.
-- **Estado de cada um (1.21.3, 2026-12-09, não publicada, a testar):** o usuário não achou onde mudar o estado (só
+- **Estado de cada um (1.21.3, PUBLICADA 2026-12-10 nos 3 junto com a 1.21.4, a testar):** o usuário não achou onde mudar o estado (só
   aparecia num card da aba Vacinas). Agora: linha "Campanhas de vacinação: X · Mudar" na tela da Saúde (com quem mora
   em outro estado), "Estado da família" no Menu → Conta, linha "Estado onde mora" na Ficha (não no "Mostrar ficha") e
   no fim da aba Vacinas (o card grande do topo saiu). Pergunta única para quem já usava (`dicasVistas`
@@ -445,7 +445,7 @@ Conforme `git status` no momento desta análise:
   Ver `ARQUITETURA.md` (Saúde, Estado onde mora).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 
-**🐞 Cartões: 1ª parcela um mês adiantada (1.21.4, 2026-12-10, a testar) — prioridade alta.**
+**🐞 Cartões: 1ª parcela um mês adiantada (1.21.4, PUBLICADA 2026-12-10 nos 3, `ea162f4`, a testar) — prioridade alta.**
 Achado pelo usuário: cartão que fecha 26 e vence 3, compra de 20/10 → 1ª parcela gravada em 03/10 (antes da compra).
 O cálculo (`useCartoes.addCartao`) só olhava compra antes/depois do fechamento e não somava o mês quando o vencimento
 cai no mês seguinte ao fechamento (vencimento ≤ fechamento). Afeta toda compra em cartão cadastrado assim; cartão sem
