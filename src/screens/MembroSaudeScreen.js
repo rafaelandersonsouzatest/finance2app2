@@ -26,7 +26,10 @@ import {
   ultimaVez,
   medidasDoMembro,
 } from '../utils/saude';
-import { semanasDeGestacao, idadeEmMeses } from '../utils/vacinas';
+import { semanasDeGestacao, idadeEmMeses, ufDoMembro, ufParaFicha, estadoPendente } from '../utils/vacinas';
+import { nomeDoEstado } from '../data/estados';
+import { useAuth } from '../auth/useAuth';
+import EstadoModal from '../components/saude/EstadoModal';
 import { mostraDesenvolvimento, resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
@@ -71,8 +74,13 @@ import AvisoDesfazer from '../components/AvisoDesfazer';
 export default function MembroSaudeScreen({ route, navigation }) {
   const { membroId, abrirItemId, novaData, novoPreNatal, aba: abaInicial } = route.params || {};
   const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
-  const { fichas, fichaDe, salvarFicha, loading: carregandoFichas } = useFichasSaude();
+  const { fichas, fichaDe, salvarFicha, definirEstado, loading: carregandoFichas } = useFichasSaude();
   const ficha = fichaDe(membroId);
+  // Estado do membro (1.21.3): o da ficha, se mora em outro estado; senão, o da família.
+  const { profile } = useAuth();
+  const ufFamilia = profile?.uf;
+  const uf = ufDoMembro(ufFamilia, ficha);
+  const [estadoVisivel, setEstadoVisivel] = useState(false);
   // Gestação (1.20.0): mora no módulo Gestação (coleção gestacoes); a da Ficha
   // (1.19.0) é copiada para lá sozinha, com o mesmo id.
   const { ativaDe } = useGestacoes(fichas);
@@ -144,6 +152,16 @@ export default function MembroSaudeScreen({ route, navigation }) {
   }, [novaData, carregandoFichas, !!membro]);
 
   const mostrarErro = (mensagem) => abrirDepoisDeFechar(() => setErro(mensagem));
+
+  const abrirEstado = () => {
+    vibrarLeve();
+    setEstadoVisivel(true);
+  };
+  const salvarEstado = ({ uf: novo }) => {
+    setEstadoVisivel(false);
+    // O mesmo estado da família = acompanha a família (não grava estado próprio).
+    definirEstado(membroId, ufParaFicha(novo, ufFamilia)).catch(() => mostrarErro('Não foi possível salvar o estado. Confira a internet e tente de novo.'));
+  };
 
   const abrir = (item) => {
     vibrarLeve();
@@ -470,6 +488,8 @@ export default function MembroSaudeScreen({ route, navigation }) {
             hoje={hoje}
             aoSalvar={(novo) => salvarRegistro(membroId, novo)}
             aoErro={mostrarErro}
+            uf={uf}
+            aoMudarEstado={abrirEstado}
           />
         </ScrollView>
 
@@ -500,7 +520,13 @@ export default function MembroSaudeScreen({ route, navigation }) {
               <Text style={globalStyles.listItemSubtitle}>Sem plano de saúde (consultas vêm como SUS).</Text>
             ) : null}
 
-            <ResumoFicha membro={membro} ficha={ficha} hoje={hoje} ultimaMedida={medidasDoMembro(itens, membroId, ficha)[0]} />
+            <ResumoFicha
+              membro={membro}
+              ficha={ficha}
+              hoje={hoje}
+              ultimaMedida={medidasDoMembro(itens, membroId, ficha)[0]}
+              estado={{ uf, daFamilia: ficha?.uf === undefined, pendente: estadoPendente(ufFamilia, ficha), aoMudar: abrirEstado }}
+            />
 
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
@@ -661,6 +687,16 @@ export default function MembroSaudeScreen({ route, navigation }) {
         ocupado={salvando}
         aoSalvar={salvarFichaDoMembro}
         aoFechar={() => setFichaVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+
+      <EstadoModal
+        visivel={estadoVisivel}
+        titulo={`Estado de ${membro?.nome || ''}`}
+        valor={ficha?.uf}
+        familia={nomeDoEstado(ufFamilia) || ''}
+        aoSalvar={salvarEstado}
+        aoFechar={() => setEstadoVisivel(false)}
         onDismiss={aoTerminarDeFechar}
       />
 

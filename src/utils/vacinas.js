@@ -85,6 +85,50 @@ export const campanhasDaRegiao = (campanhas, uf) => {
   const regiao = regiaoDaUf(uf);
   return campanhas.filter((c) => !c.regiao || c.regiao === regiao);
 };
+// Estado de um membro (1.21.3, decisão do usuário: alguém da família pode
+// morar em outro estado): o da ficha de saúde dele, se tiver; senão, o da
+// família (`uf` do perfil). Na ficha, `null` = "prefiro não dizer" — não herda
+// o da família; sem o campo = "o mesmo da família".
+export const ufDoMembro = (ufFamilia, ficha) => (ficha && ficha.uf !== undefined ? ficha.uf : ufFamilia);
+// O que gravar na ficha (1.21.3, decisão do usuário): escolher o mesmo estado
+// da família não cria estado próprio — a pessoa continua acompanhando a família
+// (senão, quando a família mudasse, ela ficaria para trás sem ninguém notar).
+export const ufParaFicha = (uf, ufFamilia) => (uf === ufFamilia ? undefined : uf);
+// Lembrete (bolinha): ninguém respondeu o estado (nem "prefiro não dizer").
+export const estadoPendente = (ufFamilia, ficha) => ufDoMembro(ufFamilia, ficha) === undefined;
+// Membros que moram em outro estado (ficha com `uf` diferente do da família).
+export const membrosEmOutroEstado = (membros, fichas, ufFamilia) =>
+  membros.filter((m) => {
+    const ficha = fichas.find((f) => f.id === m.id);
+    return ficha && ficha.uf !== undefined && ficha.uf !== ufFamilia;
+  });
+// O que gravar nas fichas depois de "Todos moram em X?" (1.21.3), com X = `ufFamilia`.
+// `todos`: true = ninguém fica com estado próprio (apaga os que havia);
+// false = `outros` ({ membroId: uf }) diz quem mora em outro estado.
+// Devolve só o que muda: [{ membroId, uf }] (uf undefined = apagar o campo).
+export function estadosParaSalvar(membros, fichas, ufFamilia, todos, outros = {}) {
+  const mudancas = [];
+  membros.forEach((m) => {
+    const atual = fichas.find((f) => f.id === m.id)?.uf;
+    const escolhido = !todos && Object.prototype.hasOwnProperty.call(outros, m.id) ? outros[m.id] : undefined;
+    const novo = ufParaFicha(escolhido, ufFamilia);
+    if (novo !== atual) mudancas.push({ membroId: m.id, uf: novo });
+  });
+  return mudancas;
+}
+// A família mudou de estado (1.21.3, decisão do usuário): quem tem estado
+// próprio é perguntado se continua onde mora ou vai junto. Quem já mora no
+// estado novo não é perguntado: volta a acompanhar a família sozinho.
+export const quemPerguntarAoMudar = (membros, fichas, ufNovo) =>
+  membrosEmOutroEstado(membros, fichas, ufNovo);
+// `vaoJunto`: ids de quem respondeu "vai junto". Devolve [{ membroId, uf: undefined }].
+export const mudancasAoMudarFamilia = (membros, fichas, ufNovo, vaoJunto = []) =>
+  membros
+    .filter((m) => {
+      const uf = fichas.find((f) => f.id === m.id)?.uf;
+      return uf !== undefined && (uf === ufNovo || vaoJunto.includes(m.id));
+    })
+    .map((m) => ({ membroId: m.id, uf: undefined }));
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 // "30/05" — ou só o mês, quando não há data oficial do dia ("julho").
 export const fimDaCampanha = (c) => (c.aproximado ? MESES[Number(c.fim.slice(5, 7)) - 1] : dataBR(c.fim));
@@ -734,14 +778,18 @@ export function vacinasNoMes(pessoas, ano, mes, hoje, pais) {
 // Campanhas no calendário da saúde (1.20.25, decisão do usuário): os dias do
 // mês dentro de cada campanha da região (só as com data certa) e as
 // aproximadas que pegam o mês (essas só viram aviso, sem dias marcados).
-// Valem para a região, não para uma pessoa: não dependem do filtro.
+// Valem para a região, não para uma pessoa. `uf`: um estado ou uma lista (1.21.3:
+// família em estados diferentes → as campanhas de todas as regiões, sem repetir).
 const doisDigitos = (n) => String(n).padStart(2, '0');
 export function campanhasNoMes(ano, mes, uf, pais) {
   const primeiro = `${ano}-${doisDigitos(mes)}-01`;
   const ultimo = `${ano}-${doisDigitos(mes)}-${doisDigitos(new Date(ano, mes, 0).getDate())}`;
   const dias = {};
   const aproximadas = [];
-  campanhasDaRegiao(calendarioDoPais(pais).campanhas, uf).forEach((c) => {
+  const todas = calendarioDoPais(pais).campanhas;
+  const ufs = Array.isArray(uf) ? uf : [uf];
+  const daFamilia = todas.filter((c) => ufs.some((u) => campanhasDaRegiao([c], u).length > 0));
+  daFamilia.forEach((c) => {
     if (c.fim < primeiro || c.inicio > ultimo) return;
     if (c.aproximado) {
       aproximadas.push(c);

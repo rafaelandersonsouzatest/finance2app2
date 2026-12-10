@@ -4,6 +4,9 @@
 // celular. Testes em utils/__tests__/dicas.test.js.
 
 export const DICA_ORGANIZAR_MODULOS = 'organizarModulos';
+// 1.21.3: "Em que estado vocês moram?" — perguntado uma vez só (na tela da
+// Saúde, ou no primeiro acesso dela); depois, fica na Ficha e no "Mudar".
+export const DICA_PERGUNTAR_ESTADO = 'perguntarEstado';
 
 const vistasDoPerfil = (vistas) => (Array.isArray(vistas) ? vistas : []);
 

@@ -1,3 +1,4 @@
+import { deleteField } from 'firebase/firestore';
 import { getBasePath } from '../utils/firestorePaths';
 import { useColecaoDoUsuario } from './useColecaoDoUsuario';
 
@@ -10,5 +11,8 @@ export const caminhoFichasSaude = (user) => `${getBasePath(user)}/fichasSaude`;
 export const useFichasSaude = () => {
   const { documentos, loading, definir } = useColecaoDoUsuario(caminhoFichasSaude, 'fichas de saúde');
   const fichaDe = (membroId) => documentos.find((f) => f.id === membroId) || null;
-  return { fichas: documentos, loading, fichaDe, salvarFicha: definir };
+  // Estado de quem mora em outro estado (1.21.3, utils/vacinas.js ufDoMembro):
+  // undefined = "o mesmo da família" (apaga o campo); null = prefere não dizer.
+  const definirEstado = (membroId, uf) => definir(membroId, { uf: uf === undefined ? deleteField() : uf });
+  return { fichas: documentos, loading, fichaDe, salvarFicha: definir, definirEstado };
 };

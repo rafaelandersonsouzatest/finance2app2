@@ -23,6 +23,9 @@ import AvatarRenderer from '../components/AvatarRenderer';
 import SeletorData from '../components/SeletorData';
 import EscolherSexo from '../components/saude/EscolherSexo';
 import EscolherEstado from '../components/saude/EscolherEstado';
+import OutrosEstados from '../components/saude/OutrosEstados';
+import { estadosParaSalvar } from '../utils/vacinas';
+import { comDicaVista, DICA_PERGUNTAR_ESTADO } from '../utils/dicas';
 import AlertaModal from '../components/AlertaModal';
 
 // Primeiro acesso da Saúde (2026-11-25, decisões do usuário):
@@ -34,6 +37,9 @@ import AlertaModal from '../components/AlertaModal';
 // 1.20.25: no passo 1, o estado onde moram (`uf` no perfil, opcional) — escolhe
 // as datas das campanhas de vacinação da região. Quem já passou por aqui
 // responde na aba Vacinas.
+// 1.21.3: com mais de um membro, "Todos moram em X?" (OutrosEstados; o estado
+// de quem mora em outro vai na ficha dele). Responder aqui conta como a vez
+// única da pergunta (dicasVistas) — a tela da Saúde não pergunta de novo.
 // Só aparecem os membros sem ficha — quem for cadastrado depois passa por
 // aqui na próxima vez. Regras: utils/saude.js.
 
@@ -45,7 +51,7 @@ export default function ConfigurarSaudeScreen({ navigation, route }) {
   const vindoDaGestacao = !!route?.params?.vindoDaGestacao;
   const { profile, atualizarPerfil } = useAuth();
   const { membros, loading: carregandoMembros, atualizarMembro } = useMembros();
-  const { fichas, loading: carregandoFichas, salvarFicha } = useFichasSaude();
+  const { fichas, loading: carregandoFichas, salvarFicha, definirEstado } = useFichasSaude();
   const consentiu = consentiuSaude(profile);
 
   // A lista de quem responde é fixada ao abrir (senão, ao salvar a primeira
@@ -75,6 +81,10 @@ export default function ConfigurarSaudeScreen({ navigation, route }) {
   // Estado onde moram (1.20.25): só pergunta se a conta ainda não respondeu.
   const perguntarEstado = profile?.uf === undefined;
   const [uf, setUf] = useState(undefined);
+  const [todos, setTodos] = useState(null);
+  const [outros, setOutros] = useState({});
+  const ativos = membrosAtivos(membros);
+  const perguntarTodos = perguntarEstado && !!uf && ativos.length > 1;
 
   const sexoDe = (m) => (sexos[m.id] !== undefined ? sexos[m.id] : m.sexo || null);
   const dataDe = (m) =>
@@ -124,7 +134,12 @@ export default function ConfigurarSaudeScreen({ navigation, route }) {
   const concluir = async () => {
     setSalvando(true);
     try {
-      if (perguntarEstado && uf !== undefined) await atualizarPerfil({ uf });
+      if (perguntarEstado) {
+        await atualizarPerfil({
+          ...(uf !== undefined ? { uf } : {}),
+          dicasVistas: comDicaVista(profile?.dicasVistas, DICA_PERGUNTAR_ESTADO),
+        });
+      }
       await Promise.all(
         pendentes.map(async (m) => {
           const escolhida = dataDe(m) ? normalizarParaISO(dataDe(m)) : null;
@@ -140,6 +155,11 @@ export default function ConfigurarSaudeScreen({ navigation, route }) {
           });
         })
       );
+      // Quem mora em outro estado (só os que já têm o estado escolhido).
+      if (perguntarTodos && todos === false) {
+        const escolhidos = Object.fromEntries(Object.entries(outros).filter(([, v]) => v !== undefined));
+        await Promise.all(estadosParaSalvar(ativos, fichas, uf, false, escolhidos).map((m) => definirEstado(m.membroId, m.uf)));
+      }
       vibrarSucesso();
       navigation.goBack();
     } catch (e) {
@@ -259,6 +279,16 @@ export default function ConfigurarSaudeScreen({ navigation, route }) {
                   mostra as da sua. Opcional.
                 </Text>
                 <EscolherEstado valor={uf} aoEscolher={setUf} />
+                {perguntarTodos && (
+                  <OutrosEstados
+                    membros={ativos}
+                    ufFamilia={uf}
+                    todos={todos}
+                    outros={outros}
+                    aoMudarTodos={setTodos}
+                    aoMudarOutros={setOutros}
+                  />
+                )}
               </View>
             )}
             <View style={{ marginTop: 8 }}>{botao('Continuar', () => setEtapa('plano'), !pendentes.some(noFuturo))}</View>

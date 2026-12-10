@@ -13,7 +13,8 @@ import { agendaSaudeDoMes } from '../utils/saude';
 import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useVacinas } from '../hooks/useVacinas';
-import { vacinasNoMes, campanhasNoMes, fimDaCampanha } from '../utils/vacinas';
+import { vacinasNoMes, campanhasNoMes, fimDaCampanha, ufDoMembro } from '../utils/vacinas';
+import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useAuth } from '../auth/useAuth';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
@@ -80,7 +81,14 @@ export default function AgendaSaudeScreen({ navigation, route }) {
       ),
     [membros, filtro, ano, mes, hoje, registros]
   );
-  const campanhas = useMemo(() => campanhasNoMes(ano, mes, uf), [ano, mes, uf]);
+  // 1.21.3: estado de cada um (ficha ou família). Filtrado por uma pessoa, as
+  // campanhas da região dela; em "Todos", as de todas as regiões da família.
+  const { fichas, fichaDe } = useFichasSaude();
+  const ufs = useMemo(() => {
+    const quem = membros.filter((m) => !filtro || m.id === filtro);
+    return quem.length ? quem.map((m) => ufDoMembro(uf, fichaDe(m.id))) : [uf];
+  }, [membros, filtro, uf, fichas]);
+  const campanhas = useMemo(() => campanhasNoMes(ano, mes, ufs), [ano, mes, ufs]);
 
   const marcados = useMemo(() => {
     const marcado = {};

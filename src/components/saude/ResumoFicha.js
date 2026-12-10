@@ -12,12 +12,15 @@ import {
   textoNascimento,
 } from '../../utils/saude';
 import { telefoneArrumado } from '../../utils/telefone';
+import { nomeDoEstado } from '../../data/estados';
 
 // O que está na ficha de saúde de um membro (1.19.1). `grande`: a tela
 // "Mostrar ficha" (letra grande, para mostrar no pronto-socorro); sem ele, a
 // aba Ficha. Mostra só o que foi preenchido; tocar num telefone liga.
 // `ultimaMedida`: a medida mais recente anotada numa consulta (1.19.2).
-export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande = false }) {
+// `estado` (1.21.3, só na aba Ficha): { uf, daFamilia, pendente, aoMudar } — onde mora,
+// para as campanhas de vacinação; tocar muda (o "Mostrar ficha" não mostra).
+export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, estado, grande = false }) {
   const rotulo = grande ? globalStyles.fichaGrandeRotulo : globalStyles.fichaRotulo;
   const valor = grande ? globalStyles.fichaGrandeValor : globalStyles.fichaValor;
 
@@ -119,6 +122,27 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, grande 
         )
       )}
       {linha('Outras informações', ficha?.outrasInfos)}
+      {!grande &&
+        !!estado &&
+        linha(
+          'Estado onde mora',
+          estado.pendente ? (
+            // Lembrete (1.21.3): ninguém respondeu — bolinha, como "Falta responder se tem plano".
+            <TouchableOpacity onPress={estado.aoMudar} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={globalStyles.pontoPendente} />
+              <Text style={globalStyles.fichaAviso}>
+                Falta responder · <Text style={globalStyles.textAccent}>Escolher</Text>
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={estado.aoMudar}>
+              <Text style={valor}>
+                {nomeDoEstado(estado.uf) || 'Prefere não dizer'}
+                {estado.daFamilia ? ' (o da família)' : ''} · <Text style={globalStyles.textAccent}>Mudar</Text>
+              </Text>
+            </TouchableOpacity>
+          )
+        )}
     </View>
   );
 }

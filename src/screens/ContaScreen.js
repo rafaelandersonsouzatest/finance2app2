@@ -10,6 +10,13 @@ import AlertaModal from '../components/AlertaModal';
 import AvatarRenderer from '../components/AvatarRenderer';
 import AvatarEditor from '../components/AvatarEditor';
 import ExcluirContaModal from '../components/ExcluirContaModal';
+import EstadoModal from '../components/saude/EstadoModal';
+import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useMembros } from '../hooks/useMembros';
+import { useFichasSaude } from '../hooks/useFichasSaude';
+import { membrosAtivos } from '../utils/membros';
+import { mudancasAoMudarFamilia } from '../utils/vacinas';
+import { nomeDoEstado } from '../data/estados';
 
 export default function ContaScreen() {
   const { user, profile, logout, atualizarPerfil } = useAuth();
@@ -21,6 +28,24 @@ export default function ContaScreen() {
   const [salvandoNome, setSalvandoNome] = useState(false);
   const [editorAvatarVisivel, setEditorAvatarVisivel] = useState(false);
   const [excluirContaVisivel, setExcluirContaVisivel] = useState(false);
+  // Estado da família (1.21.3): escolhe as datas das campanhas de vacinação.
+  // Quem mora em outro estado muda na Ficha de Saúde dele; aqui, ao mudar o da
+  // família, a janela pergunta se essa pessoa continua lá ou vai junto.
+  const [estadoVisivel, setEstadoVisivel] = useState(false);
+  const [erroEstado, setErroEstado] = useState(null);
+  const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
+  const { membros: todosMembros } = useMembros();
+  const membros = membrosAtivos(todosMembros);
+  const { fichas, definirEstado } = useFichasSaude();
+  const salvarEstado = async ({ uf, vaoJunto }) => {
+    setEstadoVisivel(false);
+    try {
+      await atualizarPerfil({ uf });
+      await Promise.all(mudancasAoMudarFamilia(membros, fichas, uf, vaoJunto).map((m) => definirEstado(m.membroId, m.uf)));
+    } catch (e) {
+      abrirDepoisDeFechar(() => setErroEstado('Não foi possível salvar o estado. Confira a internet e tente de novo.'));
+    }
+  };
 
   const confirmarESair = async () => {
     setConfirmarSaida(false);
@@ -138,6 +163,17 @@ export default function ContaScreen() {
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
       </TouchableOpacity>
 
+      <TouchableOpacity style={[globalStyles.listItem, { marginTop: 8 }]} onPress={() => setEstadoVisivel(true)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          <MaterialCommunityIcons name="map-marker-outline" size={22} color={colors.textPrimary} style={{ marginRight: 12 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={globalStyles.listItemTitle}>Estado da família</Text>
+            <Text style={globalStyles.listItemSubtitle}>{nomeDoEstado(profile?.uf) || 'Não informado'}</Text>
+          </View>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
+      </TouchableOpacity>
+
       {/* 🔹 Futuro (ver PROJECT_STATUS.md): vincular Google, gerenciamento de
           plano. */}
 
@@ -184,6 +220,19 @@ export default function ContaScreen() {
           { texto: 'Sair', style: 'destructive', onPress: confirmarESair },
         ]}
       />
+
+      <EstadoModal
+        visivel={estadoVisivel}
+        titulo="Estado da família"
+        valor={profile?.uf}
+        confirmar="mudanca"
+        membros={membros}
+        fichas={fichas}
+        aoSalvar={salvarEstado}
+        aoFechar={() => setEstadoVisivel(false)}
+        onDismiss={aoTerminarDeFechar}
+      />
+      <AlertaModal visible={!!erroEstado} onClose={() => setErroEstado(null)} titulo="Ops" mensagem={erroEstado || ''} />
 
       <AvatarEditor
         visivel={editorAvatarVisivel}

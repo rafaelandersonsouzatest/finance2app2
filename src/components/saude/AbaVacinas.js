@@ -39,8 +39,6 @@ import VacinaDoseModal from './VacinaDoseModal';
 import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
 import OutraVacinaModal from './OutraVacinaModal';
 import CampanhaVacinaModal from './CampanhaVacinaModal';
-import EscolherEstado from './EscolherEstado';
-import { useAuth } from '../../auth/useAuth';
 import { nomeDoEstado } from '../../data/estados';
 
 // Aba Vacinas de um membro (1.19.0, 2026-11-25). Com data de nascimento:
@@ -57,6 +55,10 @@ import { nomeDoEstado } from '../../data/estados';
 // 1.20.25 (pedido do usuário): campanha da região pelo estado do perfil (`uf`,
 // card para responder se ainda não respondeu; "Mudar estado" depois) e as
 // vacinas fora do calendário em cartões na visão Por vacina.
+// 1.21.3: o estado vem de quem é dono (`uf` do membro: o da ficha ou o da
+// família — utils/vacinas.js ufDoMembro); o cartão grande "Em que estado
+// vocês moram?" saiu (a pergunta é feita uma vez, na tela da Saúde). Fica a
+// linha do fim, que chama `aoMudarEstado` (a janela é da tela do membro).
 
 const ESTADO = {
   atrasada: { texto: 'Atrasada', estilo: globalStyles.vacinaEstadoAtrasada, cor: colors.error, icone: 'alert-circle-outline' },
@@ -102,11 +104,9 @@ const CHAVE_VISAO = 'saude.vacinas.visao';
 const ondeTexto = (onde) => (onde === 'sus' ? 'SUS' : onde === 'particular' ? 'Particular' : null);
 const dataTexto = (iso) => (iso ? formatarDataParaExibicao(iso).replace(/-/g, '/') : 'Data não lembrada');
 
-export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar, aoErro }) {
+// `uf`: undefined = ninguém respondeu; null = prefere não dizer.
+export default function AbaVacinas({ membro, registro, gestacao, hoje, uf, aoMudarEstado, aoSalvar, aoErro }) {
   const calendario = calendarioDoPais();
-  const { profile, atualizarPerfil } = useAuth();
-  const uf = profile?.uf; // undefined = ainda não respondeu; null = prefere não dizer
-  const [escolhendoUf, setEscolhendoUf] = useState(false);
   const itens = useMemo(
     () => vacinasDoMembro({ nascimento: membro.dataNascimento, hoje, registro, gestacao, uf }),
     [membro.dataNascimento, hoje, registro, gestacao, uf]
@@ -142,11 +142,6 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
   const outras = registro?.outras || [];
   const cartoesOutras = useMemo(() => cartoesDasOutras(registro), [registro]);
 
-  const escolherUf = (novo) => {
-    vibrarLeve();
-    setEscolhendoUf(false);
-    atualizarPerfil({ uf: novo }).catch(() => aoErro('Não foi possível salvar o estado. Confira a internet e tente de novo.'));
-  };
   // Para "marcar várias": doses únicas ainda não tomadas (não as do futuro).
   const paraMarcar = itens.filter(
     (i) => i.tipo === 'dose' && !['tomada', 'futura', 'proxima'].includes(i.estado)
@@ -224,24 +219,6 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
     );
   };
 
-  // Estado onde moram (1.20.25): no topo enquanto não respondeu; depois, no
-  // fim da aba pelo "Mudar estado".
-  const cartaoEstado = (
-    <View style={[globalStyles.card, { marginBottom: 12 }]}>
-      <Text style={globalStyles.listItemTitle}>Em que estado vocês moram?</Text>
-      <Text style={globalStyles.listItemSubtitle}>
-        As campanhas de vacinação (como a da gripe) têm datas diferentes conforme a região. Com o estado, o app mostra as
-        da sua.
-      </Text>
-      <EscolherEstado valor={uf} aoEscolher={escolherUf} />
-      {escolhendoUf && (
-        <TouchableOpacity onPress={() => setEscolhendoUf(false)} style={{ marginTop: 10, alignSelf: 'flex-end' }}>
-          <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
-
   // Um cartão da visão Por vacina (do calendário ou fora dele — 1.20.25).
   const cartao = (id, titulo, resumo, celulas) => (
     <View key={id} style={globalStyles.vacinaCartao}>
@@ -307,15 +284,11 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         </View>
       )}
 
-      {uf === undefined ? (
-        cartaoEstado
-      ) : (
-        !!campanha && (
-          <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
-            <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
-            <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>{avisoDaCampanha(campanha, uf)}</Text>
-          </View>
-        )
+      {!!campanha && (
+        <View style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 12 }]}>
+          <MaterialCommunityIcons name="bullhorn-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
+          <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>{avisoDaCampanha(campanha, uf)}</Text>
+        </View>
       )}
 
       <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
@@ -481,23 +454,13 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, aoSalvar,
         posto. Algumas pessoas (com doença crônica, trabalhadores da saúde, entre outras) têm esquemas especiais —
         confira no posto.
       </Text>
-      {uf !== undefined &&
-        (escolhendoUf ? (
-          <View style={{ marginTop: 12 }}>{cartaoEstado}</View>
-        ) : (
-          <TouchableOpacity
-            onPress={() => {
-              vibrarLeve();
-              setEscolhendoUf(true);
-            }}
-            style={{ marginTop: 8 }}
-          >
-            <Text style={globalStyles.helperText}>
-              Campanhas de vacinação: {nomeDoEstado(uf) || 'datas do Sul, Sudeste, Centro-Oeste e Nordeste'} ·{' '}
-              <Text style={globalStyles.textAccent}>Mudar estado</Text>
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <TouchableOpacity onPress={aoMudarEstado} style={{ marginTop: 8 }}>
+        <Text style={globalStyles.helperText}>
+          Campanhas de vacinação:{' '}
+          {nomeDoEstado(uf) || (uf === null ? 'datas do Sul, Sudeste, Centro-Oeste e Nordeste' : 'estado não informado')} ·{' '}
+          <Text style={globalStyles.textAccent}>{uf === undefined ? 'Escolher estado' : 'Mudar estado'}</Text>
+        </Text>
+      </TouchableOpacity>
 
       <VacinaDoseModal
         visivel={doseVisivel}

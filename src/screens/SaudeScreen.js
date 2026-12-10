@@ -18,6 +18,9 @@ import {
   assinaturaPendenciasSaude,
 } from '../utils/saude';
 import { membrosAtivos } from '../utils/membros';
+import { membrosEmOutroEstado, estadosParaSalvar, mudancasAoMudarFamilia, estadoPendente } from '../utils/vacinas';
+import { dicaPendente, comDicaVista, DICA_PERGUNTAR_ESTADO } from '../utils/dicas';
+import { nomeDoEstado } from '../data/estados';
 import { resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useAuth } from '../auth/useAuth';
 import { useFichasSaude } from '../hooks/useFichasSaude';
@@ -25,6 +28,9 @@ import { useMembros } from '../hooks/useMembros';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import AvatarRenderer from '../components/AvatarRenderer';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
+import EstadoModal from '../components/saude/EstadoModal';
+import AlertaModal from '../components/AlertaModal';
+import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 
 // Módulo Saúde (2026-11-25, entrega 1: consultas e exames). Um card por
 // membro (abre a MembroSaudeScreen) e "Cadastrar membro" (leva à tela de
@@ -38,6 +44,10 @@ import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 // 1.20.14 (pedido do usuário): "Próximos" embaixo da Família (com muitos
 // membros, os cards não descem), só os dos próximos 45 dias, 5 de cada vez —
 // "Ver todos" abre o resto da janela aqui mesmo.
+// 1.21.3 (pedido do usuário): estado da família à vista ("Campanhas de
+// vacinação: Minas Gerais · Mudar", com quem mora em outro estado) e, para
+// quem já usava a Saúde e não respondeu, a pergunta UMA vez ao entrar
+// (dicasVistas), com "Todos moram em X?". Depois, só a Ficha e o "Mudar".
 const MAXIMO_PROXIMOS = 5;
 
 export default function SaudeScreen({ navigation }) {
@@ -45,7 +55,7 @@ export default function SaudeScreen({ navigation }) {
   const { membros: todosMembros, loading: carregandoMembros } = useMembros();
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
   const { itens, loading } = useConsultasExames();
-  const { fichas, loading: carregandoFichas, fichaDe } = useFichasSaude();
+  const { fichas, loading: carregandoFichas, fichaDe, definirEstado } = useFichasSaude();
   const hoje = normalizarParaISO(new Date());
   const consentiu = consentiuSaude(profile);
   const faltam = carregandoMembros || carregandoFichas ? [] : membrosSemFicha(membros, fichas);
@@ -75,6 +85,37 @@ export default function SaudeScreen({ navigation }) {
       navigation.navigate('ConfigurarSaude');
     }
   }, [precisaConfigurar]);
+
+  // Estado (1.21.3): `estado` = null (fechada) | 'pergunta' (a única vez) | 'mudar'.
+  const ufFamilia = profile?.uf;
+  const [estado, setEstado] = useState(null);
+  const [erro, setErro] = useState(null);
+  const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
+  const emOutroEstado = membrosEmOutroEstado(membros, fichas, ufFamilia);
+  const perguntou = useRef(false);
+  useEffect(() => {
+    if (perguntou.current || carregandoMembros || carregandoFichas || !consentiu || precisaConfigurar) return;
+    if (ufFamilia !== undefined || !dicaPendente(profile, DICA_PERGUNTAR_ESTADO)) return;
+    perguntou.current = true;
+    setEstado('pergunta');
+    // Conta como perguntado já ao abrir: "Agora não" também não pergunta de novo.
+    atualizarPerfil({ dicasVistas: comDicaVista(profile?.dicasVistas, DICA_PERGUNTAR_ESTADO) }).catch((e) =>
+      console.warn('Pergunta do estado não marcada:', e?.message)
+    );
+  }, [carregandoMembros, carregandoFichas, consentiu, precisaConfigurar, ufFamilia, profile]);
+
+  const salvarEstado = async ({ uf, todos, outros, vaoJunto }) => {
+    setEstado(null);
+    try {
+      await atualizarPerfil({ uf });
+      const mudancas =
+        todos !== null ? estadosParaSalvar(membros, fichas, uf, todos, outros) : mudancasAoMudarFamilia(membros, fichas, uf, vaoJunto);
+      await Promise.all(mudancas.map((m) => definirEstado(m.membroId, m.uf)));
+    } catch (e) {
+      console.error('Erro ao salvar o estado:', e);
+      abrirDepoisDeFechar(() => setErro('Não foi possível salvar o estado. Confira a internet e tente de novo.'));
+    }
+  };
 
   const configurar = () => {
     vibrarLeve();
@@ -160,6 +201,24 @@ export default function SaudeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
+        <TouchableOpacity
+          onPress={() => {
+            vibrarLeve();
+            setEstado('mudar');
+          }}
+          style={{ marginTop: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {estadoPendente(ufFamilia, null) && <View style={globalStyles.pontoPendente} />}
+          <Text style={[globalStyles.helperText, { flex: 1 }]}>
+            Campanhas de vacinação: {nomeDoEstado(ufFamilia) || 'estado não informado'}
+            {emOutroEstado.length > 0 &&
+              ` (${emOutroEstado.map((m) => `${m.nome}: ${nomeDoEstado(fichaDe(m.id)?.uf) || 'não informado'}`).join(', ')})`}{' '}
+            · <Text style={globalStyles.textAccent}>{ufFamilia === undefined ? 'Escolher' : 'Mudar'}</Text>
+          </Text>
+          </View>
+        </TouchableOpacity>
+
         <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 16 }]}>Próximos {DIAS_PROXIMOS} dias</Text>
         {loading || carregandoMembros ? (
           <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
@@ -199,6 +258,20 @@ export default function SaudeScreen({ navigation }) {
           </View>
         )}
       </ScrollView>
+
+      <EstadoModal
+        visivel={!!estado}
+        titulo={estado === 'pergunta' ? 'Em que estado vocês moram?' : 'Estado da família'}
+        valor={ufFamilia}
+        confirmar={estado === 'pergunta' ? 'todos' : 'mudanca'}
+        membros={membros}
+        fichas={fichas}
+        textoFechar={estado === 'pergunta' ? 'Agora não' : 'Cancelar'}
+        aoSalvar={salvarEstado}
+        aoFechar={() => setEstado(null)}
+        onDismiss={aoTerminarDeFechar}
+      />
+      <AlertaModal visible={!!erro} onClose={() => setErro(null)} titulo="Ops" mensagem={erro || ''} />
     </SafeAreaView>
   );
 }

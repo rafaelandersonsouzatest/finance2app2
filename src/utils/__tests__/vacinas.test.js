@@ -33,6 +33,13 @@ import {
   fimDaCampanha,
   campanhasNoMes,
   cartoesDasOutras,
+  ufDoMembro,
+  membrosEmOutroEstado,
+  estadosParaSalvar,
+  ufParaFicha,
+  estadoPendente,
+  quemPerguntarAoMudar,
+  mudancasAoMudarFamilia,
 } from '../vacinas';
 import { CALENDARIOS, VACINAS } from '../../data/calendarioVacinal';
 
@@ -310,6 +317,83 @@ describe('campanha por região (1.20.25)', () => {
     const dez = campanhasNoMes(2026, 12, 'AM');
     expect(dez.dias).toEqual({});
     expect(dez.aproximadas.map((c) => c.id)).toEqual(['influenza-2026-norte']);
+  });
+});
+
+describe('estado de cada membro (1.21.3)', () => {
+  it('o da ficha ganha do da família; sem nenhum, o resto do país', () => {
+    expect(ufDoMembro('MG', null)).toBe('MG');
+    expect(ufDoMembro('MG', { id: 'm1' })).toBe('MG');
+    expect(ufDoMembro('MG', { id: 'm1', uf: 'SP' })).toBe('SP');
+    expect(ufDoMembro(undefined, { id: 'm1', uf: 'AM' })).toBe('AM');
+    expect(ufDoMembro(undefined, null)).toBeUndefined();
+    expect(campanhasDaRegiao(CALENDARIOS.BR.campanhas, ufDoMembro(undefined, null)).map((c) => c.id)).toEqual(['influenza-2026']);
+  });
+
+  it('"prefiro não dizer" na ficha não é trocado pelo da família', () => {
+    expect(ufDoMembro('AM', { id: 'm1', uf: null })).toBeNull();
+  });
+
+  it('quem mora em outro estado: ficha com estado diferente do da família', () => {
+    const membros = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+    const fichas = [{ id: 'a' }, { id: 'b', uf: 'SP' }, { id: 'c', uf: 'MG' }, { id: 'd', uf: null }];
+    expect(membrosEmOutroEstado(membros, fichas, 'MG').map((m) => m.id)).toEqual(['b', 'd']);
+  });
+
+  it('"Todos moram em X?": grava só o que muda', () => {
+    const membros = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    const fichas = [{ id: 'a' }, { id: 'b', uf: 'SP' }];
+    expect(estadosParaSalvar(membros, fichas, 'MG', true)).toEqual([{ membroId: 'b', uf: undefined }]);
+    expect(estadosParaSalvar(membros, fichas, 'MG', false, { b: 'SP', c: 'PA' })).toEqual([{ membroId: 'c', uf: 'PA' }]);
+    expect(estadosParaSalvar(membros, fichas, 'MG', false, { a: null })).toEqual([
+      { membroId: 'a', uf: null },
+      { membroId: 'b', uf: undefined },
+    ]);
+  });
+
+  it('marcado com o mesmo estado da família não ganha estado próprio (acompanha a família)', () => {
+    expect(ufParaFicha('MG', 'MG')).toBeUndefined();
+    expect(ufParaFicha('SP', 'MG')).toBe('SP');
+    expect(ufParaFicha(null, undefined)).toBeNull();
+    expect(estadosParaSalvar([{ id: 'a' }], [{ id: 'a' }], 'MG', false, { a: 'MG' })).toEqual([]);
+    expect(estadosParaSalvar([{ id: 'a' }], [{ id: 'a', uf: 'SP' }], 'MG', false, { a: 'MG' })).toEqual([
+      { membroId: 'a', uf: undefined },
+    ]);
+  });
+
+  it('família muda de estado: pergunta só a quem tem estado próprio diferente do novo', () => {
+    const membros = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+    const fichas = [{ id: 'a' }, { id: 'b', uf: 'SP' }, { id: 'c', uf: 'RJ' }, { id: 'd', uf: null }];
+    expect(quemPerguntarAoMudar(membros, fichas, 'RJ').map((m) => m.id)).toEqual(['b', 'd']);
+    // c já mora no RJ: volta a acompanhar a família; b continua em SP; d vai junto
+    expect(mudancasAoMudarFamilia(membros, fichas, 'RJ', ['d'])).toEqual([
+      { membroId: 'c', uf: undefined },
+      { membroId: 'd', uf: undefined },
+    ]);
+    expect(mudancasAoMudarFamilia(membros, fichas, 'PR')).toEqual([]);
+  });
+
+  it('lembrete: só quando ninguém respondeu ("prefiro não dizer" é resposta)', () => {
+    expect(estadoPendente(undefined, null)).toBe(true);
+    expect(estadoPendente(undefined, { id: 'a' })).toBe(true);
+    expect(estadoPendente(null, null)).toBe(false);
+    expect(estadoPendente('MG', null)).toBe(false);
+    expect(estadoPendente(undefined, { id: 'a', uf: 'SP' })).toBe(false);
+    expect(estadoPendente(undefined, { id: 'a', uf: null })).toBe(false);
+  });
+
+  it('calendário com família em MG e no PA: as campanhas das duas regiões; só em MG, uma', () => {
+    const mar2026 = campanhasNoMes(2026, 3, ['MG', 'MG']);
+    expect(mar2026.dias['2026-03-28'].map((c) => c.id)).toEqual(['influenza-2026']);
+    const fev2026 = campanhasNoMes(2026, 2, ['MG', 'PA']);
+    expect(fev2026.dias['2026-02-10'].map((c) => c.id)).toEqual(['influenza-2025-norte']);
+    const abr2026 = campanhasNoMes(2026, 4, ['MG', 'PA']);
+    expect(abr2026.dias['2026-04-10'].map((c) => c.id)).toEqual(['influenza-2026']);
+    const dez2026 = campanhasNoMes(2026, 12, ['MG', 'PA']);
+    expect(dez2026.aproximadas.map((c) => c.id)).toEqual(['influenza-2026-norte']);
+    expect(campanhasNoMes(2026, 12, ['MG']).aproximadas).toEqual([]);
+    // sem repetir a mesma campanha quando duas pessoas estão na mesma região
+    expect(campanhasNoMes(2026, 4, ['SP', 'MG', undefined]).dias['2026-04-10']).toHaveLength(1);
   });
 });
 
