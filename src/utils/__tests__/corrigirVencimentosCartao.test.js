@@ -1,4 +1,14 @@
-import { planoDeCorrecao, textoDoAviso, tituloDoAviso } from '../corrigirVencimentosCartao';
+import {
+  planoDeCorrecao,
+  textoDoAviso,
+  tituloDoAviso,
+  reconstruirCorrecao,
+  eventoDaCorrecao,
+  avisosDaCorrecao,
+  textoDoAvisoSalvo,
+  INICIO_DA_CORRECAO_MS,
+} from '../corrigirVencimentosCartao';
+import { montarDescricaoEvento } from '../linhaDoTempoRender';
 import { vencimentosDasParcelas, mesesAteOPrimeiroVencimento } from '../datasMensais';
 import { normalizarParaISO } from '../formatarData';
 
@@ -126,5 +136,66 @@ describe('correção única das parcelas de cartão (1.21.4)', () => {
     const texto = textoDoAviso(plano);
     expect(texto).toContain('• Celular (Nubank): outubro → novembro');
     expect(texto).toContain('• Notebook (Inter): tem parcela adiantada');
+  });
+});
+
+describe('histórico e avisos da correção (1.21.5)', () => {
+  const ANTES = new Date(2026, 9, 20).getTime();
+  const DEPOIS = new Date(2026, 11, 11).getTime();
+  const comCriacao = (parcelas, criadoEm) => parcelas.map((p) => ({ ...p, criadoEm }));
+
+  it('reconstrução: acha a compra que a correção moveu (criada antes, hoje na regra nova)', () => {
+    const antigas = compraAntiga({ dataCompra: '2026-10-20', parcelas: 3, diaFechamento: 26, diaVencimento: 3, pagos: [2, 3] });
+    const corrigidas = comCriacao(aplicar(antigas, planoDeCorrecao(antigas, NUBANK)), ANTES);
+    const { corrigir, conferir } = reconstruirCorrecao(corrigidas, NUBANK);
+    expect(conferir).toEqual([]);
+    expect(corrigir).toEqual([
+      { idCompra: 'c1', descricao: 'Celular', cartao: 'Nubank', de: { mes: 10, ano: 2026 }, para: { mes: 11, ano: 2026 } },
+    ]);
+  });
+
+  it('reconstrução: ignora compra nova (criada depois) e a que não foi mexida', () => {
+    const antigas = compraAntiga({ dataCompra: '2026-10-20', parcelas: 2, diaFechamento: 26, diaVencimento: 3 });
+    const novaCerta = comCriacao(aplicar(antigas, planoDeCorrecao(antigas, NUBANK)), DEPOIS);
+    expect(reconstruirCorrecao(novaCerta, NUBANK).corrigir).toEqual([]);
+    const semCriacao = aplicar(antigas, planoDeCorrecao(antigas, NUBANK));
+    expect(reconstruirCorrecao(semCriacao, NUBANK).corrigir).toEqual([]);
+    const meio = compraAntiga({ id: 'meio', dataCompra: '2026-10-05', parcelas: 1, diaFechamento: 8, diaVencimento: 15 });
+    expect(reconstruirCorrecao(comCriacao(meio, ANTES), [{ id: 'k1', diaFechamento: 8, diaVencimento: 15 }]).corrigir).toEqual([]);
+  });
+
+  it('reconstrução: ajustada à mão não entra; a de "confira à mão" volta a aparecer', () => {
+    const antigas = compraAntiga({ dataCompra: '2026-10-20', parcelas: 2, diaFechamento: 26, diaVencimento: 3 });
+    const aMao = comCriacao(antigas.map((p, i) => (i === 0 ? { ...p, dataVencimento: '2026-11-05' } : p)), ANTES);
+    expect(reconstruirCorrecao(aMao, NUBANK).corrigir).toEqual([]);
+    const adiantada = comCriacao(
+      compraAntiga({ id: 'ad', dataCompra: '2026-10-20', parcelas: 3, diaFechamento: 26, diaVencimento: 3, pagos: [3], adiantadas: [3] }),
+      ANTES
+    );
+    expect(reconstruirCorrecao(adiantada, NUBANK).conferir).toEqual([expect.objectContaining({ idCompra: 'ad', motivo: 'adiantada' })]);
+  });
+
+  it('a data de corte é o dia da correção (10/12/2026)', () => {
+    expect(new Date(INICIO_DA_CORRECAO_MS)).toEqual(new Date(2026, 11, 10));
+  });
+
+  it('Linha do Tempo: "Datas corrigidas" com os meses', () => {
+    const evento = eventoDaCorrecao({ idCompra: 'c1', de: { mes: 10, ano: 2026 }, para: { mes: 11, ano: 2026 } });
+    expect(evento).toMatchObject({ acao: 'datas_corrigidas', entidade: 'cartao', entidadeId: 'c1', idCompra: 'c1' });
+    expect(montarDescricaoEvento(evento)).toBe(
+      'Datas corrigidas pelo app: as parcelas estavam um mês adiantadas. 1ª parcela: outubro/2026 → novembro/2026.'
+    );
+  });
+
+  it('avisos: um por compra, id fixo (gravar de novo não duplica), sem "/" no id', () => {
+    const plano = {
+      corrigir: [{ idCompra: 'TV/Sala-2026-10-20-1', descricao: 'TV/Sala', cartao: 'Nubank', de: { mes: 10, ano: 2026 }, para: { mes: 11, ano: 2026 } }],
+      conferir: [{ idCompra: 'c2', descricao: 'Notebook', cartao: 'Inter', motivo: 'adiantada' }],
+    };
+    const avisos = avisosDaCorrecao(plano);
+    expect(avisos.map((a) => a.id)).toEqual(['cartaoCorrigido-TV_Sala-2026-10-20-1', 'cartaoConferir-c2']);
+    expect(avisosDaCorrecao(plano).map((a) => a.id)).toEqual(avisos.map((a) => a.id));
+    expect(textoDoAvisoSalvo(avisos[0].dados)).toBe('Datas corrigidas: as parcelas estavam um mês adiantadas. 1ª parcela: outubro → novembro.');
+    expect(textoDoAvisoSalvo(avisos[1].dados)).toContain('parcela adiantada');
   });
 });

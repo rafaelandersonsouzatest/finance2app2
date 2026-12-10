@@ -7,6 +7,7 @@ import { vibrarLeve } from '../utils/haptics';
 import { useAuth } from '../auth/useAuth';
 import { useUserMenu } from '../contexts/UserMenuContext';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
+import { useAvisos } from '../hooks/useAvisos';
 import { getNomeExibicao } from '../utils/perfil';
 import AvatarRenderer from './AvatarRenderer';
 import ToggleVisibilidade from './ToggleVisibilidade';
@@ -33,7 +34,7 @@ function Contador({ total }) {
 // Usuário (até 2026-10-20 ele abria tocando no nome). Antes esta linha ficava
 // dentro do TelaPadrao (ver SPRINT3_DISCOVERY.md seção 6).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
-// dados próprio (ARQUITETURA.md seção 19).
+// dados próprio (ARQUITETURA.md seção 19), fora o useAvisos (1.21.5, pequeno).
 export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, destaque = false }) {
   const navigation = useNavigation();
   const { profile } = useAuth();
@@ -42,8 +43,12 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   // Tudo que precisa de uma decisão do usuário sobre divisão de despesa
   // (seção 11.3): convite recebido, proposta de alteração recebida, ou valor
   // "sem destino" de um cancelamento anterior ainda não resolvido.
+  // 1.21.5: + avisos guardados (correção das datas do cartão). Exceção à regra
+  // "só contextos globais": useAvisos é um listener pequeno (poucos documentos),
+  // não um hook de dados financeiros.
+  const { avisos } = useAvisos();
   const totalPendencias =
-    convitesPendentes.length + propostasPendentes.length + despesasComValorSemDestino.length;
+    convitesPendentes.length + propostasPendentes.length + despesasComValorSemDestino.length + avisos.length;
 
   const ir = (rota) => () => {
     vibrarLeve();

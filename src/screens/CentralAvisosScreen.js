@@ -11,6 +11,8 @@ import ItemEventoFinanceiro from '../components/agenda/ItemEventoFinanceiro';
 import ItemConviteDivisao from '../components/ItemConviteDivisao';
 import ItemPropostaAlteracao from '../components/ItemPropostaAlteracao';
 import ItemValorSemDestino from '../components/ItemValorSemDestino';
+import ItemAvisoCartao from '../components/ItemAvisoCartao';
+import { useAvisos } from '../hooks/useAvisos';
 import AlertaModal from '../components/AlertaModal';
 import ModalEditorParcelas from '../components/ModalEditorParcelas';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
@@ -74,6 +76,9 @@ export default function CentralAvisosScreen() {
     conexoesAceitas,
     membrosSelecionaveis,
   } = useDivisaoDespesaContext();
+  // Avisos guardados (1.21.5): correção das datas das compras no cartão.
+  const { avisos, excluirAviso } = useAvisos();
+  const avisosCartao = avisos.filter((a) => a.tipo === 'cartaoCorrigido' || a.tipo === 'cartaoConferir');
 
   if (loading) {
     return (
@@ -147,6 +152,21 @@ export default function CentralAvisosScreen() {
               onResolver={resolverValorSemDestino}
               conexoesAceitas={conexoesAceitas}
               membrosSelecionaveis={membrosSelecionaveis}
+            />
+          )}
+        />
+      )}
+
+      {avisosCartao.length > 0 && (
+        <Secao
+          titulo="Compras no cartão"
+          eventos={avisosCartao}
+          textoVazio=""
+          renderItem={(aviso) => (
+            <ItemAvisoCartao
+              key={aviso.id}
+              aviso={aviso}
+              aoDispensar={(id) => excluirAviso(id).catch((e) => console.warn('Aviso não apagado:', e?.message))}
             />
           )}
         />

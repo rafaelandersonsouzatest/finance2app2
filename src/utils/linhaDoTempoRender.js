@@ -66,6 +66,7 @@ export const ICONE_POR_ACAO = {
   alteracao_proposta: 'file-document-edit-outline',
   alteracao_aceita: 'check-circle-outline',
   alteracao_recusada: 'close-circle-outline',
+  datas_corrigidas: 'calendar-check-outline',
 };
 
 // 🔹 `meuUid` (opcional) — quem está vendo a timeline agora. Sem ele, os
@@ -146,6 +147,12 @@ export const montarDescricaoEvento = (evento, meuUid) => {
       return 'Parcela excluída — valor redistribuído entre as demais';
     case 'valores_personalizados':
       return 'Valores das parcelas personalizados';
+    // 1.21.5: correção única das parcelas um mês adiantadas (utils/corrigirVencimentosCartao.js).
+    case 'datas_corrigidas': {
+      const p = alteracoes?.primeiraParcela;
+      const meses = p ? ` 1ª parcela: ${p.antes} → ${p.depois}.` : '';
+      return `Datas corrigidas pelo app: as parcelas estavam um mês adiantadas.${meses}`;
+    }
     case 'editado': {
       if (!alteracoes || Object.keys(alteracoes).length === 0) return 'Dados alterados';
       return Object.entries(alteracoes)

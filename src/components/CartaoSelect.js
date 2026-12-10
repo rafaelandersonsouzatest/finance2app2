@@ -11,6 +11,7 @@ import { colors } from '../styles/colors';
 import CartaoVisual from './CartaoVisual';
 import { useVisibility } from '../contexts/VisibilityContext';
 import GerenciarCarteiraModal from './carteira/GerenciarCarteiraModal';
+import FormularioCartaoModal from './carteira/FormularioCartaoModal';
 
 // =========================================================
 // 🔹 Seletor único de "qual cartão" está associado a uma compra — mesmo
@@ -23,6 +24,9 @@ import GerenciarCarteiraModal from './carteira/GerenciarCarteiraModal';
 // "Outra pessoa..." do MembroSelect) e o atalho "Gerenciar cartões" — não há
 // criação rápida aqui dentro; quem precisa cadastrar um cartão de verdade
 // acessa "Gerenciar cartões", cadastra, volta e continua o lançamento.
+// 1.21.5 (pedido do usuário): a janela "Outro cartão" sugere cadastrar — sem
+// cadastro, o mês das parcelas é estimado (utils/datasMensais.js). "Cadastrar
+// este cartão" abre o formulário com o nome e, salvo, já escolhe o cartão.
 // =========================================================
 export const CartaoSelect = ({
   cartaoSelecionado,
@@ -46,6 +50,8 @@ export const CartaoSelect = ({
   const [modalVisivel, setModalVisivel] = useState(false);
   const [modalOutroVisivel, setModalOutroVisivel] = useState(false);
   const [modalGerenciarVisivel, setModalGerenciarVisivel] = useState(false);
+  const [cadastroVisivel, setCadastroVisivel] = useState(false);
+  const [nomeCadastro, setNomeCadastro] = useState(null);
   const [nomeOutro, setNomeOutro] = useState('');
 
   const fecharModal = () => {
@@ -74,6 +80,25 @@ export const CartaoSelect = ({
     if (!nome) return;
     onSelecionar({ id: null, nome, cor: null, banco: null });
     fecharOutro();
+    fecharModal();
+  };
+
+  // Troca a janela "Outro cartão" pelo formulário de cadastro (iPhone: uma
+  // janela de cada vez — useTrocaDeModal).
+  const cadastrarOutro = () => {
+    setNomeCadastro({ nome: nomeOutro.trim() });
+    setModalOutroVisivel(false);
+    abrirDepoisDeFechar(() => setCadastroVisivel(true));
+  };
+
+  const fecharCadastro = () => {
+    setCadastroVisivel(false);
+    setNomeOutro('');
+    onBloquearFechamento?.(false);
+  };
+
+  const cadastrado = (cartao) => {
+    onSelecionar({ id: cartao.id, nome: cartao.nome, cor: cartao.cor, banco: cartao.banco || null });
     fecharModal();
   };
 
@@ -196,7 +221,7 @@ export const CartaoSelect = ({
       {/* Modal pequeno — só pede o nome, para o caso pontual de um cartão
           não cadastrado (mesmo tratamento de "Outra pessoa..." em
           MembroSelect.js). */}
-      <JanelaModal visivel={modalOutroVisivel} aoFechar={fecharOutro}>
+      <JanelaModal visivel={modalOutroVisivel} aoFechar={fecharOutro} onDismiss={aoTerminarDeFechar}>
         <View style={globalStyles.modalContainer}>
           <View style={globalStyles.modalHeader}>
             <Text style={globalStyles.modalTitle}>Outro cartão</Text>
@@ -219,9 +244,23 @@ export const CartaoSelect = ({
               <MaterialIcons name="check" size={20} color={colors.textOnColor} />
               <Text style={globalStyles.modalBotaoAddTexto}>Confirmar</Text>
             </TouchableOpacity>
+            <Text style={[globalStyles.helperText, { marginTop: 16 }]}>
+              Sem cadastro, o app estima o mês das parcelas. Cadastre o cartão com os dias de fechamento e vencimento
+              para elas caírem no mês certo.
+            </Text>
+            <TouchableOpacity onPress={cadastrarOutro} style={{ marginTop: 8, paddingVertical: 8, alignSelf: 'flex-start' }}>
+              <Text style={globalStyles.textAccent}>Cadastrar este cartão</Text>
+            </TouchableOpacity>
           </AreaFormulario>
         </View>
       </JanelaModal>
+
+      <FormularioCartaoModal
+        visivel={cadastroVisivel}
+        onFechar={fecharCadastro}
+        valoresIniciais={nomeCadastro}
+        onSalvo={cadastrado}
+      />
 
       {modalGerenciarVisivel && (
         <GerenciarCarteiraModal visivel={modalGerenciarVisivel} onFechar={fecharGerenciar} />

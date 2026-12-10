@@ -457,6 +457,13 @@ chamado na `InicioScreen`; marca `correcoesFeitas: ['vencimentoCartao']` no perf
 mexe na compra cuja 1ª parcela está onde a regra antiga a poria; o **"pago" fica no mês** (a pessoa pagou a fatura
 daquele mês); compra com parcela adiantada ou com pagamento num mês que sairia fica de fora e vai para "confira à
 mão" no aviso único.
+**1.21.5 (2026-12-10, pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
+`eventoDaCorrecao`); **coleção nova `users/{uid}/avisos`** (`hooks/useAvisos.js`; id fixo por compra; entra na exclusão
+de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCartao`: "Entendi"/"Deixar como está" apaga,
+"Ver a compra" abre o `ModalHistoricoParcelas`) e conta no sino (`CabecalhoUsuario`). Quem já tinha corrigido na
+1.21.4 passa uma vez pela reconstrução (`reconstruirCorrecao`: compra criada antes de 10/12/2026 cuja 1ª parcela está na
+regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro cartão" sugere "Cadastrar este cartão"
+(`CartaoSelect` → `FormularioCartaoModal` com o nome; salvo, já fica escolhido).
 - **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
   completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
   por foto/PDF e anexos. Ver `ROADMAP.md`.

@@ -1013,7 +1013,9 @@ usuários com bancos diferentes dos 3 hardcoded (Nubank/Inter/C6).
 > seguinte; vence no primeiro vencimento depois do fechamento (vencimento ≤ fechamento = mês seguinte).
 > Antes, esse segundo mês não era somado (parcelas um mês adiantadas). As compras antigas foram
 > corrigidas uma vez por `useCorrecaoVencimentoCartao` (`utils/corrigirVencimentosCartao.js`, flag
-> `correcoesFeitas` no perfil) — o "pago" fica no mês, não na parcela.
+> `correcoesFeitas` no perfil) — o "pago" fica no mês, não na parcela. 1.21.5: registra "Datas corrigidas" na
+> Linha do Tempo e grava avisos em `users/{uid}/avisos` (coleção genérica de avisos para rever depois, `tipo` +
+> dados; lida pela Central de Avisos e contada no sino via `useAvisos`).
 
 ### 16.1 Escolha de nome da coleção: `carteira`, não `cartoes`
 

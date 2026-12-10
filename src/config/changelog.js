@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.5',
+    data: '2026-12-10',
+    texto: 'Cartões: a correção das datas das compras agora fica registrada. No histórico de cada compra corrigida aparece "Datas corrigidas", com o mês de antes e o de agora, e em Avisos (o sino) cada compra corrigida ou para conferir tem "Ver a compra" e "Entendi" / "Deixar como está". E ao escolher "Outro cartão" numa compra, o app sugere cadastrá-lo com os dias de fechamento e vencimento, para as parcelas caírem no mês certo.',
+  },
+  {
     versao: '1.21.4',
     data: '2026-12-10',
     texto: 'Cartões: conserto no cálculo das parcelas. Em cartão que vence no mês seguinte ao fechamento (por exemplo, fecha dia 26 e vence dia 3), a 1ª parcela saía um mês adiantada — às vezes antes da própria compra. Agora segue a regra dos bancos: compra até a véspera do fechamento entra na fatura do mês; no dia do fechamento ou depois, na seguinte; e a fatura vence no primeiro vencimento depois do fechamento. As compras que já estavam com as datas erradas são corrigidas sozinhas, uma vez, ao abrir o app — os meses que você já pagou continuam pagos — e um aviso mostra o que mudou (compras com parcela adiantada ficam de fora, para conferir à mão).',
