@@ -432,7 +432,7 @@ Conforme `git status` no momento desta análise:
     acesso da Saúde ("Continuar" desligado), Ficha ("Salvar" desligado) e Editar membro (não grava).
   - **Aviso no primeiro acesso vindo da Gestação (1.21.2):** `ConfigurarSaude` com `vindoDaGestacao` mostra que ali vai
     o dia em que cada um nasceu, inclusive a gestante.
-- **Estado de cada um (1.21.3, PUBLICADA 2026-12-10 nos 3 junto com a 1.21.4, a testar):** o usuário não achou onde mudar o estado (só
+- **Estado de cada um (1.21.3, PUBLICADA 2026-12-10 nos 3 junto com a 1.21.4; "Mudar", Ficha e Conta ok pelo usuário 2026-12-11 — "Todos moram em X?" não testado, estado já respondido):** o usuário não achou onde mudar o estado (só
   aparecia num card da aba Vacinas). Agora: linha "Campanhas de vacinação: X · Mudar" na tela da Saúde (com quem mora
   em outro estado), "Estado da família" no Menu → Conta, linha "Estado onde mora" na Ficha (não no "Mostrar ficha") e
   no fim da aba Vacinas (o card grande do topo saiu). Pergunta única para quem já usava (`dicasVistas`
@@ -445,7 +445,7 @@ Conforme `git status` no momento desta análise:
   Ver `ARQUITETURA.md` (Saúde, Estado onde mora).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
 
-**🐞 Cartões: 1ª parcela um mês adiantada (1.21.4, PUBLICADA 2026-12-10 nos 3, `ea162f4`, a testar) — prioridade alta.**
+**🐞 Cartões: 1ª parcela um mês adiantada (1.21.4, PUBLICADA 2026-12-10 nos 3, `ea162f4`, VALIDADA pelo usuário 2026-12-11) — prioridade alta.**
 Achado pelo usuário: cartão que fecha 26 e vence 3, compra de 20/10 → 1ª parcela gravada em 03/10 (antes da compra).
 O cálculo (`useCartoes.addCartao`) só olhava compra antes/depois do fechamento e não somava o mês quando o vencimento
 cai no mês seguinte ao fechamento (vencimento ≤ fechamento). Afeta toda compra em cartão cadastrado assim; cartão sem
@@ -457,7 +457,7 @@ chamado na `InicioScreen`; marca `correcoesFeitas: ['vencimentoCartao']` no perf
 mexe na compra cuja 1ª parcela está onde a regra antiga a poria; o **"pago" fica no mês** (a pessoa pagou a fatura
 daquele mês); compra com parcela adiantada ou com pagamento num mês que sairia fica de fora e vai para "confira à
 mão" no aviso único.
-**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`; aviso de "Correções do cartão em Avisos" VALIDADO pelo usuário em 2026-12-11 — o resto a testar; pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
+**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`; aviso, sino e "Ver a compra" VALIDADOS pelo usuário em 2026-12-11 ("Cadastrar este cartão" a confirmar); pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
 `eventoDaCorrecao`); **coleção nova `users/{uid}/avisos`** (`hooks/useAvisos.js`; id fixo por compra; entra na exclusão
 de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCartao`: "Entendi"/"Deixar como está" apaga,
 "Ver a compra" abre o `ModalHistoricoParcelas`) e conta no sino (`CabecalhoUsuario`). Quem já tinha corrigido na
