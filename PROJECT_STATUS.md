@@ -443,7 +443,7 @@ Conforme `git status` no momento desta análise:
   `mudancasAoMudarFamilia`). Lembrete (`estadoPendente`, só quem nunca respondeu): bolinha na linha da Saúde e
   "Falta responder" na Ficha — não nos cards dos membros nem no card da tela inicial (decisão do usuário).
   Ver `ARQUITETURA.md` (Saúde, Estado onde mora).
-  **1.21.6 (2026-12-11, escolha do usuário):** Ficha mostra só o nome do estado ("o da família" saiu); quem mora em
+  **1.21.6 (PUBLICADA 2026-12-11 nos 3, `1233da1`, a testar — escolha do usuário):** Ficha mostra só o nome do estado ("o da família" saiu); quem mora em
   outro estado ganha "· diferente da família". Menu → Conta lista quem mora em outro estado ("Cecília: Maranhão").
   Usuário validou "continua lá ou vai junto?" pela tela da Saúde (filha no MA).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
