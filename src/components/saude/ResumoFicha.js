@@ -138,7 +138,9 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, estado,
             <TouchableOpacity onPress={estado.aoMudar}>
               <Text style={valor}>
                 {nomeDoEstado(estado.uf) || 'Prefere não dizer'}
-                {estado.daFamilia ? ' (o da família)' : ''} · <Text style={globalStyles.textAccent}>Mudar</Text>
+                {/* 1.21.6 (escolha do usuário): só o nome; a exceção ganha o aviso */}
+                {!estado.daFamilia && nomeDoEstado(estado.uf) ? ' · diferente da família' : ''} ·{' '}
+                <Text style={globalStyles.textAccent}>Mudar</Text>
               </Text>
             </TouchableOpacity>
           )

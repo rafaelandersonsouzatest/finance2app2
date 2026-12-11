@@ -15,7 +15,7 @@ import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import { useMembros } from '../hooks/useMembros';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { membrosAtivos } from '../utils/membros';
-import { mudancasAoMudarFamilia } from '../utils/vacinas';
+import { mudancasAoMudarFamilia, membrosEmOutroEstado } from '../utils/vacinas';
 import { nomeDoEstado } from '../data/estados';
 
 export default function ContaScreen() {
@@ -37,6 +37,10 @@ export default function ContaScreen() {
   const { membros: todosMembros } = useMembros();
   const membros = membrosAtivos(todosMembros);
   const { fichas, definirEstado } = useFichasSaude();
+  // Quem mora em outro estado (1.21.6): aparece embaixo, como na tela da Saúde.
+  const emOutroEstado = membrosEmOutroEstado(membros, fichas, profile?.uf).map(
+    (m) => `${m.nome}: ${nomeDoEstado(fichas.find((f) => f.id === m.id)?.uf) || 'não informado'}`
+  );
   const salvarEstado = async ({ uf, vaoJunto }) => {
     setEstadoVisivel(false);
     try {
@@ -168,7 +172,9 @@ export default function ContaScreen() {
           <MaterialCommunityIcons name="map-marker-outline" size={22} color={colors.textPrimary} style={{ marginRight: 12 }} />
           <View style={{ flex: 1 }}>
             <Text style={globalStyles.listItemTitle}>Estado da família</Text>
-            <Text style={globalStyles.listItemSubtitle}>{nomeDoEstado(profile?.uf) || 'Não informado'}</Text>
+            <Text style={globalStyles.listItemSubtitle}>
+              {[nomeDoEstado(profile?.uf) || 'Não informado', ...emOutroEstado].join(' · ')}
+            </Text>
           </View>
         </View>
         <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />

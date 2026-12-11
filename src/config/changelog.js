@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.21.6',
+    data: '2026-12-11',
+    texto: 'Saúde: na Ficha, o estado aparece só com o nome; quem mora em outro estado ganha "diferente da família". E no Menu → Conta, embaixo do estado da família, aparece quem mora em outro estado.',
+  },
+  {
     versao: '1.21.5',
     data: '2026-12-10',
     texto: 'Cartões: a correção das datas das compras agora fica registrada. No histórico de cada compra corrigida aparece "Datas corrigidas", com o mês de antes e o de agora, e em Avisos (o sino) cada compra corrigida ou para conferir tem "Ver a compra" e "Entendi" / "Deixar como está". E ao escolher "Outro cartão" numa compra, o app sugere cadastrá-lo com os dias de fechamento e vencimento, para as parcelas caírem no mês certo.',
