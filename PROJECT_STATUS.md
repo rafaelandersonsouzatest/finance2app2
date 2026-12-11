@@ -457,7 +457,7 @@ chamado na `InicioScreen`; marca `correcoesFeitas: ['vencimentoCartao']` no perf
 mexe na compra cuja 1ª parcela está onde a regra antiga a poria; o **"pago" fica no mês** (a pessoa pagou a fatura
 daquele mês); compra com parcela adiantada ou com pagamento num mês que sairia fica de fora e vai para "confira à
 mão" no aviso único.
-**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`, a testar — pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
+**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`; aviso de "Correções do cartão em Avisos" VALIDADO pelo usuário em 2026-12-11 — o resto a testar; pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
 `eventoDaCorrecao`); **coleção nova `users/{uid}/avisos`** (`hooks/useAvisos.js`; id fixo por compra; entra na exclusão
 de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCartao`: "Entendi"/"Deixar como está" apaga,
 "Ver a compra" abre o `ModalHistoricoParcelas`) e conta no sino (`CabecalhoUsuario`). Quem já tinha corrigido na
