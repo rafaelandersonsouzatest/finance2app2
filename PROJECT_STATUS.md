@@ -404,7 +404,7 @@ Conforme `git status` no momento desta análise:
   gripe com **Início** (as 2 doses da primeira vez, `aplicacoes[].inicio`, `inicioAntes`) e **Campanhas**, e "+ Campanha"
   em Pólio, Tríplice viral e COVID-19 (`registro.campanhas[]`, `CampanhaVacinaModal` — dose extra que não conta no
   esquema, 1.20.20).
-- **Campanha por região + calendário + outras em cartões (1.20.25, 2026-12-07, commit local, a testar):**
+- **Campanha por região + calendário + outras em cartões (1.20.25, publicada 2026-12-07, validada pelo usuário 2026-12-14):**
   - **Estado (UF) no perfil** (`users/{uid}.uf`: 'MG' | null = "prefiro não dizer" | ausente = não respondeu; sem
     regra nova — o perfil só protege `plano`/`testador`/`tenantId`/`documento`). Perguntado no passo 1 do primeiro
     acesso da Saúde (`EscolherEstado`, `data/estados.js`) ou num card no topo da aba Vacinas; muda pelo "Mudar estado"
@@ -413,7 +413,7 @@ Conforme `git status` no momento desta análise:
     `campanhasDaRegiao`/`regiaoDaUf`; sem estado = 'demais' + aviso "No Norte, as datas são outras". Gripe no Norte:
     dose desde o início da campanha conta ("Tomada nesta campanha"), porque ela passa de um ano para o outro.
     **Atualizar `CAMPANHAS_BR` todo ano** (demais regiões ~março; Norte ~novembro). A do Norte 2026/2027 está como
-    aproximada (nov–jul, Agência Acre/Sesacre) — sem comunicado do Ministério com o dia; trocar pela data oficial quando sair.
+    aproximada (nov–jul, Agência Acre/Sesacre) — sem comunicado do Ministério com o dia (procurado de novo em 2026-12-14, nada); trocar pela data oficial quando sair.
   - **Calendário da Saúde:** período da campanha com linha embaixo dos dias (`campanhasNoMes`,
     `calendarioDiaCampanha`), a campanha no dia tocado e aviso no mês para a aproximada; doses do "+ Campanha" no dia;
     gripe com "· início"/"· campanha".
@@ -421,7 +421,7 @@ Conforme `git status` no momento desta análise:
     "+ Registrar" abre `OutraVacinaModal` com o nome). Na visão Por situação e na busca, continua a lista.
   - Ideia descartada pelo usuário: "Marcar várias" com doses de campanha (os cartões já resolvem).
 - **1.20.25 + 1.21.0 publicadas em 2026-12-07** nos 3 (`4e2f0f5`); **1.21.1 + 1.21.2 publicadas em 2026-12-08** nos 3
-  (`30556a8`), a testar no iPhone:
+  (`30556a8`), validadas pelo usuário 2026-12-14:
   - **Gestação, "Quem está grávida?" (1.21.1):** a prima do usuário pôs a data prevista do parto como a data de
     nascimento dela, ficou com "menos de 10 anos" e sumiu da lista sem explicação (Salvar desligado). Agora quem fica
     de fora aparece com o motivo (`motivoForaDaGestacao`/`foraDaGestacao` em `utils/saude.js`: data no futuro, idade,
@@ -443,7 +443,7 @@ Conforme `git status` no momento desta análise:
   `mudancasAoMudarFamilia`). Lembrete (`estadoPendente`, só quem nunca respondeu): bolinha na linha da Saúde e
   "Falta responder" na Ficha — não nos cards dos membros nem no card da tela inicial (decisão do usuário).
   Ver `ARQUITETURA.md` (Saúde, Estado onde mora).
-  **1.21.6 (PUBLICADA 2026-12-11 nos 3, `1233da1`, a testar — escolha do usuário):** Ficha mostra só o nome do estado ("o da família" saiu); quem mora em
+  **1.21.6 (PUBLICADA 2026-12-11 nos 3, `1233da1`, VALIDADA pelo usuário 2026-12-14 — escolha do usuário):** Ficha mostra só o nome do estado ("o da família" saiu); quem mora em
   outro estado ganha "· diferente da família". Menu → Conta lista quem mora em outro estado ("Cecília: Maranhão").
   Usuário validou "continua lá ou vai junto?" pela tela da Saúde (filha no MA).
 - **Radar:** grupos especiais de vacinação e Dengue Butantan-DV (ROADMAP).
@@ -460,7 +460,7 @@ chamado na `InicioScreen`; marca `correcoesFeitas: ['vencimentoCartao']` no perf
 mexe na compra cuja 1ª parcela está onde a regra antiga a poria; o **"pago" fica no mês** (a pessoa pagou a fatura
 daquele mês); compra com parcela adiantada ou com pagamento num mês que sairia fica de fora e vai para "confira à
 mão" no aviso único.
-**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`; aviso, sino e "Ver a compra" VALIDADOS pelo usuário em 2026-12-11 ("Cadastrar este cartão" a confirmar); pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
+**1.21.5 (PUBLICADA 2026-12-10 nos 3, `6da4a53`; aviso, sino e "Ver a compra" VALIDADOS pelo usuário em 2026-12-11; resto validado em 2026-12-14; pedido do usuário):** "Datas corrigidas" na Linha do Tempo da compra (`acao: 'datas_corrigidas'`,
 `eventoDaCorrecao`); **coleção nova `users/{uid}/avisos`** (`hooks/useAvisos.js`; id fixo por compra; entra na exclusão
 de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCartao`: "Entendi"/"Deixar como está" apaga,
 "Ver a compra" abre o `ModalHistoricoParcelas`) e conta no sino (`CabecalhoUsuario`). Quem já tinha corrigido na
