@@ -3,7 +3,8 @@ import { AppState } from 'react-native';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useMembros } from '../hooks/useMembros';
 import { useLembretesSaude } from '../hooks/useLembretesSaude';
-import { consultasDoSino } from '../utils/lembretes';
+import { consultasDoSino, avisosDaConta } from '../utils/lembretes';
+import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
 import { ouvirMudancas, ouvirToques } from '../services/notificacoes';
 import { navigationRef } from '../navigation/navigationRef';
@@ -52,7 +53,11 @@ export function LembretesProvider({ children }) {
     };
   }, []);
 
-  useLembretesSaude(carregado ? itens : null, membros, vez);
+  // Horários dos avisos (1.22.2): os da conta, ou o padrão.
+  const { profile } = useAuth();
+  const avisos = useMemo(() => avisosDaConta(profile?.lembretesSaude), [profile?.lembretesSaude]);
+
+  useLembretesSaude(carregado ? itens : null, membros, vez, avisos);
 
   useEffect(
     () =>

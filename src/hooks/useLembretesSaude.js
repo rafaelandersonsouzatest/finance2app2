@@ -7,11 +7,12 @@ import { agendarLembretes, apagarLembretes } from '../services/notificacoes';
 // nível do app — "um dono, vários apresentadores"). `vez` muda quando a chave
 // ou a permissão muda e quando o app volta para a frente: a lista é refeita
 // (repõe os que passaram do limite de 60 e tira os que já foram).
-// `itens` null = ainda carregando (não mexe em nada).
-export function useLembretesSaude(itens, membros, vez) {
+// `itens` null = ainda carregando (não mexe em nada). `avisos`: horários da
+// conta (1.22.2, utils/lembretes.js avisosDaConta).
+export function useLembretesSaude(itens, membros, vez, avisos) {
   const lembretes = useMemo(
-    () => (itens ? lembretesDaSaude(itens, membros, new Date()) : null),
-    [itens, membros, vez]
+    () => (itens ? lembretesDaSaude(itens, membros, new Date(), avisos) : null),
+    [itens, membros, vez, avisos]
   );
 
   useEffect(() => {

@@ -25,7 +25,8 @@ function lerHora(valor, passo = 5) {
   return { h: Math.min(Number(m[1]), 23), m: Math.min(Math.round(Number(m[2]) / passo), 60 / passo - 1) };
 }
 
-export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora', minutoAMinuto = false }) {
+// `semHoraPermitido` false (1.22.2, horário de um aviso): some o botão que limpa.
+export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora', minutoAMinuto = false, semHoraPermitido = true }) {
   const [aberto, setAberto] = useState(false);
   const [temp, setTemp] = useState(HORA_PADRAO);
   const listaMinutos = minutoAMinuto ? MINUTOS_1 : MINUTOS;
@@ -77,9 +78,13 @@ export default function SeletorHora({ value, onChange, rotuloVazio = 'Sem hora',
           </View>
 
           <View style={[globalStyles.modalButtons, { justifyContent: 'space-between' }]}>
-            <TouchableOpacity onPress={() => escolher('')}>
-              <Text style={globalStyles.cancelButtonText}>{rotuloVazio}</Text>
-            </TouchableOpacity>
+            {semHoraPermitido ? (
+              <TouchableOpacity onPress={() => escolher('')}>
+                <Text style={globalStyles.cancelButtonText}>{rotuloVazio}</Text>
+              </TouchableOpacity>
+            ) : (
+              <View />
+            )}
             <View style={{ flexDirection: 'row' }}>
               <TouchableOpacity onPress={() => setAberto(false)}>
                 <Text style={[globalStyles.cancelButtonText, { marginRight: 20 }]}>Cancelar</Text>

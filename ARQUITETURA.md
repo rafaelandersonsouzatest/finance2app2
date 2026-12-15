@@ -2165,8 +2165,15 @@ sem internet. Três camadas:
   propósito: consulta marcada em outro celular da mesma conta também avisa). Chama `useLembretesSaude` (agenda),
   trata o toque no aviso (`MembroSaude` com `abrirItemId`) e entrega `useLembretes()` → `{ saudeHoje, saudeAmanha }`
   (`consultasDoSino`, mesmo filtro dos avisos) ao sino (`CabecalhoUsuario`: só as de hoje contam, decisão do usuário)
-  e à Central de Avisos (seção "Saúde: hoje e amanhã", `ItemAvisoSaude`). Refaz ao mudar dados, chave, permissão e ao
+  e à Central de Avisos (seção "Saúde" — hoje e amanhã; título encurtado a pedido do usuário na 1.22.2 —, `ItemAvisoSaude`). Refaz ao mudar dados, chave, permissão e ao
   voltar o app para a frente (também troca o "hoje" depois da meia-noite).
+- **Horários configuráveis (1.22.2):** regras `{ tipo: 'dia', dias, hora }` (N dias antes, 0 = no dia) e
+  `{ tipo: 'antes', minutos }` (só consulta com hora), em duas listas `comHora`/`semHora` salvas em
+  `users/{uid}.lembretesSaude` (perfil — sem regra nova; ausente = `AVISOS_PADRAO`; lista vazia = nenhum aviso).
+  `avisosDaConta`/`regrasValidas` limpam o que vier (opções fixas `OPCOES_DIAS`/`OPCOES_MINUTOS`, máx. 5, sem
+  repetir, ordem do mais cedo). Id do aviso = `saude:<item>:<chaveDaRegra>`; título diz "hoje"/"amanhã"/"dia dd/mm"
+  contando do dia do aviso; dois avisos na mesma hora viram um. Editor: `NotificacoesScreen` + `AvisoLembreteModal`.
+  O perfil é lido ao abrir o app: mudança feita em outro celular vale ali na próxima abertura.
 - **Prefixo por módulo** (`saude:`): os de Finanças (vencimentos) entram com outro prefixo e o próprio hook dentro do
   `Lembretes.js`, sem um apagar o do outro.
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);

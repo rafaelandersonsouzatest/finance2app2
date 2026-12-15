@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.2',
+    data: '2026-12-15',
+    texto: 'Lembretes do seu jeito: no Menu → Notificações dá para mudar, apagar ou acrescentar avisos (até 5), para consulta com hora e sem hora — por exemplo, 3 dias antes às 10h ou 30 minutos antes. Vale para a conta toda; "Voltar ao padrão" desfaz. E nos Avisos a seção agora se chama só "Saúde".',
+  },
+  {
     versao: '1.22.1',
     data: '2026-12-15',
     texto: 'Lembretes também dentro do app: as consultas e exames de hoje e de amanhã aparecem nos Avisos (o sino), numa seção Saúde. As de hoje contam no número do sino. Tocar abre a consulta.',

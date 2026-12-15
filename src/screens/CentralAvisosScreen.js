@@ -184,7 +184,7 @@ export default function CentralAvisosScreen() {
 
       {saude.length > 0 && (
         <Secao
-          titulo="Saúde: hoje e amanhã"
+          titulo="Saúde"
           eventos={saude}
           textoVazio=""
           renderItem={(item) => <ItemAvisoSaude key={item.id} item={item} hoje={hoje} aoAbrir={abrirConsulta} />}

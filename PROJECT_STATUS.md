@@ -478,7 +478,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   `components/Lembretes.js`). Aproveitado: a lista de estilos própria da `CentralAvisosScreen` foi para o
   `globalStyles` (`tituloSecaoAvisos`). Bolinha no ícone do Android: comportamento do sistema, usuário achou certo.
 - **Horários configuráveis (aprovado em 2026-12-15, decisão do usuário: os dois juntos, salvo na conta):**
-  1.22.2 = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
+  1.22.2 (✅ implementada 2026-12-15, commit local, a testar; junto: título da seção do sino virou só "Saúde") = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
   5; no perfil); 1.22.3 = exceção por consulta no formulário (editor desenhado dentro do formulário).
 - **Próximas entregas:** lembretes de vacinas (1.22.x) → remédios com horário (proposta própria: campos novos nos
   remédios da ficha) → vencimentos de Finanças na mesma base; com o Blaze (depois da fase 1), leitura do cartão de

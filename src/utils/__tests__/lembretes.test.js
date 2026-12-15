@@ -4,6 +4,11 @@ import {
   PREFIXO_SAUDE,
   LIMITE_LEMBRETES,
   consultasDoSino,
+  avisosDaConta,
+  regrasValidas,
+  ehPadrao,
+  textoDaRegra,
+  AVISOS_PADRAO,
 } from '../lembretes';
 
 const membros = [
@@ -33,11 +38,11 @@ describe('lembretesDaSaude', () => {
   test('com hora: véspera às 19h e 2 horas antes', () => {
     const lista = lembretesDaSaude([consulta()], membros, agora);
     expect(lista).toHaveLength(2);
-    expect(lista[0].id).toBe('saude:c1:vespera');
+    expect(lista[0].id).toBe('saude:c1:d1-1900');
     expect(local(lista[0].quando)).toEqual([2026, 12, 19, 19, 0]);
     expect(lista[0].titulo).toBe('Consulta amanhã às 14:30');
     expect(lista[0].corpo).toBe('Pediatra · Cecília');
-    expect(lista[1].id).toBe('saude:c1:antes');
+    expect(lista[1].id).toBe('saude:c1:a120');
     expect(local(lista[1].quando)).toEqual([2026, 12, 20, 12, 30]);
     expect(lista[1].titulo).toBe('Consulta hoje às 14:30');
     expect(lista[1].dados).toEqual({ modulo: 'saude', membroId: 'm1', itemId: 'c1' });
@@ -45,7 +50,7 @@ describe('lembretesDaSaude', () => {
 
   test('sem hora: véspera às 19h e no dia às 8h', () => {
     const lista = lembretesDaSaude([consulta({ hora: null, tipo: 'exame', titulo: 'Hemograma' })], membros, agora);
-    expect(lista.map((l) => l.id)).toEqual(['saude:c1:vespera', 'saude:c1:dia']);
+    expect(lista.map((l) => l.id)).toEqual(['saude:c1:d1-1900', 'saude:c1:d0-0800']);
     expect(lista[0].titulo).toBe('Exame amanhã');
     expect(local(lista[1].quando)).toEqual([2026, 12, 20, 8, 0]);
     expect(lista[1].titulo).toBe('Exame hoje');
@@ -65,7 +70,7 @@ describe('lembretesDaSaude', () => {
     // amanhã às 9h, criada hoje às 20h: a véspera (19h) já foi; sobra a de 2h antes
     const noite = new Date(2026, 11, 14, 20, 0);
     const lista = lembretesDaSaude([consulta({ data: '2026-12-15', hora: '09:00' })], membros, noite);
-    expect(lista.map((l) => l.id)).toEqual(['saude:c1:antes']);
+    expect(lista.map((l) => l.id)).toEqual(['saude:c1:a120']);
     // daqui a 1 hora: nada a avisar
     expect(lembretesDaSaude([consulta({ data: '2026-12-14', hora: '11:00' })], membros, agora)).toEqual([]);
     // consulta passada
@@ -105,7 +110,7 @@ describe('lembretesDaSaude', () => {
     for (let i = 1; i < lista.length; i++) {
       expect(lista[i].quando.getTime()).toBeGreaterThanOrEqual(lista[i - 1].quando.getTime());
     }
-    expect(lista[0].id).toBe('saude:x00:vespera');
+    expect(lista[0].id).toBe('saude:x00:d1-1900');
   });
 });
 
@@ -130,5 +135,78 @@ describe('consultasDoSino', () => {
       consulta({ id: 'c', data: '2026-12-14', membroId: 'arq' }),
     ];
     expect(consultasDoSino(itens, membros, '2026-12-14', '2026-12-15')).toEqual({ hoje: [], amanha: [] });
+  });
+});
+
+describe('avisos configuráveis (1.22.2)', () => {
+  test('sem nada salvo, vale o padrão', () => {
+    expect(avisosDaConta(undefined)).toEqual(AVISOS_PADRAO);
+    expect(ehPadrao(avisosDaConta({}))).toBe(true);
+  });
+
+  test('lista vazia salva = nenhum aviso daquele tipo', () => {
+    const avisos = avisosDaConta({ comHora: [], semHora: AVISOS_PADRAO.semHora });
+    expect(avisos.comHora).toEqual([]);
+    expect(lembretesDaSaude([consulta()], membros, agora, avisos)).toEqual([]);
+    expect(ehPadrao(avisos)).toBe(false);
+  });
+
+  test('regras inválidas, repetidas e "tempo antes" sem hora saem; máximo 5; ordem do mais cedo', () => {
+    const lista = [
+      { tipo: 'antes', minutos: 30 },
+      { tipo: 'dia', dias: 0, hora: '25:00' },
+      { tipo: 'dia', dias: 1, hora: '19:00' },
+      { tipo: 'dia', dias: 1, hora: '19:00' },
+      { tipo: 'antes', minutos: 999 },
+      { tipo: 'dia', dias: 7, hora: '09:00' },
+      { tipo: 'antes', minutos: 120 },
+      { tipo: 'dia', dias: 0, hora: '07:00' },
+      { tipo: 'dia', dias: 2, hora: '10:00' },
+      { tipo: 'dia', dias: 3, hora: '10:00' },
+    ];
+    expect(regrasValidas(lista, true).map(textoDaRegra)).toEqual([
+      '1 semana antes, às 09:00',
+      '3 dias antes, às 10:00',
+      '2 dias antes, às 10:00',
+      '1 dia antes, às 19:00',
+      'No dia, às 07:00',
+    ]);
+    expect(regrasValidas([{ tipo: 'antes', minutos: 30 }], false)).toEqual([]);
+  });
+
+  test('aviso personalizado: título diz quando é a consulta', () => {
+    const avisos = avisosDaConta({
+      comHora: [
+        { tipo: 'dia', dias: 3, hora: '10:00' },
+        { tipo: 'antes', minutos: 30 },
+      ],
+      semHora: [],
+    });
+    const lista = lembretesDaSaude([consulta()], membros, agora, avisos);
+    expect(lista.map((l) => l.id)).toEqual(['saude:c1:d3-1000', 'saude:c1:a30']);
+    expect(local(lista[0].quando)).toEqual([2026, 12, 17, 10, 0]);
+    expect(lista[0].titulo).toBe('Consulta dia 20/12 às 14:30');
+    expect(local(lista[1].quando)).toEqual([2026, 12, 20, 14, 0]);
+    expect(lista[1].titulo).toBe('Consulta hoje às 14:30');
+  });
+
+  test('"tempo antes" que cai no dia anterior diz amanhã; dois na mesma hora viram um', () => {
+    const avisos = avisosDaConta({
+      comHora: [
+        { tipo: 'antes', minutos: 240 },
+        { tipo: 'dia', dias: 1, hora: '22:00' },
+      ],
+      semHora: [],
+    });
+    const lista = lembretesDaSaude([consulta({ hora: '02:00' })], membros, agora, avisos);
+    expect(lista).toHaveLength(1);
+    expect(lista[0].titulo).toBe('Consulta amanhã às 02:00');
+  });
+
+  test('textos das regras', () => {
+    expect(textoDaRegra({ tipo: 'antes', minutos: 15 })).toBe('15 minutos antes');
+    expect(textoDaRegra({ tipo: 'antes', minutos: 60 })).toBe('1 hora antes');
+    expect(textoDaRegra({ tipo: 'dia', dias: 0, hora: '08:00' })).toBe('No dia, às 08:00');
+    expect(textoDaRegra({ tipo: 'dia', dias: 2, hora: '08:00' })).toBe('2 dias antes, às 08:00');
   });
 });
