@@ -467,7 +467,7 @@ de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCarta
 1.21.4 passa uma vez pela reconstrução (`reconstruirCorrecao`: compra criada antes de 10/12/2026 cuja 1ª parcela está na
 regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro cartão" sugere "Cadastrar este cartão"
 (`CartaoSelect` → `FormularioCartaoModal` com o nome; salvo, já fica escolhido).
-- **Lembretes (1.22.0, 2026-12-14, commit local, a testar — fase 2 da Saúde, proposta aprovada pelo usuário):**
+- **Lembretes (1.22.0, PUBLICADA 2026-12-14 nos 3, `37a0ec3`, a testar — fase 2 da Saúde, proposta aprovada pelo usuário):**
   notificações locais das consultas e exames (véspera 19h + 2 h antes; sem hora: véspera + dia 8h; texto com
   especialidade, nome e local — decisão do usuário: não precisa ser discreto). Permissão pedida ao salvar a primeira
   consulta futura; chave única no Menu → Notificações (por aparelho). Toque abre a consulta. Ver `ARQUITETURA.md`
