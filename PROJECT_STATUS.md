@@ -472,7 +472,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   especialidade, nome e local — decisão do usuário: não precisa ser discreto). Permissão pedida ao salvar a primeira
   consulta futura; chave única no Menu → Notificações (por aparelho). Toque abre a consulta. Ver `ARQUITETURA.md`
   seção 24. Não exige APK novo (`expo-notifications` no APK desde a 1.11.6). Testar no APK e no iPhone (Expo Go).
-- **Saúde no sino (1.22.1, 2026-12-15, a testar — pedido do usuário: "não vi o lembrete dentro do app"):** seção
+- **Saúde no sino (1.22.1, PUBLICADA 2026-12-15 nos 3, `c20e997`, a testar — pedido do usuário: "não vi o lembrete dentro do app"):** seção
   "Saúde: hoje e amanhã" na Central de Avisos (tocar abre a consulta); só as de hoje contam no número do sino
   (decisões do usuário). `LembretesContext` passou a ser o dono das consultas no nível do app (substitui
   `components/Lembretes.js`). Aproveitado: a lista de estilos própria da `CentralAvisosScreen` foi para o
