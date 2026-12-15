@@ -2579,6 +2579,14 @@ export const globalStyles = StyleSheet.create({
   aberturaAnelRoxo: { borderColor: colors.logoPurple },
   aberturaAnelLaranja: { borderColor: colors.logoOrange },
 
+  // Título de cada seção da Central de Avisos (era lista própria da tela até a 1.22.1)
+  tituloSecaoAvisos: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: 8
+  },
+
   // --- Menu → Notificações (1.22.0): chave dos lembretes ---
   notificacoesTitulo: {
     fontSize: 16,

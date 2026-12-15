@@ -2160,10 +2160,13 @@ sem internet. Três camadas:
   consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
   `agendarLembretes(prefixo, lista)` (apaga os do prefixo e agenda de novo; fila de uma por vez; mesma assinatura não
   reagenda), `apagarLembretes(prefixo)` (sair da conta) e `ouvirToques`. Na web, tudo é "não faz nada".
-- **`src/hooks/useLembretesSaude.js`** + **`src/components/Lembretes.js`** — montado uma vez no `App.js` com a conta
-  aberta (dono próprio de `useConsultasExames`/`useMembros`, de propósito: consulta marcada em outro celular da mesma
-  conta também avisa). Refaz ao mudar dados, chave, permissão e ao voltar o app para a frente. Toque no aviso →
-  `MembroSaude` com `abrirItemId`.
+- **`src/contexts/LembretesContext.js`** (`LembretesProvider`, 1.22.1; antes `components/Lembretes.js`) — montado uma vez
+  no `App.js` com a conta aberta, **único dono** de `useConsultasExames`/`useMembros` fora das telas da Saúde (de
+  propósito: consulta marcada em outro celular da mesma conta também avisa). Chama `useLembretesSaude` (agenda),
+  trata o toque no aviso (`MembroSaude` com `abrirItemId`) e entrega `useLembretes()` → `{ saudeHoje, saudeAmanha }`
+  (`consultasDoSino`, mesmo filtro dos avisos) ao sino (`CabecalhoUsuario`: só as de hoje contam, decisão do usuário)
+  e à Central de Avisos (seção "Saúde: hoje e amanhã", `ItemAvisoSaude`). Refaz ao mudar dados, chave, permissão e ao
+  voltar o app para a frente (também troca o "hoje" depois da meia-noite).
 - **Prefixo por módulo** (`saude:`): os de Finanças (vencimentos) entram com outro prefixo e o próprio hook dentro do
   `Lembretes.js`, sem um apagar o do outro.
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);

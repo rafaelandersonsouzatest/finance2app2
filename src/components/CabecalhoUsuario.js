@@ -8,6 +8,7 @@ import { useAuth } from '../auth/useAuth';
 import { useUserMenu } from '../contexts/UserMenuContext';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
 import { useAvisos } from '../hooks/useAvisos';
+import { useLembretes } from '../contexts/LembretesContext';
 import { getNomeExibicao } from '../utils/perfil';
 import AvatarRenderer from './AvatarRenderer';
 import ToggleVisibilidade from './ToggleVisibilidade';
@@ -47,8 +48,15 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   // "só contextos globais": useAvisos é um listener pequeno (poucos documentos),
   // não um hook de dados financeiros.
   const { avisos } = useAvisos();
+  // 1.22.1 (decisão do usuário): consultas e exames de HOJE contam no sino
+  // (os de amanhã só aparecem na Central). Vêm do LembretesContext.
+  const { saudeHoje } = useLembretes();
   const totalPendencias =
-    convitesPendentes.length + propostasPendentes.length + despesasComValorSemDestino.length + avisos.length;
+    convitesPendentes.length +
+    propostasPendentes.length +
+    despesasComValorSemDestino.length +
+    avisos.length +
+    saudeHoje.length;
 
   const ir = (rota) => () => {
     vibrarLeve();

@@ -94,3 +94,21 @@ export function lembretesDaSaude(itens, membros, agora) {
 // não mexe nos avisos (ex.: marcar o valor de uma consulta antiga).
 export const assinaturaDosLembretes = (lembretes) =>
   lembretes.map((l) => `${l.id}|${l.quando.getTime()}|${l.titulo}|${l.corpo}`).join('\n');
+
+// Saúde no sino (1.22.1, decisões do usuário): consultas e exames de hoje e
+// de amanhã na Central de Avisos; só as de hoje contam no número do sino.
+// Mesmo filtro dos avisos do celular (sem "a agendar", sem resposta no "Você
+// foi?", só de membro ativo) — a de hoje fica até ser respondida ou o dia
+// acabar. Cada item leva o nome da pessoa (`nomeMembro`).
+export function consultasDoSino(itens, membros, hoje, amanha) {
+  const ativos = new Map((membros || []).filter((m) => m.ativo !== false).map((m) => [m.id, m]));
+  const doDia = (dia) =>
+    (itens || [])
+      .filter((i) => entraNosLembretes(i) && i.data === dia && ativos.has(i.membroId))
+      .map((i) => ({ ...i, nomeMembro: ativos.get(i.membroId).nome }))
+      .sort(
+        (a, b) =>
+          (a.hora || '99:99').localeCompare(b.hora || '99:99') || (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR')
+      );
+  return { hoje: doDia(hoje), amanha: doDia(amanha) };
+}

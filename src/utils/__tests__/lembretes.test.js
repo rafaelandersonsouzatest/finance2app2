@@ -3,6 +3,7 @@ import {
   assinaturaDosLembretes,
   PREFIXO_SAUDE,
   LIMITE_LEMBRETES,
+  consultasDoSino,
 } from '../lembretes';
 
 const membros = [
@@ -105,5 +106,29 @@ describe('lembretesDaSaude', () => {
       expect(lista[i].quando.getTime()).toBeGreaterThanOrEqual(lista[i - 1].quando.getTime());
     }
     expect(lista[0].id).toBe('saude:x00:vespera');
+  });
+});
+
+describe('consultasDoSino', () => {
+  test('hoje e amanhã separados, por hora (sem hora no fim), com o nome', () => {
+    const itens = [
+      consulta({ id: 'a', data: '2026-12-14', hora: null, titulo: 'Dentista' }),
+      consulta({ id: 'b', data: '2026-12-14', hora: '09:00', membroId: 'm2' }),
+      consulta({ id: 'c', data: '2026-12-15', hora: '10:00' }),
+      consulta({ id: 'd', data: '2026-12-16' }),
+    ];
+    const { hoje, amanha } = consultasDoSino(itens, membros, '2026-12-14', '2026-12-15');
+    expect(hoje.map((i) => i.id)).toEqual(['b', 'a']);
+    expect(hoje[0].nomeMembro).toBe('Rafael');
+    expect(amanha.map((i) => i.id)).toEqual(['c']);
+  });
+
+  test('mesmos de fora dos avisos: respondida, a agendar, arquivado', () => {
+    const itens = [
+      consulta({ id: 'a', data: '2026-12-14', comparecimento: 'foi' }),
+      consulta({ id: 'b', data: '2026-12-14', aAgendar: true }),
+      consulta({ id: 'c', data: '2026-12-14', membroId: 'arq' }),
+    ];
+    expect(consultasDoSino(itens, membros, '2026-12-14', '2026-12-15')).toEqual({ hoje: [], amanha: [] });
   });
 });

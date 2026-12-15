@@ -472,6 +472,14 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   especialidade, nome e local — decisão do usuário: não precisa ser discreto). Permissão pedida ao salvar a primeira
   consulta futura; chave única no Menu → Notificações (por aparelho). Toque abre a consulta. Ver `ARQUITETURA.md`
   seção 24. Não exige APK novo (`expo-notifications` no APK desde a 1.11.6). Testar no APK e no iPhone (Expo Go).
+- **Saúde no sino (1.22.1, 2026-12-15, a testar — pedido do usuário: "não vi o lembrete dentro do app"):** seção
+  "Saúde: hoje e amanhã" na Central de Avisos (tocar abre a consulta); só as de hoje contam no número do sino
+  (decisões do usuário). `LembretesContext` passou a ser o dono das consultas no nível do app (substitui
+  `components/Lembretes.js`). Aproveitado: a lista de estilos própria da `CentralAvisosScreen` foi para o
+  `globalStyles` (`tituloSecaoAvisos`). Bolinha no ícone do Android: comportamento do sistema, usuário achou certo.
+- **Horários configuráveis (aprovado em 2026-12-15, decisão do usuário: os dois juntos, salvo na conta):**
+  1.22.2 = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
+  5; no perfil); 1.22.3 = exceção por consulta no formulário (editor desenhado dentro do formulário).
 - **Próximas entregas:** lembretes de vacinas (1.22.x) → remédios com horário (proposta própria: campos novos nos
   remédios da ficha) → vencimentos de Finanças na mesma base; com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.

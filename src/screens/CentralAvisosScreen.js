@@ -3,7 +3,8 @@
 // fixos, sem nenhuma configuração de usuário nesta primeira versão. Mesma
 // fonte de dados da Agenda Financeira (useProximosEventos).
 import React from 'react';
-import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import { useProximosEventos } from '../hooks/useEventosFinanceiros';
@@ -13,6 +14,9 @@ import ItemPropostaAlteracao from '../components/ItemPropostaAlteracao';
 import ItemValorSemDestino from '../components/ItemValorSemDestino';
 import ItemAvisoCartao from '../components/ItemAvisoCartao';
 import { useAvisos } from '../hooks/useAvisos';
+import ItemAvisoSaude from '../components/ItemAvisoSaude';
+import { useLembretes } from '../contexts/LembretesContext';
+import { normalizarParaISO } from '../utils/formatarData';
 import AlertaModal from '../components/AlertaModal';
 import ModalEditorParcelas from '../components/ModalEditorParcelas';
 import { useDivisaoDespesaContext } from '../contexts/DivisaoDespesaContext';
@@ -26,7 +30,7 @@ const JANELA_DIAS = 7;
 function Secao({ titulo, eventos, textoVazio, onToggleStatus, onEditar, onExcluir, renderItem }) {
   return (
     <View style={{ marginBottom: 20 }}>
-      <Text style={styles.tituloSecao}>{titulo}</Text>
+      <Text style={globalStyles.tituloSecaoAvisos}>{titulo}</Text>
       {eventos.length === 0 ? (
         <Text style={globalStyles.helperText}>{textoVazio}</Text>
       ) : renderItem ? (
@@ -79,6 +83,12 @@ export default function CentralAvisosScreen() {
   // Avisos guardados (1.21.5): correção das datas das compras no cartão.
   const { avisos, excluirAviso } = useAvisos();
   const avisosCartao = avisos.filter((a) => a.tipo === 'cartaoCorrigido' || a.tipo === 'cartaoConferir');
+  // Saúde (1.22.1): consultas e exames de hoje e de amanhã — do LembretesContext.
+  const navigation = useNavigation();
+  const { saudeHoje, saudeAmanha } = useLembretes();
+  const saude = [...saudeHoje, ...saudeAmanha];
+  const hoje = normalizarParaISO(new Date());
+  const abrirConsulta = (item) => navigation.navigate('MembroSaude', { membroId: item.membroId, abrirItemId: item.id });
 
   if (loading) {
     return (
@@ -172,6 +182,15 @@ export default function CentralAvisosScreen() {
         />
       )}
 
+      {saude.length > 0 && (
+        <Secao
+          titulo="Saúde: hoje e amanhã"
+          eventos={saude}
+          textoVazio=""
+          renderItem={(item) => <ItemAvisoSaude key={item.id} item={item} hoje={hoje} aoAbrir={abrirConsulta} />}
+        />
+      )}
+
       <Secao titulo="Vencidos" eventos={vencidos} textoVazio="Nenhuma pendência vencida." {...acoes} />
       <Secao titulo="Vencem hoje" eventos={venceHoje} textoVazio="Nada vencendo hoje." {...acoes} />
       <Secao
@@ -194,12 +213,3 @@ export default function CentralAvisosScreen() {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  tituloSecao: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: 8,
-  },
-});

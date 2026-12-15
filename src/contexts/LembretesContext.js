@@ -1,0 +1,75 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+import { useConsultasExames } from '../hooks/useConsultasExames';
+import { useMembros } from '../hooks/useMembros';
+import { useLembretesSaude } from '../hooks/useLembretesSaude';
+import { consultasDoSino } from '../utils/lembretes';
+import { normalizarParaISO } from '../utils/formatarData';
+import { ouvirMudancas, ouvirToques } from '../services/notificacoes';
+import { navigationRef } from '../navigation/navigationRef';
+
+// Lembretes do app (1.22.0; contexto desde a 1.22.1). Montado uma vez no
+// App.js com a conta aberta, é o ÚNICO dono das consultas/membros fora das
+// telas da Saúde:
+//   - mantém os avisos agendados no celular (useLembretesSaude);
+//   - abre a consulta quando a pessoa toca num aviso;
+//   - entrega ao sino (CabecalhoUsuario) e à Central de Avisos as consultas
+//     de hoje e de amanhã — `useLembretes()`; ninguém busca de novo.
+// Finanças (vencimentos) entra aqui depois, com o próprio hook e prefixo.
+const LembretesContext = createContext({ saudeHoje: [], saudeAmanha: [] });
+
+export const useLembretes = () => useContext(LembretesContext);
+
+// Ao abrir pelo aviso com o app fechado, a navegação ainda está montando:
+// tenta por até ~5 s.
+function abrirQuandoPronto(abrir, tentativas = 25) {
+  if (navigationRef.isReady()) abrir();
+  else if (tentativas > 0) setTimeout(() => abrirQuandoPronto(abrir, tentativas - 1), 200);
+}
+
+const diaISO = (somarDias = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + somarDias);
+  return normalizarParaISO(d);
+};
+
+export function LembretesProvider({ children }) {
+  const { itens, loading } = useConsultasExames();
+  const { membros, loading: carregandoMembros } = useMembros();
+  const carregado = !loading && !carregandoMembros;
+
+  // Refaz quando a chave/permissão muda e quando o app volta para a frente
+  // (também troca o "hoje" do sino depois da meia-noite).
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    const deixarDeOuvir = ouvirMudancas(() => setVez((v) => v + 1));
+    const app = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') setVez((v) => v + 1);
+    });
+    return () => {
+      deixarDeOuvir();
+      app.remove();
+    };
+  }, []);
+
+  useLembretesSaude(carregado ? itens : null, membros, vez);
+
+  useEffect(
+    () =>
+      ouvirToques((dados) => {
+        if (dados.modulo !== 'saude' || !dados.membroId) return;
+        abrirQuandoPronto(() =>
+          navigationRef.navigate('MembroSaude', { membroId: dados.membroId, abrirItemId: dados.itemId })
+        );
+      }),
+    []
+  );
+
+  const valor = useMemo(() => {
+    if (!carregado) return { saudeHoje: [], saudeAmanha: [] };
+    const { hoje, amanha } = consultasDoSino(itens, membros, diaISO(0), diaISO(1));
+    return { saudeHoje: hoje, saudeAmanha: amanha };
+  }, [carregado, itens, membros, vez]);
+
+  return <LembretesContext.Provider value={valor}>{children}</LembretesContext.Provider>;
+}

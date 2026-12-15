@@ -109,7 +109,6 @@ const LISTAS_PROPRIAS_PENDENTES = {
   'components/CustomTabBar.js': 2,
   'components/FiltroComponent.js': 11,
   'components/ModalGerarPendentes.js': 7,
-  'screens/CentralAvisosScreen.js': 1,
 };
 
 function arquivosJs(dir) {

@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.1',
+    data: '2026-12-15',
+    texto: 'Lembretes também dentro do app: as consultas e exames de hoje e de amanhã aparecem nos Avisos (o sino), numa seção Saúde. As de hoje contam no número do sino. Tocar abre a consulta.',
+  },
+  {
     versao: '1.22.0',
     data: '2026-12-14',
     texto: 'Lembretes no celular: o app avisa das consultas e exames da família na véspera às 19h e 2 horas antes (sem hora marcada, na véspera e no dia às 8h). Tocar no aviso abre a consulta. A permissão é pedida na primeira vez que você marca uma consulta, e dá para desligar no Menu → Notificações.',
