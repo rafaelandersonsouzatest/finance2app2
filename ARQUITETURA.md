@@ -2145,3 +2145,27 @@ biblioteca, usamos só os eventos (`KeyboardEvents`) e o `KeyboardProvider` (`Ap
   coleções escolhidas de `DADOS_DO_MEMBRO` + `consultasExames`, apaga em lotes de 400 com `fichasSaude/{id}` e só
   então o membro (falha no meio deixa o membro na lista para tentar de novo). A ligação das ações com a
   `EditarMembroModal` fica em `acoesDoMembro` (usada pela `MembrosScreen` e pela `GerenciarMembrosModal`).
+
+## 24. Lembretes — notificações locais (🚧 1.22.0, 2026-12-14)
+
+Avisos agendados no próprio celular (`expo-notifications`, no APK desde a 1.11.6): sem servidor, sem Blaze, funcionam
+sem internet. Três camadas:
+
+- **`src/utils/lembretes.js`** (puro, testado em `lembretes.test.js`): `lembretesDaSaude(itens, membros, agora)` →
+  `[{ id, quando, titulo, corpo, dados }]`. Regras do usuário: com hora, véspera 19h + 2 h antes; sem hora, véspera
+  19h + dia 8h; texto com especialidade, nome e local. Fora: "a agendar", sem data, com `comparecimento`, membro
+  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). Até 60 avisos (o iPhone guarda 64), os mais perto.
+- **`src/services/notificacoes.js`** — única parte que fala com o celular: chave liga/desliga (AsyncStorage
+  `lembretes.ligados`, por aparelho, começa ligada), permissão (`pedirPermissaoSeNuncaPediu`, chamada depois de salvar
+  consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
+  `agendarLembretes(prefixo, lista)` (apaga os do prefixo e agenda de novo; fila de uma por vez; mesma assinatura não
+  reagenda), `apagarLembretes(prefixo)` (sair da conta) e `ouvirToques`. Na web, tudo é "não faz nada".
+- **`src/hooks/useLembretesSaude.js`** + **`src/components/Lembretes.js`** — montado uma vez no `App.js` com a conta
+  aberta (dono próprio de `useConsultasExames`/`useMembros`, de propósito: consulta marcada em outro celular da mesma
+  conta também avisa). Refaz ao mudar dados, chave, permissão e ao voltar o app para a frente. Toque no aviso →
+  `MembroSaude` com `abrirItemId`.
+- **Prefixo por módulo** (`saude:`): os de Finanças (vencimentos) entram com outro prefixo e o próprio hook dentro do
+  `Lembretes.js`, sem um apagar o do outro.
+- **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);
+  aviso "bestEffort" (alguns Androids com economia de bateria atrasam); o celular só agenda o que o app viu — conta
+  aberta em dois celulares avisa nos dois.

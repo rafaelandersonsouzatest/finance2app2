@@ -45,6 +45,7 @@ import { useGastos } from '../hooks/useGastos';
 import { useCartoes } from '../hooks/useCartoes';
 import { useCategorias } from '../hooks/useCategorias';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { pedirPermissaoSeNuncaPediu } from '../services/notificacoes';
 import { useAvisoDesfazer } from '../hooks/useAvisoDesfazer';
 import ModernTabs from '../components/ModernTabs';
 import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
@@ -293,6 +294,10 @@ export default function MembroSaudeScreen({ route, navigation }) {
       if (devePerguntarGasto(salvo, hoje)) {
         setPerguntaItem(salvo);
         abrirDepoisDeFechar(() => setPerguntaVisivel(true));
+      } else if (!salvo.aAgendar && salvo.data >= hoje) {
+        // Lembretes (1.22.0): a permissão do celular é pedida aqui, quando a
+        // pessoa acabou de marcar algo — depois de o formulário fechar.
+        abrirDepoisDeFechar(() => pedirPermissaoSeNuncaPediu());
       }
     } catch (e) {
       console.error('Erro ao salvar consulta/exame:', e);

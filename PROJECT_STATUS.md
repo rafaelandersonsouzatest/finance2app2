@@ -467,9 +467,14 @@ de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCarta
 1.21.4 passa uma vez pela reconstrução (`reconstruirCorrecao`: compra criada antes de 10/12/2026 cuja 1ª parcela está na
 regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro cartão" sugere "Cadastrar este cartão"
 (`CartaoSelect` → `FormularioCartaoModal` com o nome; salvo, já fica escolhido).
-- **Próximas entregas:** tipo sanguíneo/alergias/remédios na ficha (SUS + SBIm; nascimento opcional — "acompanhamento
-  completo" ou "só registrar"); ficha; depois lembretes; com o Blaze (depois da fase 1), leitura do cartão de vacina
-  por foto/PDF e anexos. Ver `ROADMAP.md`.
+- **Lembretes (1.22.0, 2026-12-14, commit local, a testar — fase 2 da Saúde, proposta aprovada pelo usuário):**
+  notificações locais das consultas e exames (véspera 19h + 2 h antes; sem hora: véspera + dia 8h; texto com
+  especialidade, nome e local — decisão do usuário: não precisa ser discreto). Permissão pedida ao salvar a primeira
+  consulta futura; chave única no Menu → Notificações (por aparelho). Toque abre a consulta. Ver `ARQUITETURA.md`
+  seção 24. Não exige APK novo (`expo-notifications` no APK desde a 1.11.6). Testar no APK e no iPhone (Expo Go).
+- **Próximas entregas:** lembretes de vacinas (1.22.x) → remédios com horário (proposta própria: campos novos nos
+  remédios da ficha) → vencimentos de Finanças na mesma base; com o Blaze (depois da fase 1), leitura do cartão de
+  vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
 
 ## 5.6 Abertura animada (✅ 1.20.21–1.20.24, 2026-12-02, validada pelo usuário no APK)
 

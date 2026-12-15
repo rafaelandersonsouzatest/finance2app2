@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.0',
+    data: '2026-12-14',
+    texto: 'Lembretes no celular: o app avisa das consultas e exames da família na véspera às 19h e 2 horas antes (sem hora marcada, na véspera e no dia às 8h). Tocar no aviso abre a consulta. A permissão é pedida na primeira vez que você marca uma consulta, e dá para desligar no Menu → Notificações.',
+  },
+  {
     versao: '1.21.6',
     data: '2026-12-11',
     texto: 'Saúde: na Ficha, o estado aparece só com o nome; quem mora em outro estado ganha "diferente da família". E no Menu → Conta, embaixo do estado da família, aparece quem mora em outro estado.',

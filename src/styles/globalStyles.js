@@ -2578,4 +2578,16 @@ export const globalStyles = StyleSheet.create({
   aberturaAnelVerde: { borderColor: colors.logoGreen },
   aberturaAnelRoxo: { borderColor: colors.logoPurple },
   aberturaAnelLaranja: { borderColor: colors.logoOrange },
+
+  // --- Menu → Notificações (1.22.0): chave dos lembretes ---
+  notificacoesTitulo: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textPrimary
+  },
+  // Notificações bloqueadas no celular
+  notificacoesAviso: {
+    color: colors.pending,
+    marginTop: 12
+  },
 });

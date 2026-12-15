@@ -53,6 +53,7 @@ import AlertaModal from "./src/components/AlertaModal";
 import ProtecaoDeErro from "./src/components/ProtecaoDeErro";
 import AberturaAnimada from "./src/components/AberturaAnimada";
 import UserMenu from "./src/components/UserMenu";
+import Lembretes from "./src/components/Lembretes";
 import {
   AuthProvider,
   useAuth,
@@ -165,6 +166,8 @@ function AppContent({ aoMontar }) {
           <UserMenuProvider>
             <MainStack />
             <UserMenu />
+            {/* Avisos do celular (consultas e exames) — 1.22.0 */}
+            <Lembretes />
           </UserMenuProvider>
         ) : (
           <Stack.Navigator screenOptions={{ headerShown: false }}>
