@@ -26,6 +26,9 @@ import {
 import { ESPECIALIDADE_OUTRA } from '../../data/especialidades';
 import EscolherExames from './EscolherExames';
 import BuscaRapida from './BuscaRapida';
+import EditorDeAvisos from '../EditorDeAvisos';
+import { useAuth } from '../../auth/useAuth';
+import { avisosDaConta, regrasValidas, resumoDosAvisos } from '../../utils/lembretes';
 
 // Saúde (2026-11-25): criar ou editar uma consulta ou um exame. `item` vazio =
 // novo. `aoSalvar(form)` recebe o formulário como está (a data no formato da
@@ -55,6 +58,8 @@ const formVazio = (ficha, dataInicial) => ({
   // 1.20.13: "Ainda sem dia marcado" → item "a agendar", só com o mês (aaaa-mm) ou nada
   semDia: false,
   mesAgendar: null,
+  // 1.22.3: avisos só desta consulta (lista) ou null = os da conta
+  lembretes: null,
 });
 
 // `dataInicial` (ISO): data já escolhida para um item novo (calendário).
@@ -90,6 +95,7 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
             gestacaoId: item.gestacaoId || null,
             semDia: !!item.aAgendar,
             mesAgendar: item.aAgendar && item.data ? item.data.slice(0, 7) : null,
+            lembretes: Array.isArray(item.lembretes) ? item.lembretes : null,
           }
         : { ...formVazio(ficha, dataInicial), ...(preNatalInicial ? { preNatal: true, gestacaoId: preNatalInicial } : {}) }
     );
@@ -115,6 +121,11 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
     setBusca('');
   };
   const tipo = tipoSaude(form.tipo);
+  // Lembretes (1.22.3, pedido do usuário): padrão da conta ou só desta consulta.
+  const { profile } = useAuth();
+  const comHora = !!form.hora;
+  const avisosConta = avisosDaConta(profile?.lembretesSaude);
+  const avisosPadrao = comHora ? avisosConta.comHora : avisosConta.semHora;
   // Ligada a um lançamento (financasRef): pergunta se exclui os dois.
   // Registrada antes do vínculo existir: só avisa que fica lá.
   const ligadoAFinancas = !!item?.financasRef;
@@ -164,7 +175,15 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[globalStyles.saveButton, !pronto && globalStyles.botaoDesabilitado]}
-                  onPress={() => pronto && aoSalvar({ ...form, aAgendar, dataAgendar: aAgendar && form.mesAgendar ? `${form.mesAgendar}-01` : null })}
+                  onPress={() =>
+                    pronto &&
+                    aoSalvar({
+                      ...form,
+                      aAgendar,
+                      dataAgendar: aAgendar && form.mesAgendar ? `${form.mesAgendar}-01` : null,
+                      lembretes: Array.isArray(form.lembretes) ? regrasValidas(form.lembretes, comHora) : null,
+                    })
+                  }
                   disabled={!pronto}
                 >
                   <Text style={globalStyles.saveButtonText}>Salvar</Text>
@@ -280,6 +299,33 @@ export default function ConsultaExameModal({ visivel, item, dataInicial, ficha, 
           </TouchableOpacity>
           {form.semDia && (
             <Text style={globalStyles.helperText}>Fica nos próximos como "a agendar". Quando marcar o dia, é só desmarcar aqui e escolher a data.</Text>
+          )}
+
+          {!form.semDia && (
+            <>
+              <Text style={[globalStyles.label, { marginTop: 14 }]}>Lembretes</Text>
+              {form.lembretes === null ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={[globalStyles.helperText, { flex: 1, marginTop: 0 }]}>
+                    Padrão da conta: {resumoDosAvisos(avisosPadrao)}
+                  </Text>
+                  <TouchableOpacity onPress={() => mudar('lembretes', avisosPadrao)} style={{ paddingLeft: 12, paddingVertical: 6 }}>
+                    <Text style={globalStyles.botaoContornoTexto}>Mudar</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <>
+                  <EditorDeAvisos
+                    regras={regrasValidas(form.lembretes, comHora)}
+                    comHora={comHora}
+                    aoMudar={(lista) => mudar('lembretes', lista)}
+                  />
+                  <TouchableOpacity onPress={() => mudar('lembretes', null)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                    <Text style={globalStyles.botaoContornoTexto}>Usar o padrão da conta</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </>
           )}
 
           {campo(form.tipo === 'exame' ? 'Laboratório ou clínica (opcional)' : 'Profissional (opcional)', 'profissional', form.tipo === 'exame' ? 'Ex: Laboratório São Lucas' : 'Ex: Dra. Ana')}

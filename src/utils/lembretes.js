@@ -98,6 +98,9 @@ export const textoDosDias = (dias) =>
   dias === 0 ? 'No dia' : dias === 1 ? '1 dia antes' : dias === 7 ? '1 semana antes' : `${dias} dias antes`;
 export const textoDosMinutos = (minutos) => textoDaRegra({ tipo: 'antes', minutos });
 
+// Uma linha com todos: "1 dia antes, às 19:00 · 2 horas antes".
+export const resumoDosAvisos = (regras) => (regras.length ? regras.map(textoDaRegra).join(' · ') : 'Nenhum aviso');
+
 // Data ISO + hora "hh:mm" no horário do celular (nunca UTC).
 function dataLocal(iso, hora = '00:00') {
   const [a, m, d] = iso.split('-').map(Number);
@@ -126,7 +129,13 @@ function avisosDoItem(item, membro, avisos) {
   const rotulo = tipoSaude(item.tipo).rotulo;
   const corpo = corpoDoAviso(item, membro);
   const dados = { modulo: 'saude', membroId: item.membroId, itemId: item.id };
-  const regras = item.hora ? avisos.comHora : avisos.semHora;
+  // 1.22.3: a consulta pode ter avisos só dela (`item.lembretes`, lista);
+  // sem isso, os da conta.
+  const regras = Array.isArray(item.lembretes)
+    ? regrasValidas(item.lembretes, !!item.hora)
+    : item.hora
+      ? avisos.comHora
+      : avisos.semHora;
   const vistos = new Set();
   return regras
     .map((r) => {

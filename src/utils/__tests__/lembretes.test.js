@@ -9,6 +9,7 @@ import {
   ehPadrao,
   textoDaRegra,
   AVISOS_PADRAO,
+  resumoDosAvisos,
 } from '../lembretes';
 
 const membros = [
@@ -208,5 +209,27 @@ describe('avisos configuráveis (1.22.2)', () => {
     expect(textoDaRegra({ tipo: 'antes', minutos: 60 })).toBe('1 hora antes');
     expect(textoDaRegra({ tipo: 'dia', dias: 0, hora: '08:00' })).toBe('No dia, às 08:00');
     expect(textoDaRegra({ tipo: 'dia', dias: 2, hora: '08:00' })).toBe('2 dias antes, às 08:00');
+  });
+});
+
+describe('avisos só da consulta (1.22.3)', () => {
+  test('a consulta com lista própria usa a dela; sem lista, a da conta', () => {
+    const itens = [
+      consulta({ id: 'p', lembretes: [{ tipo: 'antes', minutos: 30 }] }),
+      consulta({ id: 'q', data: '2026-12-21' }),
+    ];
+    const ids = lembretesDaSaude(itens, membros, agora).map((l) => l.id);
+    expect(ids).toEqual(['saude:p:a30', 'saude:q:d1-1900', 'saude:q:a120']);
+  });
+
+  test('lista própria vazia = sem aviso; "tempo antes" some se a consulta perdeu a hora', () => {
+    expect(lembretesDaSaude([consulta({ lembretes: [] })], membros, agora)).toEqual([]);
+    const semHora = consulta({ hora: null, lembretes: [{ tipo: 'antes', minutos: 30 }, { tipo: 'dia', dias: 0, hora: '07:00' }] });
+    expect(lembretesDaSaude([semHora], membros, agora).map((l) => l.id)).toEqual(['saude:c1:d0-0700']);
+  });
+
+  test('resumo numa linha', () => {
+    expect(resumoDosAvisos(AVISOS_PADRAO.comHora)).toBe('1 dia antes, às 19:00 · 2 horas antes');
+    expect(resumoDosAvisos([])).toBe('Nenhum aviso');
   });
 });

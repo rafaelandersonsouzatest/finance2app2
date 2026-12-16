@@ -371,6 +371,9 @@ export function dadosParaSalvar(form, membroId) {
     gestacaoId: form.preNatal ? form.gestacaoId || null : null,
     // Só o particular tem valor (no plano/SUS o campo nem aparece).
     valor: atendimento === 'particular' && Number(form.valor) > 0 ? Number(form.valor) : null,
+    // Lembretes só desta consulta (1.22.3; já limpos pelo formulário) ou
+    // null = os da conta. "A agendar" não tem aviso.
+    lembretes: !form.aAgendar && Array.isArray(form.lembretes) ? form.lembretes : null,
   };
 }
 

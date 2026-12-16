@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.3',
+    data: '2026-12-15',
+    texto: 'Lembretes de uma consulta só: no formulário da consulta ou exame aparece a linha Lembretes, com o padrão da conta. Tocando em Mudar, você escolhe avisos só para aquela consulta (por exemplo, 3 dias antes de uma cirurgia). "Usar o padrão da conta" volta ao normal.',
+  },
+  {
     versao: '1.22.2',
     data: '2026-12-15',
     texto: 'Lembretes do seu jeito: no Menu → Notificações dá para mudar, apagar ou acrescentar avisos (até 5), para consulta com hora e sem hora — por exemplo, 3 dias antes às 10h ou 30 minutos antes. Vale para a conta toda; "Voltar ao padrão" desfaz. E nos Avisos a seção agora se chama só "Saúde".',

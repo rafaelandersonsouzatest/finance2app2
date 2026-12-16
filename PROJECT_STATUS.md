@@ -479,7 +479,9 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   `globalStyles` (`tituloSecaoAvisos`). Bolinha no ícone do Android: comportamento do sistema, usuário achou certo.
 - **Horários configuráveis (aprovado em 2026-12-15, decisão do usuário: os dois juntos, salvo na conta):**
   1.22.2 (PUBLICADA 2026-12-15 nos 3, `b151d71`, a testar; junto: título da seção do sino virou só "Saúde") = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
-  5; no perfil); 1.22.3 = exceção por consulta no formulário (editor desenhado dentro do formulário).
+  5; no perfil); 1.22.3 (✅ implementada 2026-12-15, commit local, a testar) = exceção por consulta no formulário
+  (`item.lembretes`, `EditorDeAvisos` desenhado dentro do formulário).
+- **Próximo pedido do usuário (2026-12-15):** lembretes de contas de Finanças no dia do vencimento — proposta enviada.
 - **Próximas entregas:** lembretes de vacinas (1.22.x) → remédios com horário (proposta própria: campos novos nos
   remédios da ficha) → vencimentos de Finanças na mesma base; com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.

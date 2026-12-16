@@ -10,36 +10,9 @@ import {
   situacaoDaPermissao,
   pedirPermissao,
 } from '../services/notificacoes';
-import { avisosDaConta, regrasValidas, ehPadrao, textoDaRegra, AVISOS_PADRAO, MAX_AVISOS } from '../utils/lembretes';
+import { avisosDaConta, regrasValidas, ehPadrao, AVISOS_PADRAO } from '../utils/lembretes';
 import { useAuth } from '../auth/useAuth';
-import { vibrarLeve } from '../utils/haptics';
-import AvisoLembreteModal from '../components/AvisoLembreteModal';
-
-// Uma lista de avisos ("Consulta com hora marcada" / "sem hora").
-function ListaDeAvisos({ titulo, regras, aoEditar, aoExcluir, aoAdicionar }) {
-  return (
-    <View style={{ marginBottom: 16 }}>
-      <Text style={globalStyles.label}>{titulo}</Text>
-      {regras.length === 0 && <Text style={globalStyles.helperText}>Nenhum aviso.</Text>}
-      {regras.map((r, i) => (
-        <TouchableOpacity key={`${r.tipo}-${i}`} style={globalStyles.listItem} onPress={() => aoEditar(i)}>
-          <MaterialCommunityIcons name="bell-outline" size={18} color={colors.primary} style={{ marginRight: 10 }} />
-          <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>{textoDaRegra(r)}</Text>
-          <TouchableOpacity onPress={() => aoExcluir(i)} hitSlop={10}>
-            <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.textSecondary} />
-          </TouchableOpacity>
-        </TouchableOpacity>
-      ))}
-      {regras.length < MAX_AVISOS ? (
-        <TouchableOpacity style={[globalStyles.botaoContorno, { marginTop: 8, paddingVertical: 8 }]} onPress={aoAdicionar}>
-          <Text style={globalStyles.botaoContornoTexto}>+ Adicionar aviso</Text>
-        </TouchableOpacity>
-      ) : (
-        <Text style={globalStyles.helperText}>No máximo {MAX_AVISOS} avisos.</Text>
-      )}
-    </View>
-  );
-}
+import EditorDeAvisos from '../components/EditorDeAvisos';
 
 // Menu → Notificações (1.22.0). A chave e a permissão são deste celular.
 // 1.22.2 (pedido do usuário): os horários dos avisos são editáveis e valem
@@ -50,9 +23,6 @@ export default function NotificacoesScreen() {
   const [permissao, setPermissao] = useState(null);
   const { profile, atualizarPerfil } = useAuth();
   const avisos = avisosDaConta(profile?.lembretesSaude);
-  // Janela de editar (indice null = novo). Os dados ficam enquanto ela fecha.
-  const [editando, setEditando] = useState({ visivel: false, comHora: true, indice: null });
-  const fecharEditor = () => setEditando((e) => ({ ...e, visivel: false }));
   const [erro, setErro] = useState('');
 
   const gravar = async (novos) => {
@@ -66,24 +36,6 @@ export default function NotificacoesScreen() {
       setErro('Não foi possível salvar. Confira a internet e tente de novo.');
     }
   };
-  const chave = (comHora) => (comHora ? 'comHora' : 'semHora');
-  const salvarRegra = (regra) => {
-    const { comHora, indice } = editando;
-    const lista = [...avisos[chave(comHora)]];
-    if (indice === null) lista.push(regra);
-    else lista[indice] = regra;
-    fecharEditor();
-    gravar({ ...avisos, [chave(comHora)]: lista });
-  };
-  const excluirRegra = (comHora, indice) => {
-    vibrarLeve();
-    gravar({ ...avisos, [chave(comHora)]: avisos[chave(comHora)].filter((_, i) => i !== indice) });
-  };
-  const abrirEditor = (comHora, indice = null) => {
-    vibrarLeve();
-    setEditando({ visivel: true, comHora, indice });
-  };
-
   const atualizar = useCallback(async () => {
     setLigados(await lembretesLigados());
     setPermissao(await situacaoDaPermissao());
@@ -161,21 +113,19 @@ export default function NotificacoesScreen() {
       {ligados && (
         <View style={globalStyles.card}>
           <Text style={globalStyles.notificacoesTitulo}>Quando avisar</Text>
-          <Text style={globalStyles.helperText}>Vale para todas as consultas e exames, neste e nos outros celulares da conta.</Text>
+          <Text style={globalStyles.helperText}>Vale para todas as consultas e exames, neste e nos outros celulares da conta. Numa consulta, dá para mudar só os dela.</Text>
           <View style={{ height: 8 }} />
-          <ListaDeAvisos
+          <EditorDeAvisos
             titulo="Consulta com hora marcada"
             regras={avisos.comHora}
-            aoEditar={(i) => abrirEditor(true, i)}
-            aoExcluir={(i) => excluirRegra(true, i)}
-            aoAdicionar={() => abrirEditor(true)}
+            comHora
+            aoMudar={(lista) => gravar({ ...avisos, comHora: lista })}
           />
-          <ListaDeAvisos
+          <EditorDeAvisos
             titulo="Consulta sem hora"
             regras={avisos.semHora}
-            aoEditar={(i) => abrirEditor(false, i)}
-            aoExcluir={(i) => excluirRegra(false, i)}
-            aoAdicionar={() => abrirEditor(false)}
+            comHora={false}
+            aoMudar={(lista) => gravar({ ...avisos, semHora: lista })}
           />
           {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
           {!ehPadrao(avisos) && (
@@ -185,14 +135,6 @@ export default function NotificacoesScreen() {
           )}
         </View>
       )}
-
-      <AvisoLembreteModal
-        visivel={editando.visivel}
-        comHora={editando.comHora}
-        regra={editando.indice !== null ? avisos[chave(editando.comHora)][editando.indice] || null : null}
-        aoSalvar={salvarRegra}
-        aoFechar={fecharEditor}
-      />
 
       <Text style={globalStyles.label}>Em breve</Text>
       {['Vacinas', 'Remédios com horário', 'Contas e parcelas vencendo'].map((item) => (

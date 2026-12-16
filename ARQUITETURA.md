@@ -2174,6 +2174,11 @@ sem internet. Três camadas:
   repetir, ordem do mais cedo). Id do aviso = `saude:<item>:<chaveDaRegra>`; título diz "hoje"/"amanhã"/"dia dd/mm"
   contando do dia do aviso; dois avisos na mesma hora viram um. Editor: `NotificacoesScreen` + `AvisoLembreteModal`.
   O perfil é lido ao abrir o app: mudança feita em outro celular vale ali na próxima abertura.
+- **Avisos só de uma consulta (1.22.3):** `consultasExames/{id}.lembretes` = lista de regras (mesmo formato) ou null
+  (= os da conta); "a agendar" grava null. `lembretesDaSaude` usa a da consulta, limpa por `regrasValidas(lista,
+  !!item.hora)` ("tempo antes" some se a consulta perdeu a hora). Editor compartilhado: `components/EditorDeAvisos.js`
+  (lista + `AvisoLembreteModal` desenhada dentro dele — funciona dentro do formulário no iPhone), usado no Menu →
+  Notificações e no `ConsultaExameModal` ("Padrão da conta: … · Mudar" / "Usar o padrão da conta").
 - **Prefixo por módulo** (`saude:`): os de Finanças (vencimentos) entram com outro prefixo e o próprio hook dentro do
   `Lembretes.js`, sem um apagar o do outro.
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);

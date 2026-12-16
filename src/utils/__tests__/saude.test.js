@@ -155,6 +155,7 @@ describe('saude', () => {
       preNatal: false,
       gestacaoId: null,
       valor: null,
+      lembretes: null,
     });
     expect(Object.values(dados)).not.toContain(undefined);
     expect(dadosParaSalvar({ titulo: 'X', data: '2026-12-03', hora: '09:15', valor: 250.5 }, 'm1')).toMatchObject({
@@ -905,3 +906,14 @@ describe('Agendados, Precisa agendar e Histórico (1.20.19)', () => {
   });
 });
 
+
+describe('dadosParaSalvar — lembretes da consulta (1.22.3)', () => {
+  const lista = [{ tipo: 'antes', minutos: 30 }];
+  test('lista própria vai junto; sem lista, null (padrão da conta)', () => {
+    expect(dadosParaSalvar({ titulo: 'X', data: '20-12-2026', hora: '10:00', lembretes: lista }, 'm1').lembretes).toEqual(lista);
+    expect(dadosParaSalvar({ titulo: 'X', data: '20-12-2026' }, 'm1').lembretes).toBeNull();
+  });
+  test('"a agendar" não guarda lembretes', () => {
+    expect(dadosParaSalvar({ titulo: 'X', aAgendar: true, lembretes: lista }, 'm1').lembretes).toBeNull();
+  });
+});
