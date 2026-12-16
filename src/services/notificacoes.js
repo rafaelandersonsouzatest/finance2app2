@@ -37,7 +37,7 @@ if (DISPONIVEL) {
 const ouvintes = new Set();
 const avisarOuvintes = () => ouvintes.forEach((f) => f());
 
-// Quem precisa reagendar quando a chave ou a permissão muda (useLembretesSaude).
+// Quem precisa reagendar quando a chave ou a permissão muda (LembretesContext).
 export function ouvirMudancas(funcao) {
   ouvintes.add(funcao);
   return () => ouvintes.delete(funcao);

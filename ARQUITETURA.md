@@ -2154,7 +2154,8 @@ sem internet. Três camadas:
 - **`src/utils/lembretes.js`** (puro, testado em `lembretes.test.js`): `lembretesDaSaude(itens, membros, agora)` →
   `[{ id, quando, titulo, corpo, dados }]`. Regras do usuário: com hora, véspera 19h + 2 h antes; sem hora, véspera
   19h + dia 8h; texto com especialidade, nome e local. Fora: "a agendar", sem data, com `comparecimento`, membro
-  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). Até 60 avisos (o iPhone guarda 64), os mais perto.
+  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: 40 da Saúde + 20 das
+  contas (1.22.4), os mais perto.
 - **`src/services/notificacoes.js`** — única parte que fala com o celular: chave liga/desliga (AsyncStorage
   `lembretes.ligados`, por aparelho, começa ligada), permissão (`pedirPermissaoSeNuncaPediu`, chamada depois de salvar
   consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
@@ -2162,7 +2163,7 @@ sem internet. Três camadas:
   reagenda), `apagarLembretes(prefixo)` (sair da conta) e `ouvirToques`. Na web, tudo é "não faz nada".
 - **`src/contexts/LembretesContext.js`** (`LembretesProvider`, 1.22.1; antes `components/Lembretes.js`) — montado uma vez
   no `App.js` com a conta aberta, **único dono** de `useConsultasExames`/`useMembros` fora das telas da Saúde (de
-  propósito: consulta marcada em outro celular da mesma conta também avisa). Chama `useLembretesSaude` (agenda),
+  propósito: consulta marcada em outro celular da mesma conta também avisa). Calcula as listas e agenda com `useAgendaDeLembretes(prefixo, lista)` (era `useLembretesSaude`),
   trata o toque no aviso (`MembroSaude` com `abrirItemId`) e entrega `useLembretes()` → `{ saudeHoje, saudeAmanha }`
   (`consultasDoSino`, mesmo filtro dos avisos) ao sino (`CabecalhoUsuario`: só as de hoje contam, decisão do usuário)
   e à Central de Avisos (seção "Saúde" — hoje e amanhã; título encurtado a pedido do usuário na 1.22.2 —, `ItemAvisoSaude`). Refaz ao mudar dados, chave, permissão e ao
@@ -2179,8 +2180,12 @@ sem internet. Três camadas:
   !!item.hora)` ("tempo antes" some se a consulta perdeu a hora). Editor compartilhado: `components/EditorDeAvisos.js`
   (lista + `AvisoLembreteModal` desenhada dentro dele — funciona dentro do formulário no iPhone), usado no Menu →
   Notificações e no `ConsultaExameModal` ("Padrão da conta: … · Mudar" / "Usar o padrão da conta").
-- **Prefixo por módulo** (`saude:`): os de Finanças (vencimentos) entram com outro prefixo e o próprio hook dentro do
-  `Lembretes.js`, sem um apagar o do outro.
+- **Prefixo por módulo** (`saude:`, `financas:`): um não apaga o do outro.
+- **Contas a pagar (1.22.4):** `lembretesDeContas(eventos, agora, regras)` sobre os eventos de `useProximosEventos(62)`
+  (mesma busca da Central/card de Finanças; o SDK do Firestore junta escutas iguais): gastos, cartão (nome "Fatura
+  <cartão>", um por cartão) e empréstimo não pagos, de hoje em diante; **um aviso por dia** com os nomes (sem valor —
+  decisão do usuário); regras só do tipo "dia" em `users/{uid}.lembretesContas` (padrão no dia às 9h). Toque abre a
+  Central de Avisos. Permissão pedida ao fechar o "Sucesso!" de uma conta nova (`ModalCriacao`).
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);
   aviso "bestEffort" (alguns Androids com economia de bateria atrasam); o celular só agenda o que o app viu — conta
   aberta em dois celulares avisa nos dois.

@@ -10,32 +10,45 @@ import {
   situacaoDaPermissao,
   pedirPermissao,
 } from '../services/notificacoes';
-import { avisosDaConta, regrasValidas, ehPadrao, AVISOS_PADRAO } from '../utils/lembretes';
+import {
+  avisosDaConta,
+  regrasValidas,
+  ehPadrao,
+  AVISOS_PADRAO,
+  avisosDeContasDaConta,
+  contasEhPadrao,
+  AVISOS_CONTAS_PADRAO,
+} from '../utils/lembretes';
 import { useAuth } from '../auth/useAuth';
 import EditorDeAvisos from '../components/EditorDeAvisos';
 
 // Menu → Notificações (1.22.0). A chave e a permissão são deste celular.
 // 1.22.2 (pedido do usuário): os horários dos avisos são editáveis e valem
 // para a conta (`users/{uid}.lembretesSaude`); o padrão continua o mesmo.
+// 1.22.4: contas a pagar (`users/{uid}.lembretesContas`, padrão no dia às 9h).
 // Regras dos avisos: utils/lembretes.js.
 export default function NotificacoesScreen() {
   const [ligados, setLigados] = useState(true);
   const [permissao, setPermissao] = useState(null);
   const { profile, atualizarPerfil } = useAuth();
   const avisos = avisosDaConta(profile?.lembretesSaude);
+  const avisosContas = avisosDeContasDaConta(profile?.lembretesContas);
   const [erro, setErro] = useState('');
 
-  const gravar = async (novos) => {
+  const salvarNoPerfil = async (dados) => {
     setErro('');
     try {
-      await atualizarPerfil({
-        lembretesSaude: { comHora: regrasValidas(novos.comHora, true), semHora: regrasValidas(novos.semHora, false) },
-      });
+      await atualizarPerfil(dados);
     } catch (e) {
       console.error('Erro ao salvar os avisos:', e);
       setErro('Não foi possível salvar. Confira a internet e tente de novo.');
     }
   };
+  const gravar = (novos) =>
+    salvarNoPerfil({
+      lembretesSaude: { comHora: regrasValidas(novos.comHora, true), semHora: regrasValidas(novos.semHora, false) },
+    });
+  const gravarContas = (lista) => salvarNoPerfil({ lembretesContas: regrasValidas(lista, false) });
   const atualizar = useCallback(async () => {
     setLigados(await lembretesLigados());
     setPermissao(await situacaoDaPermissao());
@@ -81,7 +94,7 @@ export default function NotificacoesScreen() {
       <View style={globalStyles.card}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MaterialCommunityIcons name="bell-ring-outline" size={22} color={colors.primary} style={{ marginRight: 10 }} />
-          <Text style={[globalStyles.notificacoesTitulo, { flex: 1 }]}>Lembretes de consultas e exames</Text>
+          <Text style={[globalStyles.notificacoesTitulo, { flex: 1 }]}>Lembretes no celular</Text>
           <Switch
             value={ligados}
             onValueChange={mudarChave}
@@ -112,7 +125,7 @@ export default function NotificacoesScreen() {
 
       {ligados && (
         <View style={globalStyles.card}>
-          <Text style={globalStyles.notificacoesTitulo}>Quando avisar</Text>
+          <Text style={globalStyles.notificacoesTitulo}>Consultas e exames</Text>
           <Text style={globalStyles.helperText}>Vale para todas as consultas e exames, neste e nos outros celulares da conta. Numa consulta, dá para mudar só os dela.</Text>
           <View style={{ height: 8 }} />
           <EditorDeAvisos
@@ -127,7 +140,6 @@ export default function NotificacoesScreen() {
             comHora={false}
             aoMudar={(lista) => gravar({ ...avisos, semHora: lista })}
           />
-          {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
           {!ehPadrao(avisos) && (
             <TouchableOpacity onPress={() => gravar(AVISOS_PADRAO)} style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}>
               <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>
@@ -136,8 +148,29 @@ export default function NotificacoesScreen() {
         </View>
       )}
 
+      {ligados && (
+        <View style={globalStyles.card}>
+          <Text style={globalStyles.notificacoesTitulo}>Contas a pagar</Text>
+          <Text style={globalStyles.helperText}>
+            Gastos, faturas do cartão e parcelas de empréstimo ainda não pagos. Um aviso por dia, com o nome das contas
+            (sem o valor).
+          </Text>
+          <View style={{ height: 8 }} />
+          <EditorDeAvisos regras={avisosContas} comHora={false} aoMudar={gravarContas} />
+          {!contasEhPadrao(avisosContas) && (
+            <TouchableOpacity
+              onPress={() => gravarContas(AVISOS_CONTAS_PADRAO)}
+              style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}
+            >
+              <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+      {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
+
       <Text style={globalStyles.label}>Em breve</Text>
-      {['Vacinas', 'Remédios com horário', 'Contas e parcelas vencendo'].map((item) => (
+      {['Vacinas', 'Remédios com horário', 'Contas atrasadas'].map((item) => (
         <View key={item} style={[globalStyles.listItem, { justifyContent: 'flex-start' }]}>
           <MaterialCommunityIcons name="clock-outline" size={18} color={colors.textSecondary} style={{ marginRight: 10 }} />
           <Text style={globalStyles.listItemTitle}>{item}</Text>

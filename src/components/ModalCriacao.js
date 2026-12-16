@@ -12,6 +12,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
 import { vibrarSucesso } from '../utils/haptics';
+import { pedirPermissaoSeNuncaPediu } from '../services/notificacoes';
 import { datasPadraoPorDescricao } from '../utils/datasPadrao';
 import { gerarDataComDia } from '../utils/gerarDataComDia';
 import AlertaModal from './AlertaModal';
@@ -827,7 +828,12 @@ return (
     {!visivel && (
       <AlertaModal
         visible={alerta.visivel}
-        onClose={() => setAlerta({ visivel: false })}
+        onClose={() => {
+          setAlerta({ visivel: false });
+          // Lembretes de contas (1.22.4): a permissão do celular é pedida
+          // depois do "Sucesso!" de uma conta nova (só se nunca pediu).
+          if (['gasto', 'cartao', 'emprestimo'].includes(tipo)) pedirPermissaoSeNuncaPediu();
+        }}
         {...alerta}
       />
     )}

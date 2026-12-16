@@ -10,6 +10,11 @@ import {
   textoDaRegra,
   AVISOS_PADRAO,
   resumoDosAvisos,
+  lembretesDeContas,
+  avisosDeContasDaConta,
+  contasEhPadrao,
+  AVISOS_CONTAS_PADRAO,
+  LIMITE_LEMBRETES_CONTAS,
 } from '../lembretes';
 
 const membros = [
@@ -231,5 +236,56 @@ describe('avisos só da consulta (1.22.3)', () => {
   test('resumo numa linha', () => {
     expect(resumoDosAvisos(AVISOS_PADRAO.comHora)).toBe('1 dia antes, às 19:00 · 2 horas antes');
     expect(resumoDosAvisos([])).toBe('Nenhum aviso');
+  });
+});
+
+describe('lembretes de contas (1.22.4)', () => {
+  const ev = (extra) => ({ tipo: 'gasto', descricao: 'Luz', data: '2026-12-20', pago: false, itemOriginal: {}, ...extra });
+
+  test('um aviso por dia, no dia às 9h, juntando gasto, fatura (por cartão) e empréstimo; sem valor', () => {
+    const eventos = [
+      ev(),
+      ev({ descricao: 'Água' }),
+      ev({ tipo: 'cartao', descricao: 'Tênis', itemOriginal: { cartao: 'Nubank' } }),
+      ev({ tipo: 'cartao', descricao: 'Mercado', itemOriginal: { cartao: 'Nubank' } }),
+      ev({ tipo: 'emprestimo', descricao: 'Carro' }),
+    ];
+    const lista = lembretesDeContas(eventos, agora);
+    expect(lista).toHaveLength(1);
+    expect(lista[0].id).toBe('financas:2026-12-20:d0-0900');
+    expect(local(lista[0].quando)).toEqual([2026, 12, 20, 9, 0]);
+    expect(lista[0].titulo).toBe('4 contas vencem hoje');
+    expect(lista[0].corpo).toBe('Luz, Água, Fatura Nubank e Carro');
+    expect(lista[0].dados).toEqual({ modulo: 'financas', data: '2026-12-20' });
+  });
+
+  test('pagas, entradas, passadas e de hoje depois das 9h ficam de fora', () => {
+    const eventos = [
+      ev({ pago: true }),
+      ev({ tipo: 'entrada', descricao: 'Salário' }),
+      ev({ data: '2026-12-01' }),
+      ev({ data: '2026-12-14' }), // hoje: 9h já passou (agora = 10h)
+      ev({ data: null }),
+    ];
+    expect(lembretesDeContas(eventos, agora)).toEqual([]);
+  });
+
+  test('uma conta só; avisos da conta (1 dia antes) e muitos nomes', () => {
+    const regras = avisosDeContasDaConta([{ tipo: 'dia', dias: 1, hora: '20:00' }, { tipo: 'antes', minutos: 30 }]);
+    expect(regras).toEqual([{ tipo: 'dia', dias: 1, hora: '20:00' }]);
+    const [um] = lembretesDeContas([ev()], agora, regras);
+    expect(um.titulo).toBe('1 conta vence amanhã');
+    expect(um.corpo).toBe('Luz');
+    expect(local(um.quando)).toEqual([2026, 12, 19, 20, 0]);
+    const nomes = ['A', 'B', 'C', 'D', 'E', 'F'].map((d) => ev({ descricao: d }));
+    expect(lembretesDeContas(nomes, agora)[0].corpo).toBe('A, B, C, D e mais 2');
+  });
+
+  test('padrão, lista vazia e limite', () => {
+    expect(avisosDeContasDaConta(undefined)).toEqual(AVISOS_CONTAS_PADRAO);
+    expect(contasEhPadrao(avisosDeContasDaConta(undefined))).toBe(true);
+    expect(lembretesDeContas([ev()], agora, avisosDeContasDaConta([]))).toEqual([]);
+    const muitos = Array.from({ length: 30 }, (_, n) => ev({ data: `2027-01-${String(n + 1).padStart(2, '0')}` }));
+    expect(lembretesDeContas(muitos, agora)).toHaveLength(LIMITE_LEMBRETES_CONTAS);
   });
 });

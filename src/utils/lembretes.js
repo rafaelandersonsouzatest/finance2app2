@@ -1,8 +1,9 @@
 import { tipoSaude } from './saude';
+import { normalizarParaISO } from './formatarData';
 
 // Lembretes (1.22.0, Saúde — fase 2): o que avisar e quando, a partir das
 // consultas e exames. Só a conta — quem agenda no celular é
-// services/notificacoes.js, chamado por hooks/useLembretesSaude.js.
+// services/notificacoes.js, chamado pelo contexts/LembretesContext.js (hooks/useAgendaDeLembretes.js).
 //
 // Regras do usuário (2026-12-14): padrão com hora = véspera 19h + 2 h antes;
 // sem hora = véspera 19h + no dia 8h; o texto mostra especialidade e nome.
@@ -17,8 +18,10 @@ import { tipoSaude } from './saude';
 export const PREFIXO_SAUDE = 'saude:';
 
 // O iPhone guarda no máximo 64 avisos agendados por app: ficam os mais
-// próximos, e a lista é refeita sempre que o app abre ou algo muda.
-export const LIMITE_LEMBRETES = 60;
+// próximos, e a lista é refeita sempre que o app abre ou algo muda. Desde a
+// 1.22.4 o espaço é dividido: 40 da Saúde + 20 das contas (um por dia).
+export const LIMITE_LEMBRETES = 40;
+export const LIMITE_LEMBRETES_CONTAS = 20;
 
 // ---------- Regras de aviso (1.22.2) ----------
 // { tipo: 'dia', dias, hora }  — N dias antes (0 = no dia), num horário;
@@ -195,4 +198,64 @@ export function consultasDoSino(itens, membros, hoje, amanha) {
           (a.hora || '99:99').localeCompare(b.hora || '99:99') || (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR')
       );
   return { hoje: doDia(hoje), amanha: doDia(amanha) };
+}
+
+// ---------- Contas a pagar (1.22.4, Finanças) ----------
+// Decisões do usuário (2026-12-15): gastos, faturas do cartão (por cartão) e
+// parcelas de empréstimo não pagos; UM aviso por dia, juntando as contas; sem
+// valor no texto (aparece na tela bloqueada); padrão "no dia, às 9h",
+// editável no Menu → Notificações (`users/{uid}.lembretesContas`, só avisos
+// "N dias antes, num horário"). Atrasadas: depois.
+export const PREFIXO_FINANCAS = 'financas:';
+export const AVISOS_CONTAS_PADRAO = [{ tipo: 'dia', dias: 0, hora: '09:00' }];
+const TIPOS_CONTA = ['gasto', 'cartao', 'emprestimo'];
+
+export const avisosDeContasDaConta = (salvo) =>
+  Array.isArray(salvo) ? regrasValidas(salvo, false) : AVISOS_CONTAS_PADRAO;
+
+export const contasEhPadrao = (regras) =>
+  regras.map(chaveDaRegra).join() === AVISOS_CONTAS_PADRAO.map(chaveDaRegra).join();
+
+const nomeDaConta = (e) =>
+  e.tipo === 'cartao' ? `Fatura ${e.itemOriginal?.cartao || 'do cartão'}` : e.descricao || 'Conta';
+
+// "Luz", "Luz e Água", "Luz, Água, Internet, Fatura Nubank e mais 2".
+function listaDeNomes(nomes) {
+  const MAX = 4;
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.length <= MAX) return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+  return `${nomes.slice(0, MAX).join(', ')} e mais ${nomes.length - MAX}`;
+}
+
+// `eventos`: os normalizados de Finanças (utils/eventosFinanceiros.js).
+export function lembretesDeContas(eventos, agora, regras = AVISOS_CONTAS_PADRAO) {
+  const hoje = normalizarParaISO(agora);
+  const porDia = new Map();
+  (eventos || [])
+    .filter((e) => TIPOS_CONTA.includes(e.tipo) && !e.pago && /^\d{4}-\d{2}-\d{2}$/.test(e.data || '') && e.data >= hoje)
+    .forEach((e) => {
+      if (!porDia.has(e.data)) porDia.set(e.data, []);
+      const nomes = porDia.get(e.data);
+      const nome = nomeDaConta(e);
+      if (!nomes.includes(nome)) nomes.push(nome);
+    });
+  const avisos = [];
+  porDia.forEach((nomes, data) => {
+    regrasValidas(regras, false).forEach((r) => {
+      const quando = dataLocal(data, r.hora);
+      quando.setDate(quando.getDate() - r.dias);
+      const quantas = nomes.length === 1 ? '1 conta vence' : `${nomes.length} contas vencem`;
+      avisos.push({
+        id: `${PREFIXO_FINANCAS}${data}:${chaveDaRegra(r)}`,
+        quando,
+        titulo: `${quantas} ${quandoNoTitulo(quando, data)}`,
+        corpo: listaDeNomes(nomes),
+        dados: { modulo: 'financas', data },
+      });
+    });
+  });
+  return avisos
+    .filter((a) => a.quando.getTime() > agora.getTime())
+    .sort((a, b) => a.quando - b.quando || a.id.localeCompare(b.id))
+    .slice(0, LIMITE_LEMBRETES_CONTAS);
 }

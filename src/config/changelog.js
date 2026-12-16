@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.4',
+    data: '2026-12-15',
+    texto: 'Lembretes de contas: no dia do vencimento, às 9h, o celular avisa das contas ainda não pagas — gastos, faturas do cartão e parcelas de empréstimo —, num aviso só por dia e sem mostrar valores. Tocar abre os Avisos. O horário dá para mudar (ou acrescentar "1 dia antes") no Menu → Notificações, em Contas a pagar.',
+  },
+  {
     versao: '1.22.3',
     data: '2026-12-15',
     texto: 'Lembretes de uma consulta só: no formulário da consulta ou exame aparece a linha Lembretes, com o padrão da conta. Tocando em Mudar, você escolhe avisos só para aquela consulta (por exemplo, 3 dias antes de uma cirurgia). "Usar o padrão da conta" volta ao normal.',
