@@ -467,21 +467,21 @@ de conta) com seção "Compras no cartão" na Central de Avisos (`ItemAvisoCarta
 1.21.4 passa uma vez pela reconstrução (`reconstruirCorrecao`: compra criada antes de 10/12/2026 cuja 1ª parcela está na
 regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro cartão" sugere "Cadastrar este cartão"
 (`CartaoSelect` → `FormularioCartaoModal` com o nome; salvo, já fica escolhido).
-- **Lembretes (1.22.0, PUBLICADA 2026-12-14 nos 3, `37a0ec3`, a testar — fase 2 da Saúde, proposta aprovada pelo usuário):**
+- **Lembretes (1.22.0, ✅ validada 2026-12-15, `37a0ec3` — fase 2 da Saúde, proposta aprovada pelo usuário):**
   notificações locais das consultas e exames (véspera 19h + 2 h antes; sem hora: véspera + dia 8h; texto com
   especialidade, nome e local — decisão do usuário: não precisa ser discreto). Permissão pedida ao salvar a primeira
   consulta futura; chave única no Menu → Notificações (por aparelho). Toque abre a consulta. Ver `ARQUITETURA.md`
   seção 24. Não exige APK novo (`expo-notifications` no APK desde a 1.11.6). Testar no APK e no iPhone (Expo Go).
-- **Saúde no sino (1.22.1, PUBLICADA 2026-12-15 nos 3, `c20e997`, a testar — pedido do usuário: "não vi o lembrete dentro do app"):** seção
+- **Saúde no sino (1.22.1, ✅ validada, `c20e997` — pedido do usuário: "não vi o lembrete dentro do app"):** seção
   "Saúde: hoje e amanhã" na Central de Avisos (tocar abre a consulta); só as de hoje contam no número do sino
   (decisões do usuário). `LembretesContext` passou a ser o dono das consultas no nível do app (substitui
   `components/Lembretes.js`). Aproveitado: a lista de estilos própria da `CentralAvisosScreen` foi para o
   `globalStyles` (`tituloSecaoAvisos`). Bolinha no ícone do Android: comportamento do sistema, usuário achou certo.
 - **Horários configuráveis (aprovado em 2026-12-15, decisão do usuário: os dois juntos, salvo na conta):**
-  1.22.2 (PUBLICADA 2026-12-15 nos 3, `b151d71`, a testar; junto: título da seção do sino virou só "Saúde") = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
-  5; no perfil); 1.22.3 (PUBLICADA 2026-12-15 nos 3, a testar) = exceção por consulta no formulário
+  1.22.2 (✅ validada, `b151d71`; junto: título da seção do sino virou só "Saúde") = padrão da conta no Menu → Notificações (listas "com hora"/"sem hora", + Adicionar, Voltar ao padrão, máx.
+  5; no perfil); 1.22.3 (✅ validada 2026-12-19) = exceção por consulta no formulário
   (`item.lembretes`, `EditorDeAvisos` desenhado dentro do formulário).
-- **Lembretes de contas (1.22.4, PUBLICADA 2026-12-15 nos 3 junto com a 1.22.3, `8d58c99`, a testar — pedido do usuário):** gastos, faturas (por
+- **Lembretes de contas (1.22.4, ✅ validada 2026-12-19, `8d58c99` — pedido do usuário):** gastos, faturas (por
   cartão) e empréstimos não pagos; um aviso por dia, sem valor; padrão no dia às 9h, editável no Menu → Notificações
   ("Contas a pagar", `users/{uid}.lembretesContas`); toque abre a Central. Limite dividido 40 Saúde + 20 contas.
   **Depois (decisão do usuário):** aviso de contas atrasadas. 1.22.3 + 1.22.4 publicadas juntas (pedido do usuário).
