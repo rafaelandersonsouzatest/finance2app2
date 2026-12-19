@@ -132,6 +132,13 @@ export default function MembroSaudeScreen({ route, navigation }) {
     if (membro) navigation.setOptions({ title: membro.nome });
   }, [membro?.nome]);
 
+  // Veio de um aviso de vacina (1.22.5) com a tela já aberta: vai para a aba pedida.
+  useEffect(() => {
+    if (!abaInicial) return;
+    setAba(abaInicial);
+    navigation.setParams({ aba: undefined });
+  }, [abaInicial]);
+
   // Veio da tela Saúde tocando num item: abre ele direto.
   useEffect(() => {
     if (!abrirItemId || loading) return;

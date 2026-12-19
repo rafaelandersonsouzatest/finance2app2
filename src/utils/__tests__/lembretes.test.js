@@ -15,6 +15,13 @@ import {
   contasEhPadrao,
   AVISOS_CONTAS_PADRAO,
   LIMITE_LEMBRETES_CONTAS,
+  vacinasDaFamilia,
+  lembretesDeVacinas,
+  vacinasDoSino,
+  configVacinasDaConta,
+  vacinasEhPadrao,
+  CONFIG_VACINAS_PADRAO,
+  LIMITE_LEMBRETES_VACINAS,
 } from '../lembretes';
 
 const membros = [
@@ -287,5 +294,108 @@ describe('lembretes de contas (1.22.4)', () => {
     expect(lembretesDeContas([ev()], agora, avisosDeContasDaConta([]))).toEqual([]);
     const muitos = Array.from({ length: 30 }, (_, n) => ev({ data: `2027-01-${String(n + 1).padStart(2, '0')}` }));
     expect(lembretesDeContas(muitos, agora)).toHaveLength(LIMITE_LEMBRETES_CONTAS);
+  });
+});
+
+describe('lembretes de vacinas (1.22.5)', () => {
+  const pedro = { id: 'p', nome: 'Pedro', ativo: true };
+  const ana = { id: 'a', nome: 'Ana', ativo: true };
+  const pessoa = (membro, nascimento, extra = {}) => ({ membro, nascimento, registro: null, gestacao: null, uf: 'SP', ...extra });
+  const familia = (pessoas, hoje) => vacinasDaFamilia(pessoas, hoje);
+  const local = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()];
+
+  test('configuração: padrão, valores inválidos voltam ao padrão, lista vazia = sem aviso antes', () => {
+    expect(configVacinasDaConta(undefined)).toEqual(CONFIG_VACINAS_PADRAO);
+    expect(configVacinasDaConta({ hora: '25:00', antes: [7, 99, 30, 7], atrasadasCada: 5 })).toEqual({
+      hora: '09:00',
+      antes: [30, 7],
+      atrasadasCada: 15,
+    });
+    expect(configVacinasDaConta({ antes: [], atrasadasCada: 0 }).antes).toEqual([]);
+    expect(vacinasEhPadrao(configVacinasDaConta({}))).toBe(true);
+    expect(vacinasEhPadrao(configVacinasDaConta({ atrasadasCada: 30 }))).toBe(false);
+  });
+
+  test('dose chegando: 1 mês e 1 semana antes, às 9h, doses do mesmo dia juntas', () => {
+    // 2 meses hoje → as de 4 meses em 19/02/2027
+    const f = familia([pessoa(pedro, '2026-10-19')], '2026-12-19');
+    const lista = lembretesDeVacinas(f, new Date(2026, 11, 19, 10, 0));
+    const mes = lista.find((l) => l.id === 'vacinas:c:2027-02-19:30');
+    const semana = lista.find((l) => l.id === 'vacinas:c:2027-02-19:7');
+    expect(local(mes.quando)).toEqual([2027, 1, 20, 9, 0]);
+    expect(local(semana.quando)).toEqual([2027, 2, 12, 9, 0]);
+    expect(mes.titulo).toBe('Pedro: vacinas em 1 mês');
+    expect(mes.corpo).toMatch(/Penta/);
+    expect(mes.corpo).toMatch(/a partir de 19\/02$/);
+    expect(mes.dados).toEqual({ modulo: 'vacinas', membroId: 'p' });
+  });
+
+  test('duas pessoas no mesmo dia: um aviso só, com o nome de cada uma', () => {
+    const f = familia([pessoa(pedro, '2026-10-19'), pessoa(ana, '2026-10-19')], '2026-12-19');
+    const lista = lembretesDeVacinas(f, new Date(2026, 11, 19, 10, 0));
+    const aviso = lista.find((l) => l.id === 'vacinas:c:2027-02-19:7');
+    expect(aviso.titulo).toBe('Vacinas em 1 semana');
+    expect(aviso.corpo).toMatch(/^Pedro: .* · Ana: /);
+    expect(aviso.dados).toEqual({ modulo: 'vacinas' });
+  });
+
+  test('atrasadas: repete a cada 15 dias (sempre nos mesmos dias); "só no sino" não agenda', () => {
+    // 3 meses sem nada → as de 2 meses estão atrasadas
+    const f = familia([pessoa(pedro, '2026-09-19')], '2026-12-19');
+    const agora = new Date(2026, 11, 19, 10, 0);
+    const atrasadas = lembretesDeVacinas(f, agora).filter((l) => l.id.startsWith('vacinas:a:'));
+    expect(atrasadas.length).toBeGreaterThanOrEqual(2);
+    const dias = atrasadas.map((l) => Math.round(Date.UTC(l.quando.getFullYear(), l.quando.getMonth(), l.quando.getDate()) / 86400000));
+    dias.forEach((d) => expect(d % 15).toBe(0));
+    expect(dias[1] - dias[0]).toBe(15);
+    expect(atrasadas[0].titulo).toMatch(/vacinas atrasadas$/);
+    // abrir o app no dia seguinte não muda os dias
+    const depois = lembretesDeVacinas(familia([pessoa(pedro, '2026-09-19')], '2026-12-20'), new Date(2026, 11, 20, 10, 0));
+    expect(depois.filter((l) => l.id.startsWith('vacinas:a:'))[0].id).toBe(atrasadas[0].id);
+    const so = lembretesDeVacinas(f, agora, { atrasadasCada: 0 });
+    expect(so.some((l) => l.id.startsWith('vacinas:a:'))).toBe(false);
+  });
+
+  test('adulto sem registro: nada de atrasada nem de particular no celular', () => {
+    const f = familia([pessoa(ana, '1990-05-10')], '2026-12-19');
+    expect(lembretesDeVacinas(f, new Date(2026, 11, 19, 10, 0))).toEqual([]);
+  });
+
+  test('reforço que vence (dT a cada 10 anos): avisa antes de vencer', () => {
+    const registro = { aplicacoes: [{ id: 'x', recorrente: 'dt-reforco', data: '2017-01-10' }] };
+    const f = familia([pessoa(ana, '1990-05-10', { registro })], '2026-12-19');
+    const lista = lembretesDeVacinas(f, new Date(2026, 11, 19, 10, 0));
+    expect(lista.map((l) => l.id)).toEqual(['vacinas:c:2027-01-10:7']);
+  });
+
+  test('campanha: um aviso no dia em que começa, para quem está na faixa', () => {
+    const f = familia([pessoa(pedro, '2024-01-01'), pessoa(ana, '1990-05-10')], '2026-03-01');
+    const lista = lembretesDeVacinas(f, new Date(2026, 2, 1, 10, 0));
+    const camp = lista.find((l) => l.id === 'vacinas:camp:influenza-2026');
+    expect(local(camp.quando)).toEqual([2026, 3, 28, 9, 0]);
+    expect(camp.corpo).toBe('Para Pedro. Até 30/05.');
+    expect(camp.dados).toEqual({ modulo: 'vacinas', membroId: 'p' });
+  });
+
+  test('membro arquivado fica de fora; limite de avisos', () => {
+    const f = familia([pessoa({ ...pedro, ativo: false }, '2026-09-19')], '2026-12-19');
+    expect(lembretesDeVacinas(f, new Date(2026, 11, 19, 10, 0))).toEqual([]);
+    const muitos = familia(
+      Array.from({ length: 12 }, (_, n) => pessoa({ id: `k${n}`, nome: `K${n}`, ativo: true }, `2026-${String((n % 9) + 1).padStart(2, '0')}-0${(n % 8) + 1}`)),
+      '2026-12-19'
+    );
+    expect(lembretesDeVacinas(muitos, new Date(2026, 11, 19, 10, 0)).length).toBeLessThanOrEqual(LIMITE_LEMBRETES_VACINAS);
+  });
+
+  test('sino: card por pessoa; particular uma vez só (some depois de vista)', () => {
+    const f = familia([pessoa(pedro, '2026-09-19'), pessoa(ana, '1990-05-10')], '2026-12-19');
+    const { pessoas, particulares } = vacinasDoSino(f, '2026-12-19');
+    expect(pessoas.map((p) => p.membroId)).toEqual(['p']);
+    expect(pessoas[0].texto).toMatch(/atrasadas/);
+    const daAna = particulares.find((p) => p.membroId === 'a');
+    expect(daAna.chaves).toContain('a:influenza');
+    expect(daAna.texto).toMatch(/Hepatite A/);
+    const depois = vacinasDoSino(f, '2026-12-19', daAna.chaves);
+    expect(depois.particulares.some((p) => p.membroId === 'a')).toBe(false);
   });
 });

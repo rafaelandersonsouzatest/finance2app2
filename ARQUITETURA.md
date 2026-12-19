@@ -2154,8 +2154,8 @@ sem internet. Três camadas:
 - **`src/utils/lembretes.js`** (puro, testado em `lembretes.test.js`): `lembretesDaSaude(itens, membros, agora)` →
   `[{ id, quando, titulo, corpo, dados }]`. Regras do usuário: com hora, véspera 19h + 2 h antes; sem hora, véspera
   19h + dia 8h; texto com especialidade, nome e local. Fora: "a agendar", sem data, com `comparecimento`, membro
-  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: 40 da Saúde + 20 das
-  contas (1.22.4), os mais perto.
+  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: desde a 1.22.5, 30 das
+  consultas + 15 das contas + 15 das vacinas, os mais perto.
 - **`src/services/notificacoes.js`** — única parte que fala com o celular: chave liga/desliga (AsyncStorage
   `lembretes.ligados`, por aparelho, começa ligada), permissão (`pedirPermissaoSeNuncaPediu`, chamada depois de salvar
   consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
@@ -2180,12 +2180,24 @@ sem internet. Três camadas:
   !!item.hora)` ("tempo antes" some se a consulta perdeu a hora). Editor compartilhado: `components/EditorDeAvisos.js`
   (lista + `AvisoLembreteModal` desenhada dentro dele — funciona dentro do formulário no iPhone), usado no Menu →
   Notificações e no `ConsultaExameModal` ("Padrão da conta: … · Mudar" / "Usar o padrão da conta").
-- **Prefixo por módulo** (`saude:`, `financas:`): um não apaga o do outro.
+- **Prefixo por módulo** (`saude:`, `financas:`, `vacinas:`): um não apaga o do outro.
 - **Contas a pagar (1.22.4):** `lembretesDeContas(eventos, agora, regras)` sobre os eventos de `useProximosEventos(62)`
   (mesma busca da Central/card de Finanças; o SDK do Firestore junta escutas iguais): gastos, cartão (nome "Fatura
   <cartão>", um por cartão) e empréstimo não pagos, de hoje em diante; **um aviso por dia** com os nomes (sem valor —
   decisão do usuário); regras só do tipo "dia" em `users/{uid}.lembretesContas` (padrão no dia às 9h). Toque abre a
   Central de Avisos. Permissão pedida ao fechar o "Sucesso!" de uma conta nova (`ModalCriacao`).
+- **Vacinas (1.22.5):** o contexto também é dono de `useVacinas`/`useFichasSaude`/`useGestacoes()` (sem as fichas: a
+  cópia da gestação antiga fica com as telas). `vacinasDaFamilia(pessoas, hoje)` roda `vacinasDoMembro` para cada membro
+  ativo (estado por `ufDoMembro`); em cima disso, `lembretesDeVacinas(familia, agora, config)`: dose chegando (dose da
+  criança pela idade, 2ª da gripe, gestação pela semana, reforço que vence pelo `intervalo` e ainda na faixa; só até
+  ~400 dias) N dias antes — mesmo momento = um aviso, com o nome de cada pessoa; atrasadas (`atrasada`/`paraTomar`;
+  `semRegistro` nunca) a cada N dias numa grade fixa (número do dia múltiplo de N — abrir o app não muda os dias; 3
+  próximas); início de campanha (`porCampanha`, quem estará na faixa no dia). Particular (`recomendada`) nunca no
+  celular. Config em `users/{uid}.lembretesVacinas` `{ hora, antes, atrasadasCada }` (`configVacinasDaConta`, padrão
+  9h, [30, 7], 15; 0 = só no sino). Sino: `vacinasDoSino` → `pessoas` (card por pessoa, não conta no número) e
+  `particulares` (card por pessoa com as não vistas; conta no número; "Ok, entendi" grava as chaves
+  `membroId:chave` em `users/{uid}.vacinasVistas`). `ItemAvisoVacina` na seção "Vacinas" da Central; toque/aviso de
+  uma pessoa abre `MembroSaude` com `aba: 'vacinas'` (a tela troca de aba e limpa o parâmetro).
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);
   aviso "bestEffort" (alguns Androids com economia de bateria atrasam); o celular só agenda o que o app viu — conta
   aberta em dois celulares avisa nos dois.

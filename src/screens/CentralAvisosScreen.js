@@ -15,6 +15,7 @@ import ItemValorSemDestino from '../components/ItemValorSemDestino';
 import ItemAvisoCartao from '../components/ItemAvisoCartao';
 import { useAvisos } from '../hooks/useAvisos';
 import ItemAvisoSaude from '../components/ItemAvisoSaude';
+import ItemAvisoVacina from '../components/ItemAvisoVacina';
 import { useLembretes } from '../contexts/LembretesContext';
 import { normalizarParaISO } from '../utils/formatarData';
 import AlertaModal from '../components/AlertaModal';
@@ -85,8 +86,11 @@ export default function CentralAvisosScreen() {
   const avisosCartao = avisos.filter((a) => a.tipo === 'cartaoCorrigido' || a.tipo === 'cartaoConferir');
   // Saúde (1.22.1): consultas e exames de hoje e de amanhã — do LembretesContext.
   const navigation = useNavigation();
-  const { saudeHoje, saudeAmanha } = useLembretes();
+  const { saudeHoje, saudeAmanha, vacinasPessoas, vacinasParticulares, dispensarParticular } = useLembretes();
   const saude = [...saudeHoje, ...saudeAmanha];
+  // Vacinas (1.22.5): pendências por pessoa e recomendadas da rede particular.
+  const vacinas = [...vacinasParticulares.map((v) => ({ ...v, particular: true })), ...vacinasPessoas];
+  const abrirVacinas = (item) => navigation.navigate('MembroSaude', { membroId: item.membroId, aba: 'vacinas' });
   const hoje = normalizarParaISO(new Date());
   const abrirConsulta = (item) => navigation.navigate('MembroSaude', { membroId: item.membroId, abrirItemId: item.id });
 
@@ -188,6 +192,23 @@ export default function CentralAvisosScreen() {
           eventos={saude}
           textoVazio=""
           renderItem={(item) => <ItemAvisoSaude key={item.id} item={item} hoje={hoje} aoAbrir={abrirConsulta} />}
+        />
+      )}
+
+      {vacinas.length > 0 && (
+        <Secao
+          titulo="Vacinas"
+          eventos={vacinas}
+          textoVazio=""
+          renderItem={(item) => (
+            <ItemAvisoVacina
+              key={item.id}
+              item={item}
+              particular={!!item.particular}
+              aoAbrir={abrirVacinas}
+              aoDispensar={dispensarParticular}
+            />
+          )}
         />
       )}
 

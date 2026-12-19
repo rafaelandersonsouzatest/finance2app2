@@ -1,5 +1,7 @@
 import { tipoSaude } from './saude';
 import { normalizarParaISO } from './formatarData';
+import { vacinasDoMembro, campanhasDaRegiao, idadeEmMeses, dataComMeses, fimDaCampanha } from './vacinas';
+import { calendarioDoPais } from '../data/calendarioVacinal';
 
 // Lembretes (1.22.0, Saúde — fase 2): o que avisar e quando, a partir das
 // consultas e exames. Só a conta — quem agenda no celular é
@@ -18,10 +20,11 @@ import { normalizarParaISO } from './formatarData';
 export const PREFIXO_SAUDE = 'saude:';
 
 // O iPhone guarda no máximo 64 avisos agendados por app: ficam os mais
-// próximos, e a lista é refeita sempre que o app abre ou algo muda. Desde a
-// 1.22.4 o espaço é dividido: 40 da Saúde + 20 das contas (um por dia).
-export const LIMITE_LEMBRETES = 40;
-export const LIMITE_LEMBRETES_CONTAS = 20;
+// próximos, e a lista é refeita sempre que o app abre ou algo muda. O espaço
+// é dividido (1.22.5): 30 das consultas + 15 das contas + 15 das vacinas.
+export const LIMITE_LEMBRETES = 30;
+export const LIMITE_LEMBRETES_CONTAS = 15;
+export const LIMITE_LEMBRETES_VACINAS = 15;
 
 // ---------- Regras de aviso (1.22.2) ----------
 // { tipo: 'dia', dias, hora }  — N dias antes (0 = no dia), num horário;
@@ -258,4 +261,240 @@ export function lembretesDeContas(eventos, agora, regras = AVISOS_CONTAS_PADRAO)
     .filter((a) => a.quando.getTime() > agora.getTime())
     .sort((a, b) => a.quando - b.quando || a.id.localeCompare(b.id))
     .slice(0, LIMITE_LEMBRETES_CONTAS);
+}
+
+// ---------- Vacinas (1.22.5, Saúde) ----------
+// Decisões do usuário (2026-12-19), a família toda:
+//   - dose chegando (idade da criança, 2ª dose da gripe, dose da gestação,
+//     reforço que vence — dT a cada 10 anos): 1 mês e 1 semana antes;
+//   - atrasada / "para tomar": a cada 15 dias enquanto houver (configurável;
+//     adulto sem registro não é atrasado — o app não tem como saber);
+//   - início de campanha (gripe): um aviso no dia em que começa, para quem
+//     está na faixa;
+//   - particular ("recomendada"): nunca no celular; só no sino, UMA vez por
+//     pessoa — "Ok, entendi" guarda em `users/{uid}.vacinasVistas`.
+// Configuração da conta: `users/{uid}.lembretesVacinas` { hora, antes, atrasadasCada }.
+// Doses do mesmo momento viram um aviso só.
+export const PREFIXO_VACINAS = 'vacinas:';
+export const OPCOES_ANTES_VACINA = [30, 15, 7, 3, 1, 0];
+export const OPCOES_ATRASADAS = [7, 15, 30, 0];
+export const CONFIG_VACINAS_PADRAO = { hora: '09:00', antes: [30, 7], atrasadasCada: 15 };
+
+export function configVacinasDaConta(salvo) {
+  const antes = Array.isArray(salvo?.antes)
+    ? [...new Set(salvo.antes.filter((d) => OPCOES_ANTES_VACINA.includes(d)))].sort((a, b) => b - a)
+    : CONFIG_VACINAS_PADRAO.antes;
+  return {
+    hora: horaOk(salvo?.hora) ? salvo.hora : CONFIG_VACINAS_PADRAO.hora,
+    antes,
+    atrasadasCada: OPCOES_ATRASADAS.includes(salvo?.atrasadasCada) ? salvo.atrasadasCada : CONFIG_VACINAS_PADRAO.atrasadasCada,
+  };
+}
+
+export const vacinasEhPadrao = (c) =>
+  c.hora === CONFIG_VACINAS_PADRAO.hora &&
+  c.antes.join() === CONFIG_VACINAS_PADRAO.antes.join() &&
+  c.atrasadasCada === CONFIG_VACINAS_PADRAO.atrasadasCada;
+
+export const textoAntecedencia = (d) =>
+  d === 0 ? 'No dia' : d === 1 ? '1 dia antes' : d === 7 ? '1 semana antes' : d === 30 ? '1 mês antes' : `${d} dias antes`;
+export const textoAtrasadas = (n) => (n === 0 ? 'Só no sino' : `A cada ${n} dias`);
+const emQuanto = (d) =>
+  d === 0 ? 'hoje' : d === 1 ? 'amanhã' : d === 7 ? 'em 1 semana' : d === 30 ? 'em 1 mês' : `em ${d} dias`;
+
+function dataLocalMais(iso, dias) {
+  const x = dataLocal(iso);
+  x.setDate(x.getDate() + dias);
+  return x;
+}
+const naFaixa = (faixas, meses) =>
+  meses !== null && (faixas || []).some(([de, ate]) => meses >= de && (ate === null || meses <= ate));
+const dataBR = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const nomeDaVacina = (item) => item.vacina?.nome || 'Vacina';
+
+// `pessoas`: [{ membro, nascimento, registro, gestacao, uf }] — só membros
+// ativos. Calcula as vacinas de cada um no dia `hoje` (utils/vacinas.js).
+export function vacinasDaFamilia(pessoas, hoje) {
+  return (pessoas || [])
+    .filter((p) => p.membro && p.membro.ativo !== false)
+    .map((p) => ({
+      ...p,
+      itens: vacinasDoMembro({ nascimento: p.nascimento, hoje, registro: p.registro, gestacao: p.gestacao, uf: p.uf }),
+    }));
+}
+
+// Doses com data conhecida, ainda por vir (até ~1 ano — a de 85 anos de um
+// adulto não precisa de aviso agora): [{ data, nome }].
+function dosesChegando(pessoa, hoje) {
+  const ate = normalizarParaISO(dataLocalMais(hoje, 400));
+  const lista = [];
+  pessoa.itens.forEach((item) => {
+    let data = null;
+    if (item.segundaDose && item.estado === 'proxima' && item.registro?.data) {
+      data = normalizarParaISO(dataLocalMais(item.registro.data, 30));
+    } else if (item.tipo === 'dose' && ['proxima', 'futura'].includes(item.estado) && item.prevista) {
+      data = item.prevista;
+    } else if (item.tipo === 'gestacao' && item.estado === 'proxima' && pessoa.gestacao?.dpp) {
+      data = normalizarParaISO(dataLocalMais(pessoa.gestacao.dpp, -(280 - 7 * (item.def.semana || 0))));
+    } else if (
+      item.tipo === 'recorrente' &&
+      !item.def.porCampanha &&
+      item.estado === 'tomada' &&
+      item.def.intervalo &&
+      item.registro?.data &&
+      pessoa.nascimento
+    ) {
+      const vence = dataComMeses(item.registro.data, item.def.intervalo);
+      if (naFaixa(item.def.faixas, idadeEmMeses(pessoa.nascimento, vence))) data = vence;
+    }
+    if (data && data > hoje && data <= ate) lista.push({ data, nome: nomeDaVacina(item) });
+  });
+  return lista;
+}
+
+const ATRASADA = ['atrasada', 'paraTomar'];
+
+// "Pedro: Penta, VIP · Ana: dT" (ou só "Penta, VIP" com uma pessoa).
+function textoPorPessoa(grupos) {
+  const nomes = (lista) => listaDeNomes([...new Set(lista)]);
+  if (grupos.length === 1) return nomes(grupos[0].vacinas);
+  return grupos.map((g) => `${g.membro.nome}: ${nomes(g.vacinas)}`).join(' · ');
+}
+const dadosDoGrupo = (grupos) =>
+  grupos.length === 1 ? { modulo: 'vacinas', membroId: grupos[0].membro.id } : { modulo: 'vacinas' };
+
+// Junta por pessoa, na ordem da família.
+function agrupar(entradas) {
+  const mapa = new Map();
+  entradas.forEach(({ membro, nome }) => {
+    if (!mapa.has(membro.id)) mapa.set(membro.id, { membro, vacinas: [] });
+    mapa.get(membro.id).vacinas.push(nome);
+  });
+  return [...mapa.values()];
+}
+
+// Dia "absoluto" (para a repetição das atrasadas cair sempre nos mesmos dias,
+// abra o app quando abrir).
+const numeroDoDia = (iso) => {
+  const [a, m, d] = iso.split('-').map(Number);
+  return Math.round(Date.UTC(a, m - 1, d) / 86400000);
+};
+
+export function lembretesDeVacinas(familia, agora, config = CONFIG_VACINAS_PADRAO) {
+  const c = configVacinasDaConta(config);
+  const hoje = normalizarParaISO(agora);
+  const avisos = [];
+
+  // 1. Dose chegando
+  const porMomento = new Map();
+  familia.forEach((p) =>
+    dosesChegando(p, hoje).forEach(({ data, nome }) =>
+      c.antes.forEach((d) => {
+        const chave = `${data}:${d}`;
+        if (!porMomento.has(chave)) porMomento.set(chave, { data, d, entradas: [] });
+        porMomento.get(chave).entradas.push({ membro: p.membro, nome });
+      })
+    )
+  );
+  porMomento.forEach(({ data, d, entradas }) => {
+    const grupos = agrupar(entradas);
+    const quando = dataLocalMais(data, -d);
+    const [h, min] = c.hora.split(':').map(Number);
+    quando.setHours(h, min, 0, 0);
+    const varias = entradas.length > 1 ? 'Vacinas' : 'Vacina';
+    const titulo = grupos.length === 1 ? `${grupos[0].membro.nome}: ${varias.toLowerCase()} ${emQuanto(d)}` : `Vacinas ${emQuanto(d)}`;
+    const corpo = d > 0 ? `${textoPorPessoa(grupos)} · a partir de ${dataBR(data)}` : textoPorPessoa(grupos);
+    avisos.push({ id: `${PREFIXO_VACINAS}c:${data}:${d}`, quando, titulo, corpo, dados: dadosDoGrupo(grupos) });
+  });
+
+  // 2. Atrasadas, de tempos em tempos
+  const atrasadas = [];
+  familia.forEach((p) =>
+    p.itens.filter((i) => ATRASADA.includes(i.estado)).forEach((i) => atrasadas.push({ membro: p.membro, nome: nomeDaVacina(i) }))
+  );
+  if (atrasadas.length && c.atrasadasCada > 0) {
+    const grupos = agrupar(atrasadas);
+    const n = c.atrasadasCada;
+    const hojeN = numeroDoDia(hoje);
+    const primeiro = hojeN + ((n - (hojeN % n)) % n);
+    [0, 1, 2].forEach((k) => {
+      const dia = normalizarParaISO(dataLocalMais(hoje, primeiro - hojeN + k * n));
+      avisos.push({
+        id: `${PREFIXO_VACINAS}a:${dia}`,
+        quando: dataLocal(dia, c.hora),
+        titulo: atrasadas.length === 1 ? '1 vacina atrasada' : `${atrasadas.length} vacinas atrasadas`,
+        corpo: textoPorPessoa(grupos),
+        dados: dadosDoGrupo(grupos),
+      });
+    });
+  }
+
+  // 3. Início de campanha
+  const calendario = calendarioDoPais();
+  const porCampanha = new Map();
+  familia.forEach((p) => {
+    if (!p.nascimento) return;
+    calendario.recorrentes
+      .filter((rec) => rec.porCampanha)
+      .forEach((rec) =>
+        campanhasDaRegiao(calendario.campanhas, p.uf)
+          .filter((camp) => camp.vacina === rec.vacina && camp.inicio > hoje)
+          .forEach((camp) => {
+            if (!naFaixa(rec.faixas, idadeEmMeses(p.nascimento, camp.inicio))) return;
+            if (!porCampanha.has(camp.id)) porCampanha.set(camp.id, { camp, membros: [] });
+            porCampanha.get(camp.id).membros.push(p.membro);
+          })
+      );
+  });
+  porCampanha.forEach(({ camp, membros }) => {
+    avisos.push({
+      id: `${PREFIXO_VACINAS}camp:${camp.id}`,
+      quando: dataLocal(camp.inicio, c.hora),
+      titulo: `Começou: ${camp.nome}`,
+      corpo: `Para ${listaDeNomes(membros.map((m) => m.nome))}. Até ${fimDaCampanha(camp)}.`,
+      dados: membros.length === 1 ? { modulo: 'vacinas', membroId: membros[0].id } : { modulo: 'vacinas' },
+    });
+  });
+
+  return avisos
+    .filter((a) => a.quando.getTime() > agora.getTime())
+    .sort((a, b) => a.quando - b.quando || a.id.localeCompare(b.id))
+    .slice(0, LIMITE_LEMBRETES_VACINAS);
+}
+
+// Vacinas no sino (Central de Avisos):
+//   `pessoas`: um card por pessoa com atrasadas, "para tomar agora" e doses
+//   dos próximos 7 dias (não conta no número do sino);
+//   `particulares`: um card por pessoa com as recomendadas da rede particular
+//   ainda não vistas — conta no número até o "Ok, entendi".
+export const chaveVista = (membroId, chave) => `${membroId}:${chave}`;
+
+export function vacinasDoSino(familia, hoje, vistas = []) {
+  const vistasSet = new Set(vistas || []);
+  const daquiUmaSemana = normalizarParaISO(dataLocalMais(hoje, 7));
+  const pessoas = [];
+  const particulares = [];
+  familia.forEach((p) => {
+    const atrasadas = p.itens.filter((i) => ATRASADA.includes(i.estado));
+    const agora = p.itens.filter((i) => i.estado === 'agora');
+    const semana = dosesChegando(p, hoje).filter((d) => d.data <= daquiUmaSemana).sort((a, b) => a.data.localeCompare(b.data));
+    const partes = [];
+    if (atrasadas.length) partes.push(atrasadas.length === 1 ? '1 atrasada' : `${atrasadas.length} atrasadas`);
+    if (agora.length) partes.push(agora.length === 1 ? `${nomeDaVacina(agora[0])} para tomar agora` : `${agora.length} para tomar agora`);
+    semana.forEach((d) => partes.push(`${d.nome} a partir de ${dataBR(d.data)}`));
+    if (partes.length) {
+      pessoas.push({ id: `vac-${p.membro.id}`, membroId: p.membro.id, nomeMembro: p.membro.nome, atrasada: atrasadas.length > 0, texto: partes.join(' · ') });
+    }
+    const novas = p.itens.filter((i) => i.estado === 'recomendada' && !vistasSet.has(chaveVista(p.membro.id, i.chave)));
+    if (novas.length) {
+      particulares.push({
+        id: `part-${p.membro.id}`,
+        membroId: p.membro.id,
+        nomeMembro: p.membro.nome,
+        texto: listaDeNomes([...new Set(novas.map(nomeDaVacina))]),
+        chaves: novas.map((i) => chaveVista(p.membro.id, i.chave)),
+      });
+    }
+  });
+  return { pessoas, particulares };
 }

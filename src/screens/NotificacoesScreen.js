@@ -18,14 +18,41 @@ import {
   avisosDeContasDaConta,
   contasEhPadrao,
   AVISOS_CONTAS_PADRAO,
+  configVacinasDaConta,
+  vacinasEhPadrao,
+  CONFIG_VACINAS_PADRAO,
+  OPCOES_ANTES_VACINA,
+  OPCOES_ATRASADAS,
+  textoAntecedencia,
+  textoAtrasadas,
 } from '../utils/lembretes';
 import { useAuth } from '../auth/useAuth';
 import EditorDeAvisos from '../components/EditorDeAvisos';
+import SeletorHora from '../components/SeletorHora';
+
+// Chips de escolha (1.22.5, vacinas): `marcado(id)` diz se está escolhido.
+function Chips({ opcoes, marcado, aoTocar }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+      {opcoes.map((o) => (
+        <TouchableOpacity
+          key={o.id}
+          style={[globalStyles.mercadoChip, marcado(o.id) && globalStyles.mercadoChipAtivo, { paddingHorizontal: 14, paddingVertical: 8 }]}
+          onPress={() => aoTocar(o.id)}
+        >
+          <Text style={marcado(o.id) ? globalStyles.modalOptionTextSelected : globalStyles.modalOptionText}>{o.rotulo}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
 
 // Menu → Notificações (1.22.0). A chave e a permissão são deste celular.
 // 1.22.2 (pedido do usuário): os horários dos avisos são editáveis e valem
 // para a conta (`users/{uid}.lembretesSaude`); o padrão continua o mesmo.
 // 1.22.4: contas a pagar (`users/{uid}.lembretesContas`, padrão no dia às 9h).
+// 1.22.5: vacinas (`users/{uid}.lembretesVacinas`: horário, antecedência e
+// de quanto em quanto tempo lembrar as atrasadas).
 // Regras dos avisos: utils/lembretes.js.
 export default function NotificacoesScreen() {
   const [ligados, setLigados] = useState(true);
@@ -33,6 +60,7 @@ export default function NotificacoesScreen() {
   const { profile, atualizarPerfil } = useAuth();
   const avisos = avisosDaConta(profile?.lembretesSaude);
   const avisosContas = avisosDeContasDaConta(profile?.lembretesContas);
+  const vacinas = configVacinasDaConta(profile?.lembretesVacinas);
   const [erro, setErro] = useState('');
 
   const salvarNoPerfil = async (dados) => {
@@ -49,6 +77,9 @@ export default function NotificacoesScreen() {
       lembretesSaude: { comHora: regrasValidas(novos.comHora, true), semHora: regrasValidas(novos.semHora, false) },
     });
   const gravarContas = (lista) => salvarNoPerfil({ lembretesContas: regrasValidas(lista, false) });
+  const gravarVacinas = (mudanca) => salvarNoPerfil({ lembretesVacinas: configVacinasDaConta({ ...vacinas, ...mudanca }) });
+  const alternarAntes = (d) =>
+    gravarVacinas({ antes: vacinas.antes.includes(d) ? vacinas.antes.filter((x) => x !== d) : [...vacinas.antes, d] });
   const atualizar = useCallback(async () => {
     setLigados(await lembretesLigados());
     setPermissao(await situacaoDaPermissao());
@@ -167,10 +198,41 @@ export default function NotificacoesScreen() {
           )}
         </View>
       )}
+      {ligados && (
+        <View style={globalStyles.card}>
+          <Text style={globalStyles.notificacoesTitulo}>Vacinas</Text>
+          <Text style={globalStyles.helperText}>
+            Da família toda: doses chegando, atrasadas e início de campanha. As recomendadas só na rede particular
+            aparecem uma vez no sino, sem aviso no celular.
+          </Text>
+          <Text style={globalStyles.label}>Horário</Text>
+          <SeletorHora value={vacinas.hora} onChange={(h) => h && gravarVacinas({ hora: h })} semHoraPermitido={false} />
+          <Text style={globalStyles.label}>Dose chegando: avisar</Text>
+          <Chips
+            opcoes={OPCOES_ANTES_VACINA.map((d) => ({ id: d, rotulo: textoAntecedencia(d) }))}
+            marcado={(d) => vacinas.antes.includes(d)}
+            aoTocar={alternarAntes}
+          />
+          <Text style={globalStyles.label}>Atrasadas: lembrar</Text>
+          <Chips
+            opcoes={OPCOES_ATRASADAS.map((n) => ({ id: n, rotulo: textoAtrasadas(n) }))}
+            marcado={(n) => vacinas.atrasadasCada === n}
+            aoTocar={(n) => gravarVacinas({ atrasadasCada: n })}
+          />
+          {!vacinasEhPadrao(vacinas) && (
+            <TouchableOpacity
+              onPress={() => salvarNoPerfil({ lembretesVacinas: CONFIG_VACINAS_PADRAO })}
+              style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}
+            >
+              <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
       {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
 
       <Text style={globalStyles.label}>Em breve</Text>
-      {['Vacinas', 'Remédios com horário', 'Contas atrasadas'].map((item) => (
+      {['Remédios com horário', 'Contas atrasadas'].map((item) => (
         <View key={item} style={[globalStyles.listItem, { justifyContent: 'flex-start' }]}>
           <MaterialCommunityIcons name="clock-outline" size={18} color={colors.textSecondary} style={{ marginRight: 10 }} />
           <Text style={globalStyles.listItemTitle}>{item}</Text>

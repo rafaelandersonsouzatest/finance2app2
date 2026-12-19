@@ -50,13 +50,14 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   const { avisos } = useAvisos();
   // 1.22.1 (decisão do usuário): consultas e exames de HOJE contam no sino
   // (os de amanhã só aparecem na Central). Vêm do LembretesContext.
-  const { saudeHoje } = useLembretes();
+  const { saudeHoje, vacinasParticulares } = useLembretes();
   const totalPendencias =
     convitesPendentes.length +
     propostasPendentes.length +
     despesasComValorSemDestino.length +
     avisos.length +
-    saudeHoje.length;
+    saudeHoje.length +
+    vacinasParticulares.length;
 
   const ir = (rota) => () => {
     vibrarLeve();

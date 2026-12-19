@@ -4,6 +4,9 @@ import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useMembros } from '../hooks/useMembros';
 import { useAgendaDeLembretes } from '../hooks/useAgendaDeLembretes';
 import { useProximosEventos } from '../hooks/useEventosFinanceiros';
+import { useVacinas } from '../hooks/useVacinas';
+import { useFichasSaude } from '../hooks/useFichasSaude';
+import { useGestacoes } from '../hooks/useGestacoes';
 import {
   consultasDoSino,
   avisosDaConta,
@@ -12,7 +15,13 @@ import {
   lembretesDeContas,
   avisosDeContasDaConta,
   PREFIXO_FINANCAS,
+  vacinasDaFamilia,
+  lembretesDeVacinas,
+  vacinasDoSino,
+  configVacinasDaConta,
+  PREFIXO_VACINAS,
 } from '../utils/lembretes';
+import { ufDoMembro } from '../utils/vacinas';
 import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
 import { ouvirMudancas, ouvirToques } from '../services/notificacoes';
@@ -27,7 +36,9 @@ import { navigationRef } from '../navigation/navigationRef';
 //   - abre a consulta quando a pessoa toca num aviso;
 //   - entrega ao sino (CabecalhoUsuario) e à Central de Avisos as consultas
 //     de hoje e de amanhã — `useLembretes()`; ninguém busca de novo.
-const LembretesContext = createContext({ saudeHoje: [], saudeAmanha: [] });
+// 1.22.5: vacinas da família (avisos no celular + cards no sino).
+const VAZIO = { saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], dispensarParticular: () => {} };
+const LembretesContext = createContext(VAZIO);
 
 export const useLembretes = () => useContext(LembretesContext);
 
@@ -64,7 +75,7 @@ export function LembretesProvider({ children }) {
   }, []);
 
   // Horários dos avisos (1.22.2): os da conta, ou o padrão.
-  const { profile } = useAuth();
+  const { profile, atualizarPerfil } = useAuth();
   const avisos = useMemo(() => avisosDaConta(profile?.lembretesSaude), [profile?.lembretesSaude]);
 
   const lembretesSaude = useMemo(
@@ -82,9 +93,44 @@ export function LembretesProvider({ children }) {
   );
   useAgendaDeLembretes(PREFIXO_FINANCAS, lembretesContas);
 
+  // Vacinas (1.22.5): a família toda, com o estado de cada um. Sem passar as
+  // fichas ao useGestacoes — a cópia da gestação antiga fica com as telas.
+  const { registros, loading: carregandoVacinas } = useVacinas();
+  const { fichas, loading: carregandoFichas } = useFichasSaude();
+  const { gestacoes, ativaDe, loading: carregandoGestacoes } = useGestacoes();
+  const vacinasCarregadas = carregado && !carregandoVacinas && !carregandoFichas && !carregandoGestacoes;
+  const familiaVacinas = useMemo(() => {
+    if (!vacinasCarregadas) return null;
+    const pessoas = membros.map((m) => {
+      const ficha = fichas.find((f) => f.id === m.id) || null;
+      return {
+        membro: m,
+        nascimento: m.dataNascimento || null,
+        registro: registros.find((r) => r.id === m.id) || null,
+        gestacao: ativaDe(m.id, ficha),
+        uf: ufDoMembro(profile?.uf, ficha),
+      };
+    });
+    return vacinasDaFamilia(pessoas, diaISO(0));
+  }, [vacinasCarregadas, membros, fichas, registros, gestacoes, profile?.uf, vez]);
+  const configVacinas = useMemo(() => configVacinasDaConta(profile?.lembretesVacinas), [profile?.lembretesVacinas]);
+  const lembretesVacinas = useMemo(
+    () => (familiaVacinas ? lembretesDeVacinas(familiaVacinas, new Date(), configVacinas) : null),
+    [familiaVacinas, configVacinas]
+  );
+  useAgendaDeLembretes(PREFIXO_VACINAS, lembretesVacinas);
+
   useEffect(
     () =>
       ouvirToques((dados) => {
+        if (dados.modulo === 'vacinas') {
+          abrirQuandoPronto(() =>
+            dados.membroId
+              ? navigationRef.navigate('MembroSaude', { membroId: dados.membroId, aba: 'vacinas' })
+              : navigationRef.navigate('CentralAvisos')
+          );
+          return;
+        }
         if (dados.modulo === 'financas') {
           abrirQuandoPronto(() => navigationRef.navigate('CentralAvisos'));
           return;
@@ -97,11 +143,25 @@ export function LembretesProvider({ children }) {
     []
   );
 
+  // Particular vista (1.22.5): "Ok, entendi" guarda na conta e não volta.
+  const vistas = profile?.vacinasVistas;
+  const dispensarParticular = (chaves) =>
+    atualizarPerfil({ vacinasVistas: [...new Set([...(vistas || []), ...chaves])] }).catch((e) =>
+      console.warn('Vacina vista não gravada:', e?.message)
+    );
+
   const valor = useMemo(() => {
-    if (!carregado) return { saudeHoje: [], saudeAmanha: [] };
+    if (!carregado) return VAZIO;
     const { hoje, amanha } = consultasDoSino(itens, membros, diaISO(0), diaISO(1));
-    return { saudeHoje: hoje, saudeAmanha: amanha };
-  }, [carregado, itens, membros, vez]);
+    const sino = familiaVacinas ? vacinasDoSino(familiaVacinas, diaISO(0), vistas) : { pessoas: [], particulares: [] };
+    return {
+      saudeHoje: hoje,
+      saudeAmanha: amanha,
+      vacinasPessoas: sino.pessoas,
+      vacinasParticulares: sino.particulares,
+      dispensarParticular,
+    };
+  }, [carregado, itens, membros, vez, familiaVacinas, vistas]);
 
   return <LembretesContext.Provider value={valor}>{children}</LembretesContext.Provider>;
 }

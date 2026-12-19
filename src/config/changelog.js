@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.22.5',
+    data: '2026-12-19',
+    texto: 'Lembretes de vacinas, da família toda: o celular avisa 1 mês e 1 semana antes de uma dose chegar (vacinas das crianças, 2ª dose da gripe, vacinas da gestação, reforço da dT), lembra as atrasadas a cada 15 dias e avisa quando começa a campanha da gripe. Nos Avisos, a nova seção Vacinas mostra o que está pendente; as recomendadas só na rede particular aparecem ali uma vez só ("Ok, entendi"). Horário, antecedência e frequência mudam no Menu → Notificações, em Vacinas.',
+  },
+  {
     versao: '1.22.4',
     data: '2026-12-15',
     texto: 'Lembretes de contas: no dia do vencimento, às 9h, o celular avisa das contas ainda não pagas — gastos, faturas do cartão e parcelas de empréstimo —, num aviso só por dia e sem mostrar valores. Tocar abre os Avisos. O horário dá para mudar (ou acrescentar "1 dia antes") no Menu → Notificações, em Contas a pagar.',
