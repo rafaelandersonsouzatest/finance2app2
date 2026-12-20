@@ -2154,8 +2154,8 @@ sem internet. Três camadas:
 - **`src/utils/lembretes.js`** (puro, testado em `lembretes.test.js`): `lembretesDaSaude(itens, membros, agora)` →
   `[{ id, quando, titulo, corpo, dados }]`. Regras do usuário: com hora, véspera 19h + 2 h antes; sem hora, véspera
   19h + dia 8h; texto com especialidade, nome e local. Fora: "a agendar", sem data, com `comparecimento`, membro
-  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: desde a 1.22.5, 30 das
-  consultas + 15 das contas + 15 das vacinas, os mais perto.
+  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: desde a 1.23.0, 20 das
+  consultas + 10 das contas + 10 das vacinas + 24 dos remédios, os mais perto.
 - **`src/services/notificacoes.js`** — única parte que fala com o celular: chave liga/desliga (AsyncStorage
   `lembretes.ligados`, por aparelho, começa ligada), permissão (`pedirPermissaoSeNuncaPediu`, chamada depois de salvar
   consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
@@ -2180,7 +2180,7 @@ sem internet. Três camadas:
   !!item.hora)` ("tempo antes" some se a consulta perdeu a hora). Editor compartilhado: `components/EditorDeAvisos.js`
   (lista + `AvisoLembreteModal` desenhada dentro dele — funciona dentro do formulário no iPhone), usado no Menu →
   Notificações e no `ConsultaExameModal` ("Padrão da conta: … · Mudar" / "Usar o padrão da conta").
-- **Prefixo por módulo** (`saude:`, `financas:`, `vacinas:`): um não apaga o do outro.
+- **Prefixo por módulo** (`saude:`, `financas:`, `vacinas:`, `remedios:`): um não apaga o do outro.
 - **Contas a pagar (1.22.4):** `lembretesDeContas(eventos, agora, regras)` sobre os eventos de `useProximosEventos(62)`
   (mesma busca da Central/card de Finanças; o SDK do Firestore junta escutas iguais): gastos, cartão (nome "Fatura
   <cartão>", um por cartão) e empréstimo não pagos, de hoje em diante; **um aviso por dia** com os nomes (sem valor —
@@ -2198,6 +2198,29 @@ sem internet. Três camadas:
   `particulares` (card por pessoa com as não vistas; conta no número; "Ok, entendi" grava as chaves
   `membroId:chave` em `users/{uid}.vacinasVistas`). `ItemAvisoVacina` na seção "Vacinas" da Central; toque/aviso de
   uma pessoa abre `MembroSaude` com `aba: 'vacinas'` (a tela troca de aba e limpa o parâmetro).
+- **Remédios (1.23.0):** ver seção 25. Aviso de remédio contínuo usa gatilho **diário** (`diario: { hora, minuto }` no
+  lugar de `quando`; o celular repete sozinho) e categoria `remedio` com os botões "Tomei"/"Lembrar em 15 min"
+  (`setNotificationCategoryAsync`, os dois abrem o app). `ouvirToques(funcao(dados, acao, notificacao))`;
+  "Lembrar em 15 min" agenda um aviso solto, sem prefixo (não é apagado na sincronização).
 - **Limites conhecidos:** ícone padrão no Android (ícone próprio de notificação exige mudar o plugin → APK novo);
   aviso "bestEffort" (alguns Androids com economia de bateria atrasam); o celular só agenda o que o app viu — conta
   aberta em dois celulares avisa nos dois.
+
+## 25. Remédios (✅ 1.23.0, 2026-12-19)
+
+Aba **Remédios** na `MembroSaudeScreen` (Consultas · Vacinas · Remédios · Ficha). Coleção
+`users/{uid}/remedios/{id}` com `membroId` (`useRemedios`, base `useColecaoDoUsuario`; regra genérica de subcoleções;
+sai com o membro e com a conta). Formato e regras puras em `src/utils/remedios.js` (testado em `remedios.test.js`):
+intervalo (24/12/8/6/4 h) → horários sugeridos (`horariosSugeridos`, `horariosAPartirDe`); `inicio` null = "ainda não
+comecei" (sem aviso); "Comecei" (`dadosDoComeco`) define o início pela 1ª dose — se não bate (> 30 min) com os
+horários, seguir a partir dela ou manter; fim = início + `dias` (`fimDoTratamento`); `situacaoDoRemedio`
+(naoComecou/emUso/terminou/parou); `tomadas` = marcações por dose **prevista** (`aaaa-mm-ddThh:mm` → `{ em }` |
+`{ pulou }`; marcar depois não muda horário; 90 dias guardados). Avisos: `lembretesDeRemedios` (contínuo = diário por
+horário; por tempo = um por dose até o fim; segundo aviso 15 min depois das doses das próximas 24 h não marcadas;
+`mostrarNome` false = "Fulano: hora do remédio"). `LembretesContext` agenda (prefixo `remedios:`) e trata "Tomei" do
+aviso (`chaveDaNotificacao`: chave do aviso ou dia da entrega + hora). Telas: `AbaRemedios` (Hoje / Em uso /
+Histórico; dona das janelas `RemedioModal`, `ComecarRemedioModal`, `DoseRemedioModal`, uma por vez). Origens: "Como
+foi?" cria os receitados (`remediosDaConsulta`, lê intervalo/dias do texto; id da consulta + receitado evita repetir);
+Ficha antiga copiada uma vez (`remediosDaFichaAntiga`, id `f-<membro>-<id>`, marca `fichasSaude.remediosCopiados`).
+A Ficha mostra os em uso (`ResumoFicha.remediosEmUso`); o editor da ficha não edita mais remédios.
+

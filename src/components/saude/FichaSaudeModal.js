@@ -285,16 +285,10 @@ export default function FichaSaudeModal({ visivel, membro, ficha, ocupado = fals
             rotuloAdicionar="Adicionar condição"
           />
 
-          {titulo('Remédios de uso contínuo')}
-          <ListaEditavel
-            itens={remedios}
-            setItens={setRemedios}
-            campos={[
-              { chave: 'nome', exemplo: 'Remédio. Ex: Vitamina D' },
-              { chave: 'uso', exemplo: 'Como usa. Ex: 2 gotas por dia' },
-            ]}
-            rotuloAdicionar="Adicionar remédio"
-          />
+          {titulo('Remédios')}
+          {/* 1.23.0: os remédios ficam na aba Remédios (com horários e avisos); a
+              Ficha mostra os em uso. A lista antiga é guardada como estava. */}
+          <Text style={globalStyles.helperText}>Ficam na aba Remédios, com horários e avisos. A ficha mostra os que estão em uso.</Text>
 
           {titulo('Contatos de emergência')}
           <ContatosEmergencia

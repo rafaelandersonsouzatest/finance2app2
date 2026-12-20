@@ -490,8 +490,13 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   da gripe; particular só no sino, uma vez ("Ok, entendi"); tudo configurável no Menu → Notificações → Vacinas
   (`users/{uid}.lembretesVacinas`). Seção "Vacinas" na Central. Limite: 30 consultas + 15 contas + 15 vacinas.
   Falta a campanha de 2027 das demais regiões em `CAMPANHAS_BR` (sem ela, não há aviso de início).
-- **Próximas entregas:** remédios com horário (proposta própria: campos novos nos
-  remédios da ficha) → vencimentos de Finanças na mesma base; com o Blaze (depois da fase 1), leitura do cartão de
+- **Remédios com horário (1.23.0, commit local, a publicar — decisões do usuário 2026-12-19):** aba Remédios
+  (Consultas · Vacinas · Remédios · Ficha); cadastro com dose, de N em N horas (app sugere horários), por N dias ou
+  contínuo; "Comecei" marca o início (seguir/manter se a hora não bate); avisos por dose com "Tomei"/"Lembrar em 15
+  min"; segundo aviso 15 min depois se não marcada; marcar depois com a hora real; "Pulei"; nome no aviso opcional
+  (padrão mostrar); "Como foi?" e Ficha antiga alimentam a aba; Ficha mostra os em uso. Limite: 20 consultas + 10
+  contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25. **Testar no iPhone:** botões do aviso.
+- **Próximas entregas:** contas atrasadas (decisão do usuário: depois); com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
 
 ## 5.6 Abertura animada (✅ 1.20.21–1.20.24, 2026-12-02, validada pelo usuário no APK)

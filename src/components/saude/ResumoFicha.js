@@ -20,7 +20,10 @@ import { nomeDoEstado } from '../../data/estados';
 // `ultimaMedida`: a medida mais recente anotada numa consulta (1.19.2).
 // `estado` (1.21.3, só na aba Ficha): { uf, daFamilia, pendente, aoMudar } — onde mora,
 // para as campanhas de vacinação; tocar muda (o "Mostrar ficha" não mostra).
-export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, estado, grande = false }) {
+export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, estado, remediosEmUso, grande = false }) {
+  // 1.23.0: os remédios moram na aba Remédios; os da Ficha antiga só até
+  // serem copiados para lá.
+  const remedios = remediosEmUso && (ficha?.remediosCopiados || remediosEmUso.length) ? remediosEmUso : (ficha?.remedios || []).map((r) => ({ ...r, dose: r.uso }));
   const rotulo = grande ? globalStyles.fichaGrandeRotulo : globalStyles.fichaRotulo;
   const valor = grande ? globalStyles.fichaGrandeValor : globalStyles.fichaValor;
 
@@ -85,11 +88,11 @@ export default function ResumoFicha({ membro, ficha, hoje, ultimaMedida, estado,
       )}
       {linha('Condições de saúde', (ficha?.condicoes || []).map((c) => c.nome).join(', '))}
       {linha(
-        'Remédios de uso contínuo',
-        (ficha?.remedios || []).length > 0 &&
-          ficha.remedios.map((r) => (
+        'Remédios em uso',
+        remedios.length > 0 &&
+          remedios.map((r) => (
             <Text key={r.id} style={valor}>
-              {r.uso ? `${r.nome} · ${r.uso}` : r.nome}
+              {r.dose ? `${r.nome} · ${r.dose}` : r.nome}
             </Text>
           ))
       )}

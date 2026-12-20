@@ -37,7 +37,7 @@ import {
 // ano (passa de 1 ano). 1.19.4: os campos de medida são o CamposMedidas
 // (o mesmo do "Adicionar medida").
 // `aoSalvar(form)`: quem chama limpa (comoFoiParaSalvar), cria os "a agendar"
-// e leva os remédios de uso contínuo para a Ficha.
+// e leva os remédios receitados para a aba Remédios (1.23.0).
 // `aoEditarAgendamento()`: troca para o formulário do agendamento (data, hora...).
 // `idadeMeses`: idade da pessoa (cabeça só até 3 anos).
 // `historico`: { registros, sexo, nascimento } — onde as roletas de medida
@@ -312,7 +312,7 @@ export default function ComoFoiModal({
                     <Text
                       style={[globalStyles.listItemSubtitle, { marginLeft: 8 }]}
                     >
-                      Uso contínuo (vai para a Ficha)
+                      Uso contínuo
                     </Text>
                   </TouchableOpacity>
                 )}

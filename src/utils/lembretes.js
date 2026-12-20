@@ -21,10 +21,11 @@ export const PREFIXO_SAUDE = 'saude:';
 
 // O iPhone guarda no máximo 64 avisos agendados por app: ficam os mais
 // próximos, e a lista é refeita sempre que o app abre ou algo muda. O espaço
-// é dividido (1.22.5): 30 das consultas + 15 das contas + 15 das vacinas.
-export const LIMITE_LEMBRETES = 30;
-export const LIMITE_LEMBRETES_CONTAS = 15;
-export const LIMITE_LEMBRETES_VACINAS = 15;
+// é dividido (1.23.0): 20 das consultas + 10 das contas + 10 das vacinas +
+// 24 dos remédios (utils/remedios.js).
+export const LIMITE_LEMBRETES = 20;
+export const LIMITE_LEMBRETES_CONTAS = 10;
+export const LIMITE_LEMBRETES_VACINAS = 10;
 
 // ---------- Regras de aviso (1.22.2) ----------
 // { tipo: 'dia', dias, hora }  — N dias antes (0 = no dia), num horário;
@@ -182,8 +183,11 @@ export function lembretesDaSaude(itens, membros, agora, avisos = AVISOS_PADRAO) 
 
 // Mesma lista → mesma assinatura: evita reagendar tudo a cada mudança que
 // não mexe nos avisos (ex.: marcar o valor de uma consulta antiga).
+// Aviso diário (remédio contínuo, 1.23.0): `diario` no lugar de `quando`.
 export const assinaturaDosLembretes = (lembretes) =>
-  lembretes.map((l) => `${l.id}|${l.quando.getTime()}|${l.titulo}|${l.corpo}`).join('\n');
+  lembretes
+    .map((l) => `${l.id}|${l.diario ? `d${l.diario.hora}:${l.diario.minuto}` : l.quando.getTime()}|${l.titulo}|${l.corpo}`)
+    .join('\n');
 
 // Saúde no sino (1.22.1, decisões do usuário): consultas e exames de hoje e
 // de amanhã na Central de Avisos; só as de hoje contam no número do sino.

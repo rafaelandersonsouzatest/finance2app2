@@ -108,6 +108,41 @@ async function prepararCanal() {
   });
 }
 
+// Botões no aviso do remédio (1.23.0): "Tomei" e "Lembrar em 15 min". Os
+// dois abrem o app — é o jeito que funciona igual no Android e no iPhone com
+// o app fechado.
+export const ACAO_TOMEI = 'tomei';
+export const ACAO_ADIAR = 'adiar';
+let categoriasProntas = false;
+async function prepararCategorias() {
+  if (categoriasProntas) return;
+  await Notifications.setNotificationCategoryAsync('remedio', [
+    { identifier: ACAO_TOMEI, buttonTitle: 'Tomei', options: { opensAppToForeground: true } },
+    { identifier: ACAO_ADIAR, buttonTitle: 'Lembrar em 15 min', options: { opensAppToForeground: true } },
+  ]);
+  categoriasProntas = true;
+}
+
+// "Lembrar em 15 min": aviso solto, fora dos prefixos sincronizados (não é
+// apagado quando a lista é refeita).
+export async function lembrarDeNovo(notificacao, minutos = 15) {
+  if (!DISPONIVEL || !notificacao) return;
+  try {
+    const c = notificacao.request?.content || {};
+    await prepararCategorias();
+    await Notifications.scheduleNotificationAsync({
+      content: { title: c.title, body: c.body, data: c.data, sound: 'default', categoryIdentifier: 'remedio' },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(Date.now() + minutos * 60000),
+        channelId: CANAL,
+      },
+    });
+  } catch (e) {
+    console.warn('Não deu para lembrar de novo:', e?.message);
+  }
+}
+
 // ---------- Agendar ----------
 // Uma sincronização por vez (as mudanças chegam em rajada do Firestore), e a
 // mesma lista não é reagendada à toa.
@@ -128,11 +163,21 @@ async function sincronizar(prefixo, lembretes) {
   for (const n of agendados) {
     if (n.identifier?.startsWith(prefixo)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
   }
+  if (lista.some((l) => l.categoria)) await prepararCategorias();
   for (const l of lista) {
     await Notifications.scheduleNotificationAsync({
       identifier: l.id,
-      content: { title: l.titulo, body: l.corpo, data: l.dados, sound: 'default' },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: l.quando, channelId: CANAL },
+      content: {
+        title: l.titulo,
+        body: l.corpo,
+        data: l.dados,
+        sound: 'default',
+        ...(l.categoria ? { categoryIdentifier: l.categoria } : {}),
+      },
+      // Remédio contínuo (1.23.0): repete todo dia, sozinho.
+      trigger: l.diario
+        ? { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: l.diario.hora, minute: l.diario.minuto, channelId: CANAL }
+        : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: l.quando, channelId: CANAL },
     });
   }
   assinaturas[prefixo] = assinatura;
@@ -162,18 +207,23 @@ export function apagarLembretes(prefixo) {
 }
 
 // ---------- Toque no aviso ----------
-// Chama `funcao(dados)` quando a pessoa toca num aviso — inclusive o que abriu
-// o app fechado (fica guardado até ser tratado).
+// Chama `funcao(dados, acao, notificacao)` quando a pessoa toca num aviso ou
+// num botão dele (`acao`: null = toque no aviso; ACAO_TOMEI / ACAO_ADIAR) —
+// inclusive o que abriu o app fechado (fica guardado até ser tratado).
 export function ouvirToques(funcao) {
   if (!DISPONIVEL) return () => {};
   const tratar = (resposta) => {
-    if (!resposta || resposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    if (!resposta) return;
+    const acao = resposta.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? null : resposta.actionIdentifier;
+    if (acao && acao !== ACAO_TOMEI && acao !== ACAO_ADIAR) return;
     try {
       Notifications.clearLastNotificationResponse();
     } catch {
       // versão sem a função: o pior é abrir a mesma tela de novo na próxima vez
     }
-    funcao(resposta.notification?.request?.content?.data || {});
+    // Botão tocado: o aviso sai da bandeja (no Android ele fica).
+    if (acao) Notifications.dismissNotificationAsync(resposta.notification?.request?.identifier).catch(() => {});
+    funcao(resposta.notification?.request?.content?.data || {}, acao, resposta.notification);
   };
   try {
     tratar(Notifications.getLastNotificationResponse());

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useMembros } from '../hooks/useMembros';
@@ -7,6 +7,8 @@ import { useProximosEventos } from '../hooks/useEventosFinanceiros';
 import { useVacinas } from '../hooks/useVacinas';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useGestacoes } from '../hooks/useGestacoes';
+import { useRemedios } from '../hooks/useRemedios';
+import { lembretesDeRemedios, PREFIXO_REMEDIOS, chaveDaNotificacao, comMarca, paraDataHora } from '../utils/remedios';
 import {
   consultasDoSino,
   avisosDaConta,
@@ -24,7 +26,7 @@ import {
 import { ufDoMembro } from '../utils/vacinas';
 import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
-import { ouvirMudancas, ouvirToques } from '../services/notificacoes';
+import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR } from '../services/notificacoes';
 import { navigationRef } from '../navigation/navigationRef';
 
 // Lembretes do app (1.22.0; contexto desde a 1.22.1). Montado uma vez no
@@ -120,9 +122,51 @@ export function LembretesProvider({ children }) {
   );
   useAgendaDeLembretes(PREFIXO_VACINAS, lembretesVacinas);
 
+  // Remédios (1.23.0): aviso de cada dose + segundo aviso; "Tomei" no aviso.
+  const { remedios, loading: carregandoRemedios, atualizarRemedio } = useRemedios();
+  const lembretesRemedios = useMemo(
+    () => (carregado && !carregandoRemedios ? lembretesDeRemedios(remedios, membros, new Date()) : null),
+    [carregado, carregandoRemedios, remedios, membros, vez]
+  );
+  useAgendaDeLembretes(PREFIXO_REMEDIOS, lembretesRemedios);
+  // O toque chega por um ouvinte criado uma vez: lê sempre a lista atual.
+  const remediosAtuais = useRef(remedios);
+  remediosAtuais.current = remedios;
+  const marcarTomeiDoAviso = (dados, notificacao) => {
+    const r = remediosAtuais.current.find((x) => x.id === dados.remedioId);
+    if (!r) return;
+    const agora = new Date();
+    const entregue = notificacao?.date ? new Date(notificacao.date) : agora;
+    const chave = chaveDaNotificacao(dados, entregue);
+    atualizarRemedio(r.id, { tomadas: comMarca(r, chave, { em: paraDataHora(agora) }, agora) }).catch((e) =>
+      console.warn('Dose não marcada pelo aviso:', e?.message)
+    );
+  };
+  const marcarRef = useRef(marcarTomeiDoAviso);
+  marcarRef.current = marcarTomeiDoAviso;
+
   useEffect(
     () =>
-      ouvirToques((dados) => {
+      ouvirToques((dados, acao, notificacao) => {
+        if (dados.modulo === 'remedios') {
+          if (acao === ACAO_ADIAR) {
+            lembrarDeNovo(notificacao);
+            return;
+          }
+          // A lista pode ainda estar carregando (app fechado): tenta por ~5 s.
+          if (acao === ACAO_TOMEI) {
+            const tentar = (n) =>
+              remediosAtuais.current.some((x) => x.id === dados.remedioId)
+                ? marcarRef.current(dados, notificacao)
+                : n > 0 && setTimeout(() => tentar(n - 1), 200);
+            tentar(25);
+          }
+          abrirQuandoPronto(() =>
+            navigationRef.navigate('MembroSaude', { membroId: dados.membroId, aba: 'remedios' })
+          );
+          return;
+        }
+        if (acao) return;
         if (dados.modulo === 'vacinas') {
           abrirQuandoPronto(() =>
             dados.membroId

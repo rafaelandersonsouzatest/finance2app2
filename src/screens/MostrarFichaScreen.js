@@ -7,6 +7,8 @@ import { useMembros } from '../hooks/useMembros';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { medidasDoMembro } from '../utils/saude';
+import { useRemedios } from '../hooks/useRemedios';
+import { estaNaLista } from '../utils/remedios';
 import ResumoFicha from '../components/saude/ResumoFicha';
 
 // "Mostrar ficha" (1.19.1): a ficha de saúde em letra grande, para mostrar
@@ -16,6 +18,7 @@ export default function MostrarFichaScreen({ route }) {
   const { membros, loading } = useMembros();
   const { fichaDe } = useFichasSaude();
   const { itens } = useConsultasExames();
+  const { doMembro } = useRemedios();
   const membro = membros.find((m) => m.id === membroId);
 
   if (!membro) {
@@ -34,6 +37,7 @@ export default function MostrarFichaScreen({ route }) {
           ficha={fichaDe(membroId)}
           hoje={normalizarParaISO(new Date())}
           ultimaMedida={medidasDoMembro(itens, membroId, fichaDe(membroId))[0]}
+          remediosEmUso={doMembro(membroId).filter((r) => estaNaLista(r, new Date()))}
           grande
         />
       </ScrollView>

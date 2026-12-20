@@ -29,23 +29,7 @@ import {
 import { useAuth } from '../auth/useAuth';
 import EditorDeAvisos from '../components/EditorDeAvisos';
 import SeletorHora from '../components/SeletorHora';
-
-// Chips de escolha (1.22.5, vacinas): `marcado(id)` diz se está escolhido.
-function Chips({ opcoes, marcado, aoTocar }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-      {opcoes.map((o) => (
-        <TouchableOpacity
-          key={o.id}
-          style={[globalStyles.mercadoChip, marcado(o.id) && globalStyles.mercadoChipAtivo, { paddingHorizontal: 14, paddingVertical: 8 }]}
-          onPress={() => aoTocar(o.id)}
-        >
-          <Text style={marcado(o.id) ? globalStyles.modalOptionTextSelected : globalStyles.modalOptionText}>{o.rotulo}</Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
-}
+import EscolhaEmChips from '../components/EscolhaEmChips';
 
 // Menu → Notificações (1.22.0). A chave e a permissão são deste celular.
 // 1.22.2 (pedido do usuário): os horários dos avisos são editáveis e valem
@@ -208,13 +192,13 @@ export default function NotificacoesScreen() {
           <Text style={globalStyles.label}>Horário</Text>
           <SeletorHora value={vacinas.hora} onChange={(h) => h && gravarVacinas({ hora: h })} semHoraPermitido={false} />
           <Text style={globalStyles.label}>Dose chegando: avisar</Text>
-          <Chips
+          <EscolhaEmChips
             opcoes={OPCOES_ANTES_VACINA.map((d) => ({ id: d, rotulo: textoAntecedencia(d) }))}
             marcado={(d) => vacinas.antes.includes(d)}
             aoTocar={alternarAntes}
           />
           <Text style={globalStyles.label}>Atrasadas: lembrar</Text>
-          <Chips
+          <EscolhaEmChips
             opcoes={OPCOES_ATRASADAS.map((n) => ({ id: n, rotulo: textoAtrasadas(n) }))}
             marcado={(n) => vacinas.atrasadasCada === n}
             aoTocar={(n) => gravarVacinas({ atrasadasCada: n })}
@@ -232,7 +216,7 @@ export default function NotificacoesScreen() {
       {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
 
       <Text style={globalStyles.label}>Em breve</Text>
-      {['Remédios com horário', 'Contas atrasadas'].map((item) => (
+      {['Contas atrasadas'].map((item) => (
         <View key={item} style={[globalStyles.listItem, { justifyContent: 'flex-start' }]}>
           <MaterialCommunityIcons name="clock-outline" size={18} color={colors.textSecondary} style={{ marginRight: 10 }} />
           <Text style={globalStyles.listItemTitle}>{item}</Text>

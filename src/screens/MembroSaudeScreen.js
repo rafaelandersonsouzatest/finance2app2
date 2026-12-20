@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -22,7 +22,6 @@ import {
   comoFoiParaSalvar,
   itensACriar,
   comIdsCriados,
-  remediosParaFicha,
   ultimaVez,
   medidasDoMembro,
 } from '../utils/saude';
@@ -33,6 +32,9 @@ import EstadoModal from '../components/saude/EstadoModal';
 import { mostraDesenvolvimento, resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
+import AbaRemedios from '../components/saude/AbaRemedios';
+import { useRemedios } from '../hooks/useRemedios';
+import { remediosDaConsulta, remediosDaFichaAntiga, estaNaLista } from '../utils/remedios';
 import ResumoFicha from '../components/saude/ResumoFicha';
 import ComoFoiModal from '../components/saude/ComoFoiModal';
 import { registrosDoMembro, sexoDaCurva } from '../utils/crescimento';
@@ -87,6 +89,10 @@ export default function MembroSaudeScreen({ route, navigation }) {
   const { ativaDe } = useGestacoes(fichas);
   const gestacao = ativaDe(membroId, ficha);
   const { registroDe, salvarRegistro } = useVacinas();
+  // Remédios (1.23.0): aba própria; esta tela é a dona (passa por prop).
+  const { doMembro: remediosDe, loading: carregandoRemedios, criarRemedio, atualizarRemedio, excluirRemedio, definirRemedio } =
+    useRemedios();
+  const remediosDoMembro = remediosDe(membroId);
   const { itens, loading, criarItem, atualizarItem, excluirItem } = useConsultasExames();
   const membro = membros.find((m) => m.id === membroId);
   const hoje = normalizarParaISO(new Date());
@@ -131,6 +137,22 @@ export default function MembroSaudeScreen({ route, navigation }) {
   useEffect(() => {
     if (membro) navigation.setOptions({ title: membro.nome });
   }, [membro?.nome]);
+
+  // Remédios da Ficha antiga (até 1.22): copiados uma vez para a aba, sem
+  // horário (id fixo: copiar de novo não duplica).
+  const copiandoRemedios = useRef(false);
+  useEffect(() => {
+    if (carregandoRemedios || carregandoFichas || !ficha || ficha.remediosCopiados || copiandoRemedios.current) return;
+    if (!ficha.remedios?.length) return;
+    copiandoRemedios.current = true;
+    const novos = remediosDaFichaAntiga(ficha, membroId, remediosDoMembro, new Date());
+    Promise.all(novos.map((r) => definirRemedio(`f-${membroId}-${r.copiadoDaFicha}`, r)))
+      .then(() => salvarFicha(membroId, { remediosCopiados: true }))
+      .catch((e) => {
+        copiandoRemedios.current = false;
+        console.warn('Remédios da ficha não copiados:', e?.message);
+      });
+  }, [carregandoRemedios, carregandoFichas, ficha]);
 
   // Veio de um aviso de vacina (1.22.5) com a tela já aberta: vai para a aba pedida.
   useEffect(() => {
@@ -202,8 +224,9 @@ export default function MembroSaudeScreen({ route, navigation }) {
         criados[chave] = await criarItem(dados);
       }
       await atualizarItem(item.id, comIdsCriados(comoFoi, criados));
-      const { lista, adicionados } = remediosParaFicha(ficha?.remedios, comoFoi.remediosReceitados, item.id);
-      if (adicionados.length > 0) await salvarFicha(membroId, { remedios: lista });
+      // 1.23.0: os receitados entram na aba Remédios (ainda não começados).
+      const adicionados = remediosDaConsulta(comoFoi.remediosReceitados, membroId, item.id, remediosDoMembro);
+      for (const r of adicionados) await criarRemedio(r);
       vibrarSucesso();
       setComoFoiVisivel(false);
       // 1.19.5: o gasto nasce aqui, depois do "Fui" (não mais ao agendar).
@@ -214,7 +237,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
       }
       const avisos = [];
       if (Object.keys(criados).length > 0) avisos.push('A agendar adicionado aos próximos');
-      if (adicionados.length > 0) avisos.push(`${adicionados.map((r) => r.nome).join(', ')} na Ficha`);
+      if (adicionados.length > 0) avisos.push(`${adicionados.map((r) => r.nome).join(', ')} em Remédios`);
       if (avisos.length > 0) mostrarAviso(`${avisos.join(' · ')}.`);
     } catch (e) {
       console.error('Erro ao salvar como foi:', e);
@@ -458,6 +481,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         tabs={[
           { key: 'consultas', label: 'Consultas', icon: 'stethoscope' },
           { key: 'vacinas', label: 'Vacinas', icon: 'needle' },
+          { key: 'remedios', label: 'Remédios', icon: 'pill' },
           { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline', pendente: fichaPendente(ficha) },
         ]}
         activeTab={aba}
@@ -505,6 +529,17 @@ export default function MembroSaudeScreen({ route, navigation }) {
           />
         </ScrollView>
 
+        <ScrollView tabKey="remedios" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+          <AbaRemedios
+            membroId={membroId}
+            remedios={remediosDoMembro}
+            aoCriar={criarRemedio}
+            aoAtualizar={atualizarRemedio}
+            aoExcluir={excluirRemedio}
+            aoErro={mostrarErro}
+          />
+        </ScrollView>
+
         <ScrollView tabKey="ficha" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
           <TouchableOpacity
             style={[globalStyles.botaoPrimarioLargo, { marginTop: 0, marginBottom: 16 }]}
@@ -537,6 +572,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
               ficha={ficha}
               hoje={hoje}
               ultimaMedida={medidasDoMembro(itens, membroId, ficha)[0]}
+              remediosEmUso={remediosDoMembro.filter((r) => estaNaLista(r, new Date()))}
               estado={{ uf, daFamilia: ficha?.uf === undefined, pendente: estadoPendente(ufFamilia, ficha), aoMudar: abrirEstado }}
             />
 

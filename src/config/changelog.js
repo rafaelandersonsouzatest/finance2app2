@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.0',
+    data: '2026-12-19',
+    texto: 'Remédios com horário: na Saúde, cada pessoa ganhou a aba Remédios. Cadastre a dose e de quantas em quantas horas — o app sugere os horários (de 12 em 12 h: 9h e 21h) — e por quantos dias, ou uso contínuo. Ao tomar a 1ª dose, toque em "Comecei": é dela que conta o fim do tratamento. Na hora de cada dose o celular avisa, com os botões "Tomei" e "Lembrar em 15 min"; se a dose não for marcada, avisa de novo 15 minutos depois. Esqueceu de marcar? Marque depois, com a hora em que tomou. O nome do remédio no aviso é opcional. Os receitados no "Como foi?" da consulta entram sozinhos na aba, e os da Ficha foram levados para lá; a Ficha mostra os remédios em uso.',
+  },
+  {
     versao: '1.22.5',
     data: '2026-12-19',
     texto: 'Lembretes de vacinas, da família toda: o celular avisa 1 mês e 1 semana antes de uma dose chegar (vacinas das crianças, 2ª dose da gripe, vacinas da gestação, reforço da dT), lembra as atrasadas a cada 15 dias e avisa quando começa a campanha da gripe. Nos Avisos, a nova seção Vacinas mostra o que está pendente; as recomendadas só na rede particular aparecem ali uma vez só ("Ok, entendi"). Horário, antecedência e frequência mudam no Menu → Notificações, em Vacinas.',
