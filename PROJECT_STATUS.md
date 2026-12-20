@@ -490,7 +490,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   da gripe; particular só no sino, uma vez ("Ok, entendi"); tudo configurável no Menu → Notificações → Vacinas
   (`users/{uid}.lembretesVacinas`). Seção "Vacinas" na Central. Limite: 30 consultas + 15 contas + 15 vacinas.
   Falta a campanha de 2027 das demais regiões em `CAMPANHAS_BR` (sem ela, não há aviso de início).
-- **Remédios com horário (1.23.0, commit local, a publicar — decisões do usuário 2026-12-19):** aba Remédios
+- **Remédios com horário (1.23.0, PUBLICADA 2026-12-19 nos 3, `cfa1feb`, a testar — decisões do usuário 2026-12-19):** aba Remédios
   (Consultas · Vacinas · Remédios · Ficha); cadastro com dose, de N em N horas (app sugere horários), por N dias ou
   contínuo; "Comecei" marca o início (seguir/manter se a hora não bate); avisos por dose com "Tomei"/"Lembrar em 15
   min"; segundo aviso 15 min depois se não marcada; marcar depois com a hora real; "Pulei"; nome no aviso opcional
