@@ -485,7 +485,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   cartão) e empréstimos não pagos; um aviso por dia, sem valor; padrão no dia às 9h, editável no Menu → Notificações
   ("Contas a pagar", `users/{uid}.lembretesContas`); toque abre a Central. Limite dividido 40 Saúde + 20 contas.
   **Depois (decisão do usuário):** aviso de contas atrasadas. 1.22.3 + 1.22.4 publicadas juntas (pedido do usuário).
-- **Lembretes de vacinas (1.22.5, commit local, a publicar — decisões do usuário 2026-12-19):** família toda; dose
+- **Lembretes de vacinas (1.22.5, PUBLICADA 2026-12-19 nos 3, `daf78e0`, a testar — decisões do usuário 2026-12-19):** família toda; dose
   chegando 1 mês e 1 semana antes; atrasadas a cada 15 dias (adulto sem registro não é atrasado); início da campanha
   da gripe; particular só no sino, uma vez ("Ok, entendi"); tudo configurável no Menu → Notificações → Vacinas
   (`users/{uid}.lembretesVacinas`). Seção "Vacinas" na Central. Limite: 30 consultas + 15 contas + 15 vacinas.
