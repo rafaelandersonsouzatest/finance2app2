@@ -496,6 +496,8 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   min"; segundo aviso 15 min depois se não marcada; marcar depois com a hora real; "Pulei"; nome no aviso opcional
   (padrão mostrar); "Como foi?" e Ficha antiga alimentam a aba; Ficha mostra os em uso. Limite: 20 consultas + 10
   contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25. **Testar no iPhone:** botões do aviso.
+  1.23.1 (PUBLICADA nos 3, `21857e2`, a testar — correções do usuário): "Tomou/Pulou/Começou" para quem não é o dono
+  da conta (também no botão do aviso, categoria `remedioOutro`), "Horário" no uma vez por dia, títulos visíveis no tema escuro.
 - **Próximas entregas:** contas atrasadas (decisão do usuário: depois); com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
 
