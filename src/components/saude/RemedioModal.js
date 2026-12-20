@@ -10,7 +10,7 @@ import EscolhaEmChips from '../EscolhaEmChips';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar } from '../../utils/remedios';
+import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar, verbos } from '../../utils/remedios';
 
 // Cadastro/edição de um remédio (1.23.0). De quantas em quantas horas → o app
 // sugere os horários; mudar o primeiro leva os outros junto. Novo: "Ainda não
@@ -19,8 +19,9 @@ import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, texto
 // dentro desta janela). `aoSalvar(dados, { jaTomandoDesde })`.
 const vazio = () => ({ nome: '', dose: '', intervalo: 12, horarios: horariosSugeridos(12), continuo: false, dias: '', mostrarNome: true });
 
-export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoParar, aoExcluir, aoFechar, onDismiss }) {
+export default function RemedioModal({ visivel, remedio = null, proprio = true, aoSalvar, aoParar, aoExcluir, aoFechar, onDismiss }) {
   const [form, setForm] = useState(vazio);
+  const v = verbos(proprio);
   const [jaTomando, setJaTomando] = useState(false);
   const [desde, setDesde] = useState('');
   const [confirmar, setConfirmar] = useState(null); // 'parar' | 'excluir'
@@ -114,9 +115,12 @@ export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoPara
 
           {!!form.intervalo && (
             <>
-              <Text style={globalStyles.label}>Primeiro horário do dia</Text>
+              {/* 1.23.1: uma vez por dia é "Horário", não "primeiro horário" */}
+              <Text style={globalStyles.label}>{form.intervalo === 24 ? 'Horário' : 'Primeiro horário do dia'}</Text>
               <SeletorHora value={form.horarios[0]} onChange={mudarPrimeiro} semHoraPermitido={false} />
-              <Text style={[globalStyles.helperText, { marginTop: 6 }]}>Horários: {textoHorarios(form.horarios)}</Text>
+              {form.horarios.length > 1 && (
+                <Text style={[globalStyles.helperText, { marginTop: 6 }]}>Horários: {textoHorarios(form.horarios)}</Text>
+              )}
             </>
           )}
 
@@ -148,8 +152,8 @@ export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoPara
               <Text style={globalStyles.label}>Já começou?</Text>
               <EscolhaEmChips
                 opcoes={[
-                  { id: false, rotulo: 'Ainda não comecei' },
-                  { id: true, rotulo: 'Já estou tomando' },
+                  { id: false, rotulo: v.naoComecou },
+                  { id: true, rotulo: v.jaTomando },
                 ]}
                 marcado={(id) => id === jaTomando}
                 aoTocar={setJaTomando}
@@ -161,7 +165,7 @@ export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoPara
                 </>
               ) : (
                 <Text style={globalStyles.helperText}>
-                  Quando tomar a 1ª dose, toque em "Comecei" na lista: o fim e os avisos contam a partir dela.
+                  Quando tomar a 1ª dose, toque em "{v.comecei}" na lista: o fim e os avisos contam a partir dela.
                 </Text>
               )}
             </>
@@ -186,7 +190,7 @@ export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoPara
               onPress={() => setConfirmar('parar')}
             >
               <MaterialCommunityIcons name="stop-circle-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
-              <Text style={globalStyles.botaoContornoTexto}>Parei de usar</Text>
+              <Text style={globalStyles.botaoContornoTexto}>{v.parei}</Text>
             </TouchableOpacity>
           )}
         </AreaFormulario>
@@ -205,7 +209,7 @@ export default function RemedioModal({ visivel, remedio = null, aoSalvar, aoPara
           botoes={[
             { texto: 'Cancelar', onPress: () => setConfirmar(null) },
             {
-              texto: confirmar === 'excluir' ? 'Excluir' : 'Parei',
+              texto: confirmar === 'excluir' ? 'Excluir' : v.parouConfirma,
               style: confirmar === 'excluir' ? 'destructive' : undefined,
               onPress: () => {
                 const acao = confirmar;

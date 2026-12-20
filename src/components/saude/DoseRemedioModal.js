@@ -5,7 +5,7 @@ import JanelaModal from '../JanelaModal';
 import SeletorHora from '../SeletorHora';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
-import { paraDataHora } from '../../utils/remedios';
+import { paraDataHora, verbos } from '../../utils/remedios';
 
 // Uma dose do dia (1.23.0): "Tomei agora", "Tomei às…" (esqueceu de marcar na
 // hora — o horário do remédio não muda, só anota quando tomou), "Pulei esta
@@ -13,7 +13,7 @@ import { paraDataHora } from '../../utils/remedios';
 // { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } | null.
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export default function DoseRemedioModal({ visivel, dose, aoMarcar, aoFechar, onDismiss }) {
+export default function DoseRemedioModal({ visivel, dose, proprio = true, aoMarcar, aoFechar, onDismiss }) {
   const [outra, setOutra] = useState(false);
   const [hora, setHora] = useState(() => hhmm(new Date()));
   useEffect(() => {
@@ -23,6 +23,7 @@ export default function DoseRemedioModal({ visivel, dose, aoMarcar, aoFechar, on
   }, [visivel]);
 
   const dia = dose?.chave?.slice(0, 10);
+  const v = verbos(proprio);
   const botao = (texto, marca, principal = false) => (
     <TouchableOpacity
       style={[principal ? globalStyles.botaoPrimarioLargo : globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 12 }]}
@@ -54,14 +55,14 @@ export default function DoseRemedioModal({ visivel, dose, aoMarcar, aoFechar, on
           </>
         ) : (
           <>
-            {botao('Tomei agora', { em: paraDataHora(agora) }, true)}
+            {botao(`${v.tomei} agora`, { em: paraDataHora(agora) }, true)}
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 12 }]}
               onPress={() => setOutra(true)}
             >
-              <Text style={globalStyles.botaoContornoTexto}>Tomei em outro horário</Text>
+              <Text style={globalStyles.botaoContornoTexto}>{v.tomei} em outro horário</Text>
             </TouchableOpacity>
-            {botao('Pulei esta dose', { pulou: true })}
+            {botao(`${v.pulei} esta dose`, { pulou: true })}
             {!!dose?.marca && botao('Desmarcar', null)}
           </>
         )}

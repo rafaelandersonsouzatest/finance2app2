@@ -163,7 +163,9 @@ describe('remédios: avisos', () => {
   test('por tempo: um aviso por dose até o fim + segundo aviso das próximas 24 h', () => {
     const lista = lembretesDeRemedios([antibiotico()], [ana], agora);
     const principais = lista.filter((l) => !l.id.endsWith(':2'));
-    expect(principais[0]).toMatchObject({ id: 'remedios:r1:2026-12-19T22:00', titulo: 'Ana: Amoxicilina', corpo: '5 ml · dose das 22:00', categoria: 'remedio' });
+    expect(principais[0]).toMatchObject({ id: 'remedios:r1:2026-12-19T22:00', titulo: 'Ana: Amoxicilina', corpo: '5 ml · dose das 22:00', categoria: 'remedioOutro' });
+    // dono da conta: botão "Tomei" (categoria própria)
+    expect(lembretesDeRemedios([antibiotico()], [{ ...ana, ehProprietario: true }], agora)[0].categoria).toBe('remedio');
     const segundos = lista.filter((l) => l.id.endsWith(':2'));
     expect(segundos.map((l) => l.id)).toEqual(['remedios:r1:2026-12-19T22:00:2', 'remedios:r1:2026-12-20T06:00:2', 'remedios:r1:2026-12-20T14:00:2']);
     expect(segundos[0].quando).toEqual(new Date(2026, 11, 19, 22, 15));

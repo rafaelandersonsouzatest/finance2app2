@@ -116,10 +116,13 @@ export const ACAO_ADIAR = 'adiar';
 let categoriasProntas = false;
 async function prepararCategorias() {
   if (categoriasProntas) return;
-  await Notifications.setNotificationCategoryAsync('remedio', [
-    { identifier: ACAO_TOMEI, buttonTitle: 'Tomei', options: { opensAppToForeground: true } },
-    { identifier: ACAO_ADIAR, buttonTitle: 'Lembrar em 15 min', options: { opensAppToForeground: true } },
-  ]);
+  // 1.23.1: "Tomei" para o dono da conta; "Tomou" para as outras pessoas.
+  for (const [id, tomei] of [['remedio', 'Tomei'], ['remedioOutro', 'Tomou']]) {
+    await Notifications.setNotificationCategoryAsync(id, [
+      { identifier: ACAO_TOMEI, buttonTitle: tomei, options: { opensAppToForeground: true } },
+      { identifier: ACAO_ADIAR, buttonTitle: 'Lembrar em 15 min', options: { opensAppToForeground: true } },
+    ]);
+  }
   categoriasProntas = true;
 }
 
@@ -131,7 +134,7 @@ export async function lembrarDeNovo(notificacao, minutos = 15) {
     const c = notificacao.request?.content || {};
     await prepararCategorias();
     await Notifications.scheduleNotificationAsync({
-      content: { title: c.title, body: c.body, data: c.data, sound: 'default', categoryIdentifier: 'remedio' },
+      content: { title: c.title, body: c.body, data: c.data, sound: 'default', categoryIdentifier: c.categoryIdentifier || 'remedio' },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(Date.now() + minutos * 60000),

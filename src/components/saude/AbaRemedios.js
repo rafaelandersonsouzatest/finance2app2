@@ -14,6 +14,7 @@ import {
   textoDuracao,
   textoPeriodo,
   paraDataHora,
+  verbos,
 } from '../../utils/remedios';
 import { pedirPermissaoSeNuncaPediu } from '../../services/notificacoes';
 import RemedioModal from './RemedioModal';
@@ -24,8 +25,9 @@ import DoseRemedioModal from './DoseRemedioModal';
 // dados vêm por prop da MembroSaudeScreen (dona do useRemedios). As três
 // janelas abrem daqui, uma por vez, cada uma tocando na lista — nunca uma
 // por cima da outra. Regras: utils/remedios.js.
-export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, aoExcluir, aoErro }) {
+export default function AbaRemedios({ membroId, proprio = true, remedios, aoCriar, aoAtualizar, aoExcluir, aoErro }) {
   const agora = new Date();
+  const v = verbos(proprio);
   const emUso = remedios.filter((r) => ['naoComecou', 'emUso'].includes(situacaoDoRemedio(r, agora)));
   const historico = remedios
     .filter((r) => !emUso.includes(r))
@@ -97,9 +99,9 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
     const icone = d.marca?.em ? 'check-circle' : d.marca?.pulou ? 'close-circle-outline' : 'clock-outline';
     const cor = d.marca?.em ? colors.success : d.marca?.pulou || !passou ? colors.textSecondary : colors.pending;
     const sub = d.marca?.em
-      ? `Tomou às ${d.marca.em.slice(11)}${d.marca.em.slice(0, 10) !== d.chave.slice(0, 10) ? ` de ${d.marca.em.slice(8, 10)}/${d.marca.em.slice(5, 7)}` : ''}`
+      ? `${v.tomei} às ${d.marca.em.slice(11)}${d.marca.em.slice(0, 10) !== d.chave.slice(0, 10) ? ` de ${d.marca.em.slice(8, 10)}/${d.marca.em.slice(5, 7)}` : ''}`
       : d.marca?.pulou
-        ? 'Pulou'
+        ? v.pulei
         : passou
           ? 'Não marcada'
           : d.remedio.dose || 'Mais tarde';
@@ -128,7 +130,7 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
                 tentar(() => aoAtualizar(d.remedio.id, { tomadas: comMarca(d.remedio, d.chave, { em: paraDataHora(new Date()) }, new Date()) }));
               }}
             >
-              <Text style={globalStyles.smallButtonText}>Tomei</Text>
+              <Text style={globalStyles.smallButtonText}>{v.tomei}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -157,7 +159,7 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
               {r.horarios?.length ? textoHorarios(r.horarios) : 'Sem horários: toque para definir'}
             </Text>
             <Text style={globalStyles.itemCardSubtitle}>
-              {naoComecou ? `Ainda não começou · ${textoDuracao(r)}` : `${textoDuracao(r)} · ${textoPeriodo(r)}`}
+              {naoComecou ? `${v.naoComecou} · ${textoDuracao(r)}` : `${textoDuracao(r)} · ${textoPeriodo(r)}`}
             </Text>
           </View>
           {naoComecou ? (
@@ -168,7 +170,7 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
                 setComecar({ visivel: true, remedio: r });
               }}
             >
-              <Text style={globalStyles.smallButtonText}>Comecei</Text>
+              <Text style={globalStyles.smallButtonText}>{v.comecei}</Text>
             </TouchableOpacity>
           ) : (
             <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textSecondary} />
@@ -204,19 +206,19 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
         <>
           {hoje.length > 0 && (
             <>
-              <Text style={globalStyles.tituloSecaoTela}>Hoje</Text>
+              <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Hoje</Text>
               {hoje.map(linhaDose)}
             </>
           )}
           {emUso.length > 0 && (
             <>
-              <Text style={globalStyles.tituloSecaoTela}>Em uso</Text>
+              <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Em uso</Text>
               {emUso.map(cartao)}
             </>
           )}
           {historico.length > 0 && (
             <>
-              <Text style={globalStyles.tituloSecaoTela}>Histórico</Text>
+              <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Histórico</Text>
               {historico.map((r) => (
                 <TouchableOpacity
                   key={r.id}
@@ -240,6 +242,7 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
       <RemedioModal
         visivel={form.visivel}
         remedio={form.remedio}
+        proprio={proprio}
         aoSalvar={salvarForm}
         aoParar={parar}
         aoExcluir={excluir}
@@ -248,12 +251,14 @@ export default function AbaRemedios({ membroId, remedios, aoCriar, aoAtualizar, 
       <ComecarRemedioModal
         visivel={comecar.visivel}
         remedio={comecar.remedio}
+        proprio={proprio}
         aoConfirmar={confirmarComeco}
         aoFechar={() => setComecar((c) => ({ ...c, visivel: false }))}
       />
       <DoseRemedioModal
         visivel={dose.visivel}
         dose={dose.dose}
+        proprio={proprio}
         aoMarcar={marcar}
         aoFechar={() => setDose((x) => ({ ...x, visivel: false }))}
       />

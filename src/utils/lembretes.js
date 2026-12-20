@@ -186,7 +186,7 @@ export function lembretesDaSaude(itens, membros, agora, avisos = AVISOS_PADRAO) 
 // Aviso diário (remédio contínuo, 1.23.0): `diario` no lugar de `quando`.
 export const assinaturaDosLembretes = (lembretes) =>
   lembretes
-    .map((l) => `${l.id}|${l.diario ? `d${l.diario.hora}:${l.diario.minuto}` : l.quando.getTime()}|${l.titulo}|${l.corpo}`)
+    .map((l) => `${l.id}|${l.diario ? `d${l.diario.hora}:${l.diario.minuto}` : l.quando.getTime()}|${l.titulo}|${l.corpo}|${l.categoria || ''}`)
     .join('\n');
 
 // Saúde no sino (1.22.1, decisões do usuário): consultas e exames de hoje e

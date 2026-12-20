@@ -5,7 +5,7 @@ import JanelaModal from '../JanelaModal';
 import SeletorHora from '../SeletorHora';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
-import { horarioMaisPerto, horariosAPartirDe, textoHorarios } from '../../utils/remedios';
+import { horarioMaisPerto, horariosAPartirDe, textoHorarios, verbos } from '../../utils/remedios';
 
 // "Comecei" (1.23.0, regra do usuário): a hora da 1ª dose (hoje) marca o
 // início — é dela que conta o fim do tratamento. Se não bate com os horários
@@ -16,7 +16,7 @@ const agoraHHMM = () => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-export default function ComecarRemedioModal({ visivel, remedio, aoConfirmar, aoFechar, onDismiss }) {
+export default function ComecarRemedioModal({ visivel, remedio, proprio = true, aoConfirmar, aoFechar, onDismiss }) {
   const [hora, setHora] = useState(agoraHHMM);
   useEffect(() => {
     if (visivel) setHora(agoraHHMM());
@@ -55,7 +55,7 @@ export default function ComecarRemedioModal({ visivel, remedio, aoConfirmar, aoF
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss} fecharAoTocarFora={false}>
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
-          <Text style={globalStyles.modalTitle}>Comecei: {remedio?.nome}</Text>
+          <Text style={globalStyles.modalTitle}>{verbos(proprio).comecei}: {remedio?.nome}</Text>
           <TouchableOpacity onPress={aoFechar}>
             <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
           </TouchableOpacity>

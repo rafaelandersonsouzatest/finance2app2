@@ -1,4 +1,5 @@
 import { normalizarParaISO } from './formatarData';
+import { isMembroProprietario } from './membros';
 
 // Remédios (1.23.0, Saúde — aba Remédios). Regras puras: horários sugeridos,
 // início e fim do tratamento, doses do dia, "tomei"/"pulei" e os avisos.
@@ -28,6 +29,13 @@ const PRIMEIRO_PADRAO = { 24: '09:00', 12: '09:00', 8: '06:00', 6: '06:00', 4: '
 export const MINUTOS_SEGUNDO_AVISO = 15;
 // Remédio que já passou: as marcações ficam por 90 dias.
 const DIAS_DE_MARCACOES = 90;
+
+// Textos na pessoa certa (1.23.1, pedido do usuário): o dono da conta "tomei";
+// um filho, "tomou".
+export const verbos = (proprio) =>
+  proprio
+    ? { tomei: 'Tomei', pulei: 'Pulei', comecei: 'Comecei', jaTomando: 'Já estou tomando', naoComecou: 'Ainda não comecei', parei: 'Parei de usar', parouConfirma: 'Parei', parouTitulo: 'Parou de usar?' }
+    : { tomei: 'Tomou', pulei: 'Pulou', comecei: 'Começou', jaTomando: 'Já está tomando', naoComecou: 'Ainda não começou', parei: 'Parou de usar', parouConfirma: 'Parou', parouTitulo: 'Parou de usar?' };
 
 export const textoIntervalo = (h) => (h === 24 ? 'Uma vez por dia' : `De ${h} em ${h} h`);
 
@@ -249,7 +257,8 @@ export function remedioParaSalvar(form) {
 // refeito quando o app abre). Até LIMITE_LEMBRETES_REMEDIOS, os diários antes.
 export const PREFIXO_REMEDIOS = 'remedios:';
 export const LIMITE_LEMBRETES_REMEDIOS = 24;
-export const CATEGORIA_REMEDIO = 'remedio';
+export const CATEGORIA_REMEDIO = 'remedio'; // botão "Tomei" (dono da conta)
+export const CATEGORIA_REMEDIO_OUTRO = 'remedioOutro'; // botão "Tomou" (outra pessoa)
 
 function textos(r, membro, hora) {
   const titulo = r.mostrarNome === false ? `${membro.nome}: hora do remédio` : `${membro.nome}: ${r.nome}`;
@@ -265,16 +274,17 @@ export function lembretesDeRemedios(remedios, membros, agora) {
   (remedios || []).forEach((r) => {
     const membro = ativos.get(r.membroId);
     if (!membro || situacaoDoRemedio(r, agora) !== 'emUso' || !r.horarios?.length) return;
+    const categoria = isMembroProprietario(membro) ? CATEGORIA_REMEDIO : CATEGORIA_REMEDIO_OUTRO;
     const dados = (hora, chave = null) => ({ modulo: 'remedios', membroId: r.membroId, remedioId: r.id, hora, chave });
     if (r.continuo) {
       r.horarios.forEach((hora) => {
         const [h, m] = hora.split(':').map(Number);
-        diarios.push({ id: `${PREFIXO_REMEDIOS}${r.id}:d${hora.replace(':', '')}`, diario: { hora: h, minuto: m }, ...textos(r, membro, hora), dados: dados(hora), categoria: CATEGORIA_REMEDIO });
+        diarios.push({ id: `${PREFIXO_REMEDIOS}${r.id}:d${hora.replace(':', '')}`, diario: { hora: h, minuto: m }, ...textos(r, membro, hora), dados: dados(hora), categoria });
       });
     } else {
       dosesEntre(r, agora, deDataHora('2999-01-01T00:00')).forEach((d) => {
         if (d.marca) return;
-        unicos.push({ id: `${PREFIXO_REMEDIOS}${r.id}:${d.chave}`, quando: d.quando, ...textos(r, membro, d.hora), dados: dados(d.hora, d.chave), categoria: CATEGORIA_REMEDIO });
+        unicos.push({ id: `${PREFIXO_REMEDIOS}${r.id}:${d.chave}`, quando: d.quando, ...textos(r, membro, d.hora), dados: dados(d.hora, d.chave), categoria });
       });
     }
     // Segundo aviso das doses das próximas 24 h (e da que acabou de passar).
@@ -288,7 +298,7 @@ export function lembretesDeRemedios(remedios, membros, agora) {
         titulo: r.mostrarNome === false ? `${membro.nome}: hora do remédio` : `${membro.nome}: ${r.nome}`,
         corpo: `A dose das ${d.hora} ainda não foi marcada.`,
         dados: dados(d.hora, d.chave),
-        categoria: CATEGORIA_REMEDIO,
+        categoria,
       });
     });
   });

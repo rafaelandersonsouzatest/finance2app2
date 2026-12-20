@@ -28,6 +28,7 @@ import {
 import { semanasDeGestacao, idadeEmMeses, ufDoMembro, ufParaFicha, estadoPendente } from '../utils/vacinas';
 import { nomeDoEstado } from '../data/estados';
 import { useAuth } from '../auth/useAuth';
+import { isMembroProprietario } from '../utils/membros';
 import EstadoModal from '../components/saude/EstadoModal';
 import { mostraDesenvolvimento, resumoDesenvolvimento } from '../utils/desenvolvimento';
 import { useVacinas } from '../hooks/useVacinas';
@@ -532,6 +533,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         <ScrollView tabKey="remedios" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
           <AbaRemedios
             membroId={membroId}
+            proprio={isMembroProprietario(membro)}
             remedios={remediosDoMembro}
             aoCriar={criarRemedio}
             aoAtualizar={atualizarRemedio}
