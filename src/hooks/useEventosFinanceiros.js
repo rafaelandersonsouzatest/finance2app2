@@ -171,7 +171,8 @@ export const useEventosFinanceiros = (mes, ano) => {
 // base da Central de Avisos e da visão padrão da Linha do Tempo Financeira.
 // Limitação conhecida (aceita conscientemente, ver SPRINT3_DISCOVERY.md):
 // "vencidos" só enxerga atraso dentro do mês atual e do mês seguinte, não
-// lançamentos não pagos de meses mais antigos.
+// lançamentos não pagos de meses mais antigos. Desde a 1.23.2 a Central soma
+// os 2 meses anteriores (useVencidosAnteriores, via LembretesContext).
 export const useProximosEventos = (dias = 7) => {
   const hoje = new Date();
   const mesAtual = hoje.getMonth() + 1;
@@ -221,5 +222,58 @@ export const useProximosEventos = (dias = 7) => {
     editorExclusao: atual.editorExclusao,
     fecharEditorExclusao: atual.fecharEditorExclusao,
     confirmarEditorExclusao: atual.confirmarEditorExclusao,
+  };
+};
+
+// Contas atrasadas dos 2 meses anteriores (1.23.2, decisão do usuário
+// 2026-12-21: "A + sino"): gastos, faturas do cartão e parcelas de empréstimo
+// não pagos, vencidos há até `dias` dias. Completa o "vencidos" de
+// useProximosEventos (que só vê o mês atual) — nos avisos do celular e na
+// seção "Vencidos" da Central. Sem projetar lançamentos fixos (sem modelos):
+// mês passado sem o fixo gerado não vira conta atrasada que nunca existiu.
+// Só o LembretesContext chama (um dono, uma busca); a Central recebe pronto.
+// As ações (pagar, editar) da Central operam por id — servem para estes também.
+export const useVencidosAnteriores = (dias = 60) => {
+  const hoje = new Date();
+  const m1 = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+  const m2 = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
+  const mes1 = m1.getMonth() + 1;
+  const ano1 = m1.getFullYear();
+  const mes2 = m2.getMonth() + 1;
+  const ano2 = m2.getFullYear();
+  const gastos1 = useGastos(mes1, ano1);
+  const cartoes1 = useCartoes(mes1, ano1);
+  const emprestimos1 = useEmprestimos(mes1, ano1);
+  const gastos2 = useGastos(mes2, ano2);
+  const cartoes2 = useCartoes(mes2, ano2);
+  const emprestimos2 = useEmprestimos(mes2, ano2);
+
+  const hojeISO = normalizarParaISO(hoje);
+  const vencidosAnteriores = useMemo(() => {
+    const corte = new Date(hoje);
+    corte.setDate(corte.getDate() - dias);
+    const corteISO = normalizarParaISO(corte);
+    const doMes = (g, c, e, mes, ano) =>
+      normalizarEventos({ gastos: g.gastos, cartoes: c.cartoes, emprestimos: e.emprestimos, mes, ano }).eventos;
+    return [
+      ...doMes(gastos2, cartoes2, emprestimos2, mes2, ano2),
+      ...doMes(gastos1, cartoes1, emprestimos1, mes1, ano1),
+    ].filter((e) => !e.pago && e.itemOriginal && e.data >= corteISO && e.data < hojeISO);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    gastos1.gastos,
+    cartoes1.cartoes,
+    emprestimos1.emprestimos,
+    gastos2.gastos,
+    cartoes2.cartoes,
+    emprestimos2.emprestimos,
+    hojeISO,
+    dias,
+  ]);
+
+  return {
+    vencidosAnteriores,
+    loading:
+      gastos1.loading || cartoes1.loading || emprestimos1.loading || gastos2.loading || cartoes2.loading || emprestimos2.loading,
   };
 };

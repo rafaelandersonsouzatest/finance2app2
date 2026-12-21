@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.2',
+    data: '2026-12-21',
+    texto: 'Contas atrasadas: se uma conta passa do dia sem ser marcada como paga, o celular avisa no dia seguinte e depois toda semana, até pagar — um aviso só, juntando as contas, sem o valor. Vale para contas vencidas há até 60 dias. Nos Avisos, "Vencidos" agora mostra também as contas dos meses anteriores. A frequência muda no Menu → Notificações, em Contas a pagar (todo dia, a cada 3 dias, toda semana ou não lembrar).',
+  },
+  {
     versao: '1.23.1',
     data: '2026-12-19',
     texto: 'Remédios: para outra pessoa da família (um filho, por exemplo) os botões dizem "Tomou", "Pulou" e "Começou" — inclusive no aviso do celular; para você continuam "Tomei". Uma vez por dia agora pede só o "Horário". E os títulos Hoje, Em uso e Histórico ficaram visíveis no tema escuro.',

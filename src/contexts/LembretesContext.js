@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useConsultasExames } from '../hooks/useConsultasExames';
 import { useMembros } from '../hooks/useMembros';
 import { useAgendaDeLembretes } from '../hooks/useAgendaDeLembretes';
-import { useProximosEventos } from '../hooks/useEventosFinanceiros';
+import { useProximosEventos, useVencidosAnteriores } from '../hooks/useEventosFinanceiros';
 import { useVacinas } from '../hooks/useVacinas';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useGestacoes } from '../hooks/useGestacoes';
@@ -15,6 +15,9 @@ import {
   lembretesDaSaude,
   PREFIXO_SAUDE,
   lembretesDeContas,
+  lembretesDeContasAtrasadas,
+  contasAtrasadasDaConta,
+  DIAS_CONTA_ATRASADA,
   avisosDeContasDaConta,
   PREFIXO_FINANCAS,
   vacinasDaFamilia,
@@ -39,7 +42,9 @@ import { navigationRef } from '../navigation/navigationRef';
 //   - entrega ao sino (CabecalhoUsuario) e à Central de Avisos as consultas
 //     de hoje e de amanhã — `useLembretes()`; ninguém busca de novo.
 // 1.22.5: vacinas da família (avisos no celular + cards no sino).
-const VAZIO = { saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], dispensarParticular: () => {} };
+// 1.23.2: contas atrasadas (avisos no celular) e as dos 2 meses anteriores na
+// seção "Vencidos" da Central (`vencidosAnteriores`).
+const VAZIO = { vencidosAnteriores: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], dispensarParticular: () => {} };
 const LembretesContext = createContext(VAZIO);
 
 export const useLembretes = () => useContext(LembretesContext);
@@ -87,12 +92,22 @@ export function LembretesProvider({ children }) {
   useAgendaDeLembretes(PREFIXO_SAUDE, lembretesSaude);
 
   // Contas a pagar (1.22.4): de hoje até o fim do mês seguinte.
-  const { venceHoje, proximosDias, loading: carregandoContas } = useProximosEventos(62);
+  // Contas atrasadas (1.23.2): as vencidas do mês atual + as dos 2 meses
+  // anteriores (até 60 dias) + as que ainda vão vencer (o aviso do dia
+  // seguinte fica agendado). Mesmo prefixo: uma lista só.
+  const { vencidos, venceHoje, proximosDias, loading: carregandoContas } = useProximosEventos(62);
+  const { vencidosAnteriores, loading: carregandoAnteriores } = useVencidosAnteriores(DIAS_CONTA_ATRASADA);
   const avisosContas = useMemo(() => avisosDeContasDaConta(profile?.lembretesContas), [profile?.lembretesContas]);
-  const lembretesContas = useMemo(
-    () => (carregandoContas ? null : lembretesDeContas([...venceHoje, ...proximosDias], new Date(), avisosContas)),
-    [carregandoContas, venceHoje, proximosDias, avisosContas, vez]
-  );
+  const atrasadasCada = contasAtrasadasDaConta(profile?.lembretesContasAtrasadas);
+  const lembretesContas = useMemo(() => {
+    if (carregandoContas || carregandoAnteriores) return null;
+    const agora = new Date();
+    const futuras = [...venceHoje, ...proximosDias];
+    return [
+      ...lembretesDeContas(futuras, agora, avisosContas),
+      ...lembretesDeContasAtrasadas([...vencidosAnteriores, ...vencidos, ...futuras], agora, atrasadasCada, avisosContas),
+    ];
+  }, [carregandoContas, carregandoAnteriores, vencidos, venceHoje, proximosDias, vencidosAnteriores, avisosContas, atrasadasCada, vez]);
   useAgendaDeLembretes(PREFIXO_FINANCAS, lembretesContas);
 
   // Vacinas (1.22.5): a família toda, com o estado de cada um. Sem passar as
@@ -195,17 +210,18 @@ export function LembretesProvider({ children }) {
     );
 
   const valor = useMemo(() => {
-    if (!carregado) return VAZIO;
+    if (!carregado) return { ...VAZIO, vencidosAnteriores };
     const { hoje, amanha } = consultasDoSino(itens, membros, diaISO(0), diaISO(1));
     const sino = familiaVacinas ? vacinasDoSino(familiaVacinas, diaISO(0), vistas) : { pessoas: [], particulares: [] };
     return {
+      vencidosAnteriores,
       saudeHoje: hoje,
       saudeAmanha: amanha,
       vacinasPessoas: sino.pessoas,
       vacinasParticulares: sino.particulares,
       dispensarParticular,
     };
-  }, [carregado, itens, membros, vez, familiaVacinas, vistas]);
+  }, [carregado, itens, membros, vez, familiaVacinas, vistas, vencidosAnteriores]);
 
   return <LembretesContext.Provider value={valor}>{children}</LembretesContext.Provider>;
 }

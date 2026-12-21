@@ -86,7 +86,7 @@ export default function CentralAvisosScreen() {
   const avisosCartao = avisos.filter((a) => a.tipo === 'cartaoCorrigido' || a.tipo === 'cartaoConferir');
   // Saúde (1.22.1): consultas e exames de hoje e de amanhã — do LembretesContext.
   const navigation = useNavigation();
-  const { saudeHoje, saudeAmanha, vacinasPessoas, vacinasParticulares, dispensarParticular } = useLembretes();
+  const { saudeHoje, saudeAmanha, vacinasPessoas, vacinasParticulares, dispensarParticular, vencidosAnteriores } = useLembretes();
   const saude = [...saudeHoje, ...saudeAmanha];
   // Vacinas (1.22.5): pendências por pessoa e recomendadas da rede particular.
   const vacinas = [...vacinasParticulares.map((v) => ({ ...v, particular: true })), ...vacinasPessoas];
@@ -212,7 +212,8 @@ export default function CentralAvisosScreen() {
         />
       )}
 
-      <Secao titulo="Vencidos" eventos={vencidos} textoVazio="Nenhuma pendência vencida." {...acoes} />
+      {/* 1.23.2: + as contas dos 2 meses anteriores (até 60 dias), do LembretesContext. */}
+      <Secao titulo="Vencidos" eventos={[...vencidosAnteriores, ...vencidos]} textoVazio="Nenhuma pendência vencida." {...acoes} />
       <Secao titulo="Vencem hoje" eventos={venceHoje} textoVazio="Nada vencendo hoje." {...acoes} />
       <Secao
         titulo={`Próximos ${JANELA_DIAS} dias`}

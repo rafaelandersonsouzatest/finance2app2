@@ -2186,6 +2186,13 @@ sem internet. Três camadas:
   <cartão>", um por cartão) e empréstimo não pagos, de hoje em diante; **um aviso por dia** com os nomes (sem valor —
   decisão do usuário); regras só do tipo "dia" em `users/{uid}.lembretesContas` (padrão no dia às 9h). Toque abre a
   Central de Avisos. Permissão pedida ao fechar o "Sucesso!" de uma conta nova (`ModalCriacao`).
+- **Contas atrasadas (1.23.2):** `lembretesDeContasAtrasadas(eventos, agora, cada, regras)` — não pagas, vencidas há até
+  60 dias (`DIAS_CONTA_ATRASADA`); um aviso por dia escolhido (`financas:a:<dia>`), no dia seguinte a um vencimento e na
+  grade fixa `numeroDoDia % cada` (`users/{uid}.lembretesContasAtrasadas`: 1/3/7/0, padrão 7), no horário da última
+  regra de contas a pagar; até 3 (das 10 vagas das contas). Recebe também as que ainda vão vencer (o aviso do dia
+  seguinte já fica agendado). `useVencidosAnteriores(60)` (`useEventosFinanceiros.js`) lê os 2 meses anteriores (só
+  gastos/cartões/empréstimos, sem projetar fixos) — chamado só pelo `LembretesContext`, que entrega
+  `vencidosAnteriores` à seção "Vencidos" da Central (antes ela só via o mês atual).
 - **Vacinas (1.22.5):** o contexto também é dono de `useVacinas`/`useFichasSaude`/`useGestacoes()` (sem as fichas: a
   cópia da gestação antiga fica com as telas). `vacinasDaFamilia(pessoas, hoje)` roda `vacinasDoMembro` para cada membro
   ativo (estado por `ufDoMembro`); em cima disso, `lembretesDeVacinas(familia, agora, config)`: dose chegando (dose da

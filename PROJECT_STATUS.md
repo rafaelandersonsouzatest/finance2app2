@@ -1,4 +1,4 @@
-﻿# Status do Projeto
+# Status do Projeto
 
 > Última atualização: 2026-12-04 (abertura animada 1.20.21–1.20.24, APK 1.20.21, vacinas até 1.20.20)
 > Este documento reflete o estado real do código no momento da análise, não intenções ou memória de conversas anteriores. Atualize-o sempre que o estado mudar de forma relevante.
@@ -485,20 +485,24 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   cartão) e empréstimos não pagos; um aviso por dia, sem valor; padrão no dia às 9h, editável no Menu → Notificações
   ("Contas a pagar", `users/{uid}.lembretesContas`); toque abre a Central. Limite dividido 40 Saúde + 20 contas.
   **Depois (decisão do usuário):** aviso de contas atrasadas. 1.22.3 + 1.22.4 publicadas juntas (pedido do usuário).
-- **Lembretes de vacinas (1.22.5, PUBLICADA 2026-12-19 nos 3, `daf78e0`, a testar — decisões do usuário 2026-12-19):** família toda; dose
+- **Lembretes de vacinas (1.22.5, ✅ validada 2026-12-21, `daf78e0` — decisões do usuário 2026-12-19):** família toda; dose
   chegando 1 mês e 1 semana antes; atrasadas a cada 15 dias (adulto sem registro não é atrasado); início da campanha
   da gripe; particular só no sino, uma vez ("Ok, entendi"); tudo configurável no Menu → Notificações → Vacinas
   (`users/{uid}.lembretesVacinas`). Seção "Vacinas" na Central. Limite: 30 consultas + 15 contas + 15 vacinas.
   Falta a campanha de 2027 das demais regiões em `CAMPANHAS_BR` (sem ela, não há aviso de início).
-- **Remédios com horário (1.23.0, PUBLICADA 2026-12-19 nos 3, `cfa1feb`, a testar — decisões do usuário 2026-12-19):** aba Remédios
+- **Remédios com horário (1.23.0, ✅ validada 2026-12-21, `cfa1feb` — decisões do usuário 2026-12-19):** aba Remédios
   (Consultas · Vacinas · Remédios · Ficha); cadastro com dose, de N em N horas (app sugere horários), por N dias ou
   contínuo; "Comecei" marca o início (seguir/manter se a hora não bate); avisos por dose com "Tomei"/"Lembrar em 15
   min"; segundo aviso 15 min depois se não marcada; marcar depois com a hora real; "Pulei"; nome no aviso opcional
   (padrão mostrar); "Como foi?" e Ficha antiga alimentam a aba; Ficha mostra os em uso. Limite: 20 consultas + 10
-  contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25. **Testar no iPhone:** botões do aviso.
-  1.23.1 (PUBLICADA nos 3, `21857e2`, a testar — correções do usuário): "Tomou/Pulou/Começou" para quem não é o dono
+  contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25.
+  1.23.1 (✅ validada 2026-12-21, `21857e2` — correções do usuário): "Tomou/Pulou/Começou" para quem não é o dono
   da conta (também no botão do aviso, categoria `remedioOutro`), "Horário" no uma vez por dia, títulos visíveis no tema escuro.
-- **Próximas entregas:** contas atrasadas (decisão do usuário: depois); com o Blaze (depois da fase 1), leitura do cartão de
+- **Contas atrasadas (1.23.2, a publicar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
+  valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
+  lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até
+  60 dias; "Vencidos" da Central passa a mostrar também os 2 meses anteriores (opção "A + sino"). Ver `ARQUITETURA.md` seção 24.
+- **Próximas entregas:** com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
 
 ## 5.6 Abertura animada (✅ 1.20.21–1.20.24, 2026-12-02, validada pelo usuário no APK)

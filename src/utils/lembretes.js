@@ -22,7 +22,8 @@ export const PREFIXO_SAUDE = 'saude:';
 // O iPhone guarda no máximo 64 avisos agendados por app: ficam os mais
 // próximos, e a lista é refeita sempre que o app abre ou algo muda. O espaço
 // é dividido (1.23.0): 20 das consultas + 10 das contas + 10 das vacinas +
-// 24 dos remédios (utils/remedios.js).
+// 24 dos remédios (utils/remedios.js). Das 10 das contas, 3 são das
+// atrasadas (1.23.2) e 7 das contas a pagar.
 export const LIMITE_LEMBRETES = 20;
 export const LIMITE_LEMBRETES_CONTAS = 10;
 export const LIMITE_LEMBRETES_VACINAS = 10;
@@ -264,7 +265,63 @@ export function lembretesDeContas(eventos, agora, regras = AVISOS_CONTAS_PADRAO)
   return avisos
     .filter((a) => a.quando.getTime() > agora.getTime())
     .sort((a, b) => a.quando - b.quando || a.id.localeCompare(b.id))
-    .slice(0, LIMITE_LEMBRETES_CONTAS);
+    .slice(0, LIMITE_LEMBRETES_CONTAS - LIMITE_CONTAS_ATRASADAS);
+}
+
+// ---------- Contas atrasadas (1.23.2, Finanças) ----------
+// Decisões do usuário (2026-12-21): as mesmas contas do aviso de contas a
+// pagar, ainda não pagas e vencidas há até 60 dias (mais antigas: só no
+// sino); UM aviso juntando todas ("3 contas atrasadas", sem valor), o mesmo
+// texto desde o primeiro dia; no dia seguinte ao vencimento e, enquanto
+// houver, a cada 7 dias (configurável: todo dia / 3 / 7 / não lembrar —
+// `users/{uid}.lembretesContasAtrasadas`); no horário do aviso de contas a
+// pagar (o mais perto do vencimento). Pagou → a lista é refeita e o aviso
+// some. A repetição cai em dias fixos (como a das vacinas).
+// Conta ainda por vencer entra também: se não for paga, o aviso do dia
+// seguinte já está agendado mesmo que o app não seja aberto.
+export const OPCOES_CONTAS_ATRASADAS = [1, 3, 7, 0];
+export const CONTAS_ATRASADAS_PADRAO = 7;
+export const DIAS_CONTA_ATRASADA = 60;
+const LIMITE_CONTAS_ATRASADAS = 3;
+
+export const contasAtrasadasDaConta = (salvo) =>
+  OPCOES_CONTAS_ATRASADAS.includes(salvo) ? salvo : CONTAS_ATRASADAS_PADRAO;
+export const textoContasAtrasadas = (n) =>
+  n === 0 ? 'Não lembrar' : n === 1 ? 'Todo dia' : n === 7 ? 'Toda semana' : `A cada ${n} dias`;
+
+export function lembretesDeContasAtrasadas(eventos, agora, cada = CONTAS_ATRASADAS_PADRAO, regras = AVISOS_CONTAS_PADRAO) {
+  const n = contasAtrasadasDaConta(cada);
+  if (n === 0) return [];
+  const validas = regrasValidas(regras, false);
+  const hora = validas.length ? validas[validas.length - 1].hora : AVISOS_CONTAS_PADRAO[0].hora;
+  const hoje = normalizarParaISO(agora);
+  const contas = [];
+  (eventos || [])
+    .filter((e) => TIPOS_CONTA.includes(e.tipo) && !e.pago && /^\d{4}-\d{2}-\d{2}$/.test(e.data || ''))
+    .forEach((e) => {
+      const nome = nomeDaConta(e);
+      if (!contas.some((c) => c.data === e.data && c.nome === nome)) contas.push({ data: e.data, nome });
+    });
+  const avisos = [];
+  for (let k = 0; k <= 62 && avisos.length < LIMITE_CONTAS_ATRASADAS; k++) {
+    const dia = normalizarParaISO(dataLocalMais(hoje, k));
+    const corte = normalizarParaISO(dataLocalMais(dia, -DIAS_CONTA_ATRASADA));
+    const ontem = normalizarParaISO(dataLocalMais(dia, -1));
+    const atrasadas = contas.filter((c) => c.data < dia && c.data >= corte).sort((a, b) => a.data.localeCompare(b.data));
+    if (!atrasadas.length) continue;
+    if (numeroDoDia(dia) % n !== 0 && !atrasadas.some((c) => c.data === ontem)) continue;
+    const quando = dataLocal(dia, hora);
+    if (quando.getTime() <= agora.getTime()) continue;
+    const nomes = [...new Set(atrasadas.map((c) => c.nome))];
+    avisos.push({
+      id: `${PREFIXO_FINANCAS}a:${dia}`,
+      quando,
+      titulo: atrasadas.length === 1 ? '1 conta atrasada' : `${atrasadas.length} contas atrasadas`,
+      corpo: listaDeNomes(nomes),
+      dados: { modulo: 'financas' },
+    });
+  }
+  return avisos;
 }
 
 // ---------- Vacinas (1.22.5, Saúde) ----------

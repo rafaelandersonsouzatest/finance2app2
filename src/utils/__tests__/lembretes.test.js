@@ -15,6 +15,9 @@ import {
   contasEhPadrao,
   AVISOS_CONTAS_PADRAO,
   LIMITE_LEMBRETES_CONTAS,
+  lembretesDeContasAtrasadas,
+  contasAtrasadasDaConta,
+  textoContasAtrasadas,
   vacinasDaFamilia,
   lembretesDeVacinas,
   vacinasDoSino,
@@ -293,7 +296,8 @@ describe('lembretes de contas (1.22.4)', () => {
     expect(contasEhPadrao(avisosDeContasDaConta(undefined))).toBe(true);
     expect(lembretesDeContas([ev()], agora, avisosDeContasDaConta([]))).toEqual([]);
     const muitos = Array.from({ length: 30 }, (_, n) => ev({ data: `2027-01-${String(n + 1).padStart(2, '0')}` }));
-    expect(lembretesDeContas(muitos, agora)).toHaveLength(LIMITE_LEMBRETES_CONTAS);
+    // 3 das vagas das contas são das atrasadas (1.23.2).
+    expect(lembretesDeContas(muitos, agora)).toHaveLength(LIMITE_LEMBRETES_CONTAS - 3);
   });
 });
 
@@ -397,5 +401,63 @@ describe('lembretes de vacinas (1.22.5)', () => {
     expect(daAna.texto).toMatch(/Hepatite A/);
     const depois = vacinasDoSino(f, '2026-12-19', daAna.chaves);
     expect(depois.particulares.some((p) => p.membroId === 'a')).toBe(false);
+  });
+});
+
+describe('contas atrasadas (1.23.2)', () => {
+  const ev = (extra) => ({ tipo: 'gasto', descricao: 'Luz', data: '2026-12-14', pago: false, itemOriginal: {}, ...extra });
+  const dia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const UM_DIA = 86400000;
+
+  test('no dia seguinte ao vencimento, às 9h, e depois toda semana (padrão); mesmo texto', () => {
+    const lista = lembretesDeContasAtrasadas([ev()], agora);
+    expect(lista).toHaveLength(3);
+    expect(lista[0].id).toBe('financas:a:2026-12-15');
+    expect(local(lista[0].quando)).toEqual([2026, 12, 15, 9, 0]);
+    expect(lista[0].titulo).toBe('1 conta atrasada');
+    expect(lista[0].corpo).toBe('Luz');
+    expect(lista[0].dados).toEqual({ modulo: 'financas' });
+    expect(Math.round((lista[2].quando - lista[1].quando) / UM_DIA)).toBe(7);
+    expect(lista[1].titulo).toBe('1 conta atrasada');
+  });
+
+  test('todo dia: junta as atrasadas num aviso só, com fatura por cartão e sem valor', () => {
+    const eventos = [
+      ev({ data: '2026-12-10' }),
+      ev({ tipo: 'cartao', descricao: 'Tênis', data: '2026-12-12', itemOriginal: { cartao: 'Nubank' } }),
+      ev({ tipo: 'cartao', descricao: 'Mercado', data: '2026-12-12', itemOriginal: { cartao: 'Nubank' } }),
+      ev({ tipo: 'emprestimo', descricao: 'Carro', data: '2026-12-16' }),
+    ];
+    const lista = lembretesDeContasAtrasadas(eventos, agora, 1);
+    expect(lista.map((a) => dia(a.quando))).toEqual(['2026-12-15', '2026-12-16', '2026-12-17']);
+    expect(lista[0].titulo).toBe('2 contas atrasadas');
+    expect(lista[0].corpo).toBe('Luz e Fatura Nubank');
+    // Carro vence dia 16: entra no aviso do dia 17 (se não for paga até lá).
+    expect(lista[2].titulo).toBe('3 contas atrasadas');
+    expect(lista[2].corpo).toBe('Luz, Fatura Nubank e Carro');
+  });
+
+  test('pagas, entradas e vencidas há mais de 60 dias ficam de fora', () => {
+    const eventos = [
+      ev({ pago: true }),
+      ev({ tipo: 'entrada', descricao: 'Salário' }),
+      ev({ data: '2026-10-01' }),
+      ev({ data: null }),
+    ];
+    expect(lembretesDeContasAtrasadas(eventos, agora, 1)).toEqual([]);
+  });
+
+  test('no horário do aviso mais perto do vencimento; "não lembrar" não avisa', () => {
+    const regras = [{ tipo: 'dia', dias: 1, hora: '20:00' }, { tipo: 'dia', dias: 0, hora: '08:00' }];
+    const [um] = lembretesDeContasAtrasadas([ev()], agora, 7, regras);
+    expect(local(um.quando)).toEqual([2026, 12, 15, 8, 0]);
+    expect(lembretesDeContasAtrasadas([ev()], agora, 0)).toEqual([]);
+  });
+
+  test('configuração da conta e textos', () => {
+    expect(contasAtrasadasDaConta(undefined)).toBe(7);
+    expect(contasAtrasadasDaConta(5)).toBe(7);
+    expect(contasAtrasadasDaConta(0)).toBe(0);
+    expect([1, 3, 7, 0].map(textoContasAtrasadas)).toEqual(['Todo dia', 'A cada 3 dias', 'Toda semana', 'Não lembrar']);
   });
 });

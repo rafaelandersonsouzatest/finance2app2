@@ -25,6 +25,10 @@ import {
   OPCOES_ATRASADAS,
   textoAntecedencia,
   textoAtrasadas,
+  OPCOES_CONTAS_ATRASADAS,
+  CONTAS_ATRASADAS_PADRAO,
+  contasAtrasadasDaConta,
+  textoContasAtrasadas,
 } from '../utils/lembretes';
 import { useAuth } from '../auth/useAuth';
 import EditorDeAvisos from '../components/EditorDeAvisos';
@@ -37,6 +41,8 @@ import EscolhaEmChips from '../components/EscolhaEmChips';
 // 1.22.4: contas a pagar (`users/{uid}.lembretesContas`, padrão no dia às 9h).
 // 1.22.5: vacinas (`users/{uid}.lembretesVacinas`: horário, antecedência e
 // de quanto em quanto tempo lembrar as atrasadas).
+// 1.23.2: contas atrasadas (`users/{uid}.lembretesContasAtrasadas`: de quanto
+// em quanto tempo; padrão toda semana), no card de contas.
 // Regras dos avisos: utils/lembretes.js.
 export default function NotificacoesScreen() {
   const [ligados, setLigados] = useState(true);
@@ -45,6 +51,7 @@ export default function NotificacoesScreen() {
   const avisos = avisosDaConta(profile?.lembretesSaude);
   const avisosContas = avisosDeContasDaConta(profile?.lembretesContas);
   const vacinas = configVacinasDaConta(profile?.lembretesVacinas);
+  const contasAtrasadas = contasAtrasadasDaConta(profile?.lembretesContasAtrasadas);
   const [erro, setErro] = useState('');
 
   const salvarNoPerfil = async (dados) => {
@@ -172,9 +179,24 @@ export default function NotificacoesScreen() {
           </Text>
           <View style={{ height: 8 }} />
           <EditorDeAvisos regras={avisosContas} comHora={false} aoMudar={gravarContas} />
-          {!contasEhPadrao(avisosContas) && (
+          <Text style={globalStyles.label}>Atrasadas: lembrar</Text>
+          <Text style={globalStyles.helperText}>
+            No dia seguinte ao vencimento e depois de tempos em tempos, até pagar. Vencidas há mais de 60 dias ficam
+            só no sino.
+          </Text>
+          <EscolhaEmChips
+            opcoes={OPCOES_CONTAS_ATRASADAS.map((n) => ({ id: n, rotulo: textoContasAtrasadas(n) }))}
+            marcado={(n) => contasAtrasadas === n}
+            aoTocar={(n) => salvarNoPerfil({ lembretesContasAtrasadas: n })}
+          />
+          {!(contasEhPadrao(avisosContas) && contasAtrasadas === CONTAS_ATRASADAS_PADRAO) && (
             <TouchableOpacity
-              onPress={() => gravarContas(AVISOS_CONTAS_PADRAO)}
+              onPress={() =>
+                salvarNoPerfil({
+                  lembretesContas: regrasValidas(AVISOS_CONTAS_PADRAO, false),
+                  lembretesContasAtrasadas: CONTAS_ATRASADAS_PADRAO,
+                })
+              }
               style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}
             >
               <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>
@@ -214,14 +236,6 @@ export default function NotificacoesScreen() {
         </View>
       )}
       {!!erro && <Text style={globalStyles.errorText}>{erro}</Text>}
-
-      <Text style={globalStyles.label}>Em breve</Text>
-      {['Contas atrasadas'].map((item) => (
-        <View key={item} style={[globalStyles.listItem, { justifyContent: 'flex-start' }]}>
-          <MaterialCommunityIcons name="clock-outline" size={18} color={colors.textSecondary} style={{ marginRight: 10 }} />
-          <Text style={globalStyles.listItemTitle}>{item}</Text>
-        </View>
-      ))}
     </ScrollView>
   );
 }
