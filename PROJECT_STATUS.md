@@ -498,7 +498,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25.
   1.23.1 (✅ validada 2026-12-21, `21857e2` — correções do usuário): "Tomou/Pulou/Começou" para quem não é o dono
   da conta (também no botão do aviso, categoria `remedioOutro`), "Horário" no uma vez por dia, títulos visíveis no tema escuro.
-- **Contas atrasadas (1.23.2, a publicar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
+- **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até
   60 dias; "Vencidos" da Central passa a mostrar também os 2 meses anteriores (opção "A + sino"). Ver `ARQUITETURA.md` seção 24.
