@@ -8,7 +8,7 @@ import { useVacinas } from '../hooks/useVacinas';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useGestacoes } from '../hooks/useGestacoes';
 import { useRemedios } from '../hooks/useRemedios';
-import { lembretesDeRemedios, PREFIXO_REMEDIOS, chaveDaNotificacao, comMarca, paraDataHora } from '../utils/remedios';
+import { lembretesDeRemedios, PREFIXO_REMEDIOS, chaveDaNotificacao, comMarca, paraDataHora, remediosDoSino } from '../utils/remedios';
 import {
   consultasDoSino,
   avisosDaConta,
@@ -44,7 +44,7 @@ import { navigationRef } from '../navigation/navigationRef';
 // 1.22.5: vacinas da família (avisos no celular + cards no sino).
 // 1.23.2: contas atrasadas (avisos no celular) e as dos 2 meses anteriores na
 // seção "Vencidos" da Central (`vencidosAnteriores`).
-const VAZIO = { vencidosAnteriores: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], dispensarParticular: () => {} };
+const VAZIO = { vencidosAnteriores: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], remediosPessoas: [], dispensarParticular: () => {} };
 const LembretesContext = createContext(VAZIO);
 
 export const useLembretes = () => useContext(LembretesContext);
@@ -219,9 +219,11 @@ export function LembretesProvider({ children }) {
       saudeAmanha: amanha,
       vacinasPessoas: sino.pessoas,
       vacinasParticulares: sino.particulares,
+      // 1.23.6: doses dos últimos 7 dias sem marcar, por pessoa (não contam no sino).
+      remediosPessoas: carregandoRemedios ? [] : remediosDoSino(remedios, membros, new Date()),
       dispensarParticular,
     };
-  }, [carregado, itens, membros, vez, familiaVacinas, vistas, vencidosAnteriores]);
+  }, [carregado, itens, membros, vez, familiaVacinas, vistas, vencidosAnteriores, remedios, carregandoRemedios]);
 
   return <LembretesContext.Provider value={valor}>{children}</LembretesContext.Provider>;
 }

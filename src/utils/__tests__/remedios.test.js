@@ -12,6 +12,11 @@ import {
   dosesDoDia,
   totalDeDoses,
   numeroDaDose,
+  primeiraForaDoHorario,
+  horariosAntesDaMudanca,
+  resumoDoTratamento,
+  textoResumoDoTratamento,
+  remediosDoSino,
   tomadasAteAgora,
   ultimaDose,
   inicioDaSemana,
@@ -216,9 +221,12 @@ describe('remédios: "Comecei"', () => {
     expect(textoDuracao(manter)).toBe('14 doses · até sex, 25/12 às 21:00');
     // dia seguinte ao fim: nenhuma dose (nem a da manhã)
     expect(dosesDoDia([manter], new Date(2026, 11, 26))).toEqual([]);
-    // sem o campo (remédios de antes da 1.23.3), fica como era
+    // sem o campo (remédios de antes da 1.23.3): o app deduz (1.23.6)
     const antigo = { ...manter, primeiraForaDoHorario: undefined };
-    expect(dosesEntre(antigo, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(14);
+    expect(dosesEntre(antigo, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(13);
+    // ... mas não no "Já estou tomando" antigo (meia-noite) nem com a 1ª marcada nessa hora
+    expect(primeiraForaDoHorario({ ...antigo, inicio: '2026-12-19T00:00' })).toBe(false);
+    expect(primeiraForaDoHorario({ ...antigo, inicio: '2026-12-19T08:40', tomadas: { '2026-12-19T09:00': { em: '2026-12-19T08:40' } } })).toBe(false);
   });
 
   test('5 dias de 12 em 12 h = 10 doses, contando a partir da 1ª', () => {
@@ -269,6 +277,64 @@ describe('remédios: "Comecei"', () => {
     expect(previstas).toHaveLength(14);
     expect(previstas[13].chave).toBe('2026-12-25T21:00');
     expect(dosesDoDia([bate], new Date(2026, 11, 26))).toEqual([]);
+  });
+});
+
+describe('remédios: 1.23.6', () => {
+  const r12 = (extra = {}) => antibiotico({ intervalo: 12, horarios: ['09:00', '21:00'], dias: 5, inicio: '2026-12-19T09:00', primeiraForaDoHorario: false, ...extra });
+
+  test('mudar os horários no meio não mexe nas doses que já passaram', () => {
+    const r = r12({ tomadas: { '2026-12-19T09:00': { em: '2026-12-19T09:00' } } });
+    const horariosAntes = horariosAntesDaMudanca(r, ['08:00', '20:00'], new Date(2026, 11, 20, 10, 0));
+    expect(horariosAntes).toEqual([{ ate: '2026-12-20T10:00', horarios: ['09:00', '21:00'] }]);
+    const mudado = { ...r, horarios: ['08:00', '20:00'], horariosAntes };
+    expect(dosesDoDia([mudado], new Date(2026, 11, 19)).map((d) => d.hora)).toEqual(['09:00', '21:00']);
+    expect(dosesDoDia([mudado], new Date(2026, 11, 20)).map((d) => d.hora)).toEqual(['09:00', '20:00']);
+    expect(dosesDoDia([mudado], new Date(2026, 11, 21)).map((d) => d.hora)).toEqual(['08:00', '20:00']);
+    // continuam 10 doses: 3 nos horários antigos + 7 nos novos → última dom 23/12 20:00
+    expect(dosesEntre(mudado, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(10);
+    expect(ultimaDose(mudado)).toEqual(new Date(2026, 11, 23, 20, 0));
+    // horários iguais ou remédio não começado: nada a guardar
+    expect(horariosAntesDaMudanca(r, ['21:00', '09:00'], new Date())).toBe(null);
+    expect(horariosAntesDaMudanca({ ...r, inicio: null }, ['08:00'], new Date())).toBe(null);
+  });
+
+  test('última dose: aviso diz que é a última (e o segundo aviso também)', () => {
+    const r = r12({ inicio: '2026-12-23T09:00' });
+    const avisos = lembretesDeRemedios([r], [ana], new Date(2026, 11, 27, 12, 0));
+    const ultima = avisos.find((a) => a.id === 'remedios:r1:2026-12-27T21:00');
+    expect(ultima.corpo).toBe('Última dose do tratamento · 5 ml · dose das 21:00');
+    expect(avisos.find((a) => a.id === 'remedios:r1:2026-12-27T21:00:2').corpo).toBe('A última dose (das 21:00) ainda não foi marcada.');
+    const discreto = lembretesDeRemedios([{ ...r, mostrarNome: false }], [ana], new Date(2026, 11, 27, 12, 0));
+    expect(discreto.find((a) => a.id === 'remedios:r1:2026-12-27T21:00').corpo).toBe('Última dose do tratamento, das 21:00');
+    // contínuo nunca tem última dose
+    const cont = lembretesDeRemedios([r12({ continuo: true, dias: null })], [ana], new Date(2026, 11, 27, 12, 0));
+    expect(cont.some((a) => /Última/.test(a.corpo))).toBe(false);
+  });
+
+  test('resumo do Histórico: tomadas, puladas e sem marcar', () => {
+    const tomadas = {};
+    ['2026-12-19T09:00', '2026-12-19T21:00', '2026-12-20T09:00', '2026-12-20T21:00', '2026-12-21T09:00', '2026-12-21T21:00', '2026-12-22T09:00', '2026-12-22T21:00'].forEach((k) => {
+      tomadas[k] = { em: k };
+    });
+    tomadas['2026-12-23T09:00'] = { pulou: true };
+    const r = r12({ tomadas });
+    expect(resumoDoTratamento(r)).toEqual({ previstas: 10, tomou: 8, pulou: 1, semMarcar: 1 });
+    expect(textoResumoDoTratamento(r, false)).toBe('Tomou 8 de 10 doses · 1 pulada · 1 sem marcar');
+    // parou no meio: conta até o "Parei"
+    expect(resumoDoTratamento({ ...r, parouEm: '2026-12-20T12:00' })).toEqual({ previstas: 3, tomou: 3, pulou: 0, semMarcar: 0 });
+    expect(textoResumoDoTratamento({ ...r, parouEm: '2026-12-20T12:00' }, true)).toBe('Tomei 3 de 3 doses');
+    expect(resumoDoTratamento(r12({ continuo: true, dias: null }))).toBe(null);
+  });
+
+  test('Central de Avisos: um card por pessoa com dose sem marcar (7 dias)', () => {
+    const bia = { id: 'b', nome: 'Bia', ativo: true };
+    const lista = [r12(), { ...r12(), id: 'r2', nome: 'Dipirona', membroId: 'b', tomadas: { '2026-12-19T09:00': { em: 'x' } } }];
+    expect(remediosDoSino(lista, [ana, bia], new Date(2026, 11, 19, 22, 0))).toEqual([
+      { id: 'remedios-a', membroId: 'a', nomeMembro: 'Ana', texto: '2 doses sem marcar · Amoxicilina' },
+      { id: 'remedios-b', membroId: 'b', nomeMembro: 'Bia', texto: '1 dose sem marcar · Dipirona' },
+    ]);
+    expect(remediosDoSino(lista, [{ ...ana, ativo: false }], new Date(2026, 11, 19, 22, 0))).toEqual([]);
   });
 });
 

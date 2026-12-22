@@ -517,6 +517,13 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   1.23.5 (junto com a 1.23.4, 2026-12-22, a testar): "Dose 3 de 10" na linha de cada dose (`numeroDaDose`, conta a 1ª
   mesmo fora do horário); "Já estou tomando" marca como tomadas, no horário previsto, as doses que já passaram
   (`tomadasAteAgora`, só dentro dos 90 dias guardados).
+  1.23.6 (junto com 1.23.4/1.23.5, 2026-12-22, a testar — itens A–E aprovados pelo usuário): aviso da última dose
+  ("Última dose do tratamento", também no segundo aviso; `ehUltimaDose`) e "(última)" na lista; resumo no Histórico
+  ("Tomou 9 de 10 doses · 1 pulada · 1 sem marcar", `resumoDoTratamento`); mudar horários no meio vale só dali em
+  diante (`horariosAntes: [{ate, horarios}]`, `horariosEm`, decisão do usuário 2026-12-22); remédios antigos (sem
+  `primeiraForaDoHorario`) deduzem a 1ª fora do horário (`primeiraForaDoHorario(r)`: hora ≠ horário, ≠ 00:00, sem
+  dose tomada nessa hora); seção Remédios na Central de Avisos (`remediosDoSino`, `ItemAvisoRemedio`, não conta no
+  número do sino).
 - **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até

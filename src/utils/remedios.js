@@ -17,6 +17,10 @@ import { isMembroProprietario } from './membros';
 //   primeiraForaDoHorario: true | ausente (1.23.3) — no "Comecei", a 1ª dose
 //     foi fora dos horários e a pessoa manteve os horários: ela conta como
 //     uma das doses do tratamento (sem isso sobrava uma dose no fim).
+//   horariosAntes: [{ ate: 'aaaa-mm-ddThh:mm', horarios: [...] }] | ausente (1.23.6)
+//     — horários de antes de uma mudança no meio do tratamento: valem até
+//     `ate`; os de `horarios` valem dali em diante (decisão do usuário
+//     2026-12-22: mudar os horários não mexe nas doses que já passaram).
 //
 // Decisões do usuário (2026-12-19): informa de quantas em quantas horas, a
 // dose, por quanto tempo e quando começa; o app sugere os horários (12/12 h →
@@ -101,6 +105,33 @@ export function intervaloDoTexto(texto) {
   return INTERVALOS.includes(n) ? n : null;
 }
 
+// Horários em vigor num momento (1.23.6): os de antes de cada mudança valem
+// até ela; depois, os atuais.
+export function horariosEm(r, quando) {
+  const s = paraDataHora(quando);
+  const antes = (r.horariosAntes || []).filter((h) => s < h.ate).sort((a, b) => a.ate.localeCompare(b.ate))[0];
+  return antes ? antes.horarios : r.horarios || [];
+}
+const todasAsHoras = (r) => [...new Set([...(r.horarios || []), ...(r.horariosAntes || []).flatMap((h) => h.horarios)])].sort();
+
+// Mudança de horários num remédio já começado: guarda os de antes (até agora).
+export function horariosAntesDaMudanca(r, novos, agora) {
+  const iguais = [...(r.horarios || [])].sort().join() === [...(novos || [])].sort().join();
+  if (!r.inicio || iguais || !r.horarios?.length) return r.horariosAntes || null;
+  return [...(r.horariosAntes || []), { ate: paraDataHora(agora), horarios: r.horarios }];
+}
+
+// A 1ª dose foi fora dos horários? Gravado desde a 1.23.3; nos de antes, o
+// app deduz (1.23.6): começou numa hora que não é horário (nem meia-noite, do
+// "Já estou tomando" antigo) e nenhuma dose marcada foi tomada nessa hora.
+export function primeiraForaDoHorario(r) {
+  if (typeof r.primeiraForaDoHorario === 'boolean') return r.primeiraForaDoHorario;
+  if (!r.inicio || r.continuo) return false;
+  const hora = r.inicio.slice(11);
+  if (hora === '00:00' || horariosEm(r, deDataHora(r.inicio)).includes(hora)) return false;
+  return !Object.values(r.tomadas || {}).some((m) => m?.em === r.inicio);
+}
+
 // Total de doses de um tratamento por tempo: dias × doses por dia (5 dias de
 // 12 em 12 h = 10 doses). Sem horários ou contínuo: null.
 export const totalDeDoses = (r) => (r.continuo || !r.dias || !r.horarios?.length ? null : r.dias * r.horarios.length);
@@ -114,13 +145,13 @@ export function fimDoTratamento(r) {
   const inicio = deDataHora(r.inicio);
   const total = totalDeDoses(r);
   if (!total) return somarDias(inicio, r.dias);
-  let faltam = total - (r.primeiraForaDoHorario ? 1 : 0);
+  let faltam = total - (primeiraForaDoHorario(r) ? 1 : 0);
   if (faltam <= 0) return new Date(inicio.getTime() + 60000);
-  const horarios = [...r.horarios].sort();
+  const horas = todasAsHoras(r);
   for (let dia = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()); ; dia = somarDias(dia, 1)) {
-    for (const hora of horarios) {
+    for (const hora of horas) {
       const quando = deDataHora(`${normalizarParaISO(dia)}T${hora}`);
-      if (quando < inicio) continue;
+      if (quando < inicio || !horariosEm(r, quando).includes(hora)) continue;
       faltam -= 1;
       if (faltam === 0) return new Date(quando.getTime() + 60000);
     }
@@ -169,10 +200,11 @@ export function dosesEntre(r, de, ate) {
   const parou = r.parouEm ? deDataHora(r.parouEm) : null;
   const limite = [ate, fim, parou].filter(Boolean).reduce((a, b) => (a < b ? a : b));
   const doses = [];
+  const horas = todasAsHoras(r);
   for (let dia = new Date(de.getFullYear(), de.getMonth(), de.getDate()); dia < limite; dia = somarDias(dia, 1)) {
-    r.horarios.forEach((hora) => {
+    horas.forEach((hora) => {
       const quando = deDataHora(`${normalizarParaISO(dia)}T${hora}`);
-      if (quando < de || quando >= limite || quando < inicio) return;
+      if (quando < de || quando >= limite || quando < inicio || !horariosEm(r, quando).includes(hora)) return;
       const chave = paraDataHora(quando);
       doses.push({ chave, hora, quando, marca: r.tomadas?.[chave] || null });
     });
@@ -214,9 +246,29 @@ export const podeAvancarSemana = (domingo, agora) => diaNoAlcance(somarDias(domi
 // Bolinha laranja na aba Remédios: alguma dose dos últimos 7 dias (hoje
 // incluído) que já passou e não foi marcada. Só 7 dias para não virar aviso
 // eterno por uma dose esquecida há muito tempo.
-export function temDoseSemMarcar(remedios, agora) {
+const dosesSemMarcar = (r, agora) => {
   const de = somarDias(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), -6);
-  return (remedios || []).some((r) => dosesEntre(r, de, agora).some((d) => !d.marca));
+  return dosesEntre(r, de, agora).filter((d) => !d.marca);
+};
+export const temDoseSemMarcar = (remedios, agora) => (remedios || []).some((r) => dosesSemMarcar(r, agora).length > 0);
+
+// Central de Avisos (1.23.6): um card por pessoa com dose dos últimos 7 dias
+// sem marcar — "2 doses sem marcar · Amoxicilina". Não conta no número do
+// sino (como as vacinas por pessoa); some ao marcar.
+export function remediosDoSino(remedios, membros, agora) {
+  return (membros || [])
+    .filter((m) => m.ativo !== false)
+    .map((m) => {
+      const pendentes = (remedios || [])
+        .filter((r) => r.membroId === m.id)
+        .map((r) => ({ r, n: dosesSemMarcar(r, agora).length }))
+        .filter((x) => x.n > 0);
+      const n = pendentes.reduce((a, x) => a + x.n, 0);
+      if (!n) return null;
+      const nomes = pendentes.map((x) => x.r.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      return { id: `remedios-${m.id}`, membroId: m.id, nomeMembro: m.nome, texto: `${n} ${n === 1 ? 'dose' : 'doses'} sem marcar · ${nomes.join(', ')}` };
+    })
+    .filter(Boolean);
 }
 
 // Cor do quadradinho: null (sem dose), 'faltou' (dose que já passou sem
@@ -249,8 +301,36 @@ export function numeroDaDose(r, chave) {
   const total = totalDeDoses(r);
   if (!total || !r.inicio) return null;
   const quando = deDataHora(chave);
-  const n = dosesEntre(r, deDataHora(r.inicio), new Date(quando.getTime() + 60000)).length + (r.primeiraForaDoHorario ? 1 : 0);
+  const n = dosesEntre(r, deDataHora(r.inicio), new Date(quando.getTime() + 60000)).length + (primeiraForaDoHorario(r) ? 1 : 0);
   return n >= 1 && n <= total ? { n, total } : null;
+}
+export const ehUltimaDose = (r, chave) => {
+  const x = numeroDaDose(r, chave);
+  return !!x && x.n === x.total;
+};
+
+// Resumo de um tratamento por tempo (1.23.6, cartão do Histórico): doses
+// previstas até o fim (ou até o "Parei"), quantas tomadas, puladas e sem
+// marcar. A 1ª fora do horário conta como tomada. Contínuo: null.
+export function resumoDoTratamento(r) {
+  if (r.continuo || !r.inicio || !totalDeDoses(r)) return null;
+  const doses = dosesEntre(r, deDataHora(r.inicio), deDataHora('2999-01-01T00:00'));
+  const extra = primeiraForaDoHorario(r) ? 1 : 0;
+  const tomou = doses.filter((d) => d.marca?.em).length + extra;
+  const pulou = doses.filter((d) => d.marca?.pulou).length;
+  return { previstas: doses.length + extra, tomou, pulou, semMarcar: doses.length + extra - tomou - pulou };
+}
+// "Tomou 9 de 10 doses · 1 pulada · 1 sem marcar"
+export function textoResumoDoTratamento(r, proprio) {
+  const x = resumoDoTratamento(r);
+  if (!x || !x.previstas) return null;
+  return [
+    `${verbos(proprio).tomei} ${x.tomou} de ${x.previstas} ${x.previstas === 1 ? 'dose' : 'doses'}`,
+    x.pulou && `${x.pulou} ${x.pulou === 1 ? 'pulada' : 'puladas'}`,
+    x.semMarcar && `${x.semMarcar} sem marcar`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // "Já estou tomando" (1.23.5): as doses previstas que já passaram contam como
@@ -374,9 +454,15 @@ export const LIMITE_LEMBRETES_REMEDIOS = 24;
 export const CATEGORIA_REMEDIO = 'remedio'; // botão "Tomei" (dono da conta)
 export const CATEGORIA_REMEDIO_OUTRO = 'remedioOutro'; // botão "Tomou" (outra pessoa)
 
-function textos(r, membro, hora) {
+// `ultima` (1.23.6, pedido do usuário): a última dose do tratamento avisa que é a última.
+function textos(r, membro, hora, ultima = false) {
   const titulo = r.mostrarNome === false ? `${membro.nome}: hora do remédio` : `${membro.nome}: ${r.nome}`;
-  const corpo = r.mostrarNome === false ? `Dose das ${hora}` : [r.dose, `dose das ${hora}`].filter(Boolean).join(' · ');
+  const corpo =
+    r.mostrarNome === false
+      ? ultima
+        ? `Última dose do tratamento, das ${hora}`
+        : `Dose das ${hora}`
+      : [ultima && 'Última dose do tratamento', r.dose, `dose das ${hora}`].filter(Boolean).join(' · ');
   return { titulo, corpo };
 }
 
@@ -398,7 +484,7 @@ export function lembretesDeRemedios(remedios, membros, agora) {
     } else {
       dosesEntre(r, agora, deDataHora('2999-01-01T00:00')).forEach((d) => {
         if (d.marca) return;
-        unicos.push({ id: `${PREFIXO_REMEDIOS}${r.id}:${d.chave}`, quando: d.quando, ...textos(r, membro, d.hora), dados: dados(d.hora, d.chave), categoria });
+        unicos.push({ id: `${PREFIXO_REMEDIOS}${r.id}:${d.chave}`, quando: d.quando, ...textos(r, membro, d.hora, ehUltimaDose(r, d.chave)), dados: dados(d.hora, d.chave), categoria });
       });
     }
     // Segundo aviso das doses das próximas 24 h (e da que acabou de passar).
@@ -410,7 +496,7 @@ export function lembretesDeRemedios(remedios, membros, agora) {
         id: `${PREFIXO_REMEDIOS}${r.id}:${d.chave}:2`,
         quando,
         titulo: r.mostrarNome === false ? `${membro.nome}: hora do remédio` : `${membro.nome}: ${r.nome}`,
-        corpo: `A dose das ${d.hora} ainda não foi marcada.`,
+        corpo: !r.continuo && ehUltimaDose(r, d.chave) ? `A última dose (das ${d.hora}) ainda não foi marcada.` : `A dose das ${d.hora} ainda não foi marcada.`,
         dados: dados(d.hora, d.chave),
         categoria,
       });

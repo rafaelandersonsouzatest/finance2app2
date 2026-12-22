@@ -27,6 +27,8 @@ import {
   paraDataHora,
   deDataHora,
   numeroDaDose,
+  horariosAntesDaMudanca,
+  textoResumoDoTratamento,
   tomadasAteAgora,
   verbos,
 } from '../../utils/remedios';
@@ -95,7 +97,9 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
     setForm((f) => ({ ...f, visivel: false }));
     tentar(async () => {
       if (r) {
-        await aoAtualizar(r.id, dados);
+        // Horários mudados no meio do tratamento: os de antes valem até agora.
+        const horariosAntes = horariosAntesDaMudanca(r, dados.horarios, new Date());
+        await aoAtualizar(r.id, horariosAntes ? { ...dados, horariosAntes } : dados);
         return;
       }
       // Já tomando: começa na 1ª dose informada (marca-a se cai num horário;
@@ -170,7 +174,7 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
               {d.hora} · {d.remedio.nome}
             </Text>
             <Text style={globalStyles.itemCardSubtitle}>
-              {numero ? `Dose ${numero.n} de ${numero.total} · ${sub}` : sub}
+              {numero ? `Dose ${numero.n} de ${numero.total}${numero.n === numero.total ? ' (última)' : ''} · ${sub}` : sub}
             </Text>
           </View>
           {!d.marca && passou && (
@@ -342,6 +346,9 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
                   <Text style={globalStyles.itemCardSubtitle}>
                     {[textoPeriodo(r), r.parouEm ? 'Parou' : 'Terminou'].filter(Boolean).join(' · ')}
                   </Text>
+                  {!!textoResumoDoTratamento(r, proprio) && (
+                    <Text style={globalStyles.itemCardSubtitle}>{textoResumoDoTratamento(r, proprio)}</Text>
+                  )}
                 </TouchableOpacity>
               ))}
             </>

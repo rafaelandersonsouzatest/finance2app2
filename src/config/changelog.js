@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.6',
+    data: '2026-12-22',
+    texto: 'Remédios: o aviso da última dose diz que é a última ("Última dose do tratamento"), e na lista ela aparece como "(última)". Quando o tratamento acaba, o cartão no Histórico mostra como foi: "Tomou 9 de 10 doses · 1 pulada". Mudar os horários no meio do tratamento agora vale só dali em diante — as doses que já passaram continuam nos horários antigos. Nos Avisos (o sino), a nova seção Remédios mostra quem tem dose dos últimos 7 dias sem marcar. E os remédios começados fora do horário antes da 1.23.3 também deixaram de ter uma dose a mais no fim.',
+  },
+  {
     versao: '1.23.5',
     data: '2026-12-22',
     texto: 'Remédios: cada dose de um tratamento por tempo mostra qual é ("Dose 3 de 10"). E ao cadastrar um remédio que você já está tomando, as doses que já passaram entram como tomadas, no horário previsto — se pulou alguma, é só tocar nela e desmarcar.',

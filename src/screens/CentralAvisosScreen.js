@@ -16,6 +16,7 @@ import ItemAvisoCartao from '../components/ItemAvisoCartao';
 import { useAvisos } from '../hooks/useAvisos';
 import ItemAvisoSaude from '../components/ItemAvisoSaude';
 import ItemAvisoVacina from '../components/ItemAvisoVacina';
+import ItemAvisoRemedio from '../components/ItemAvisoRemedio';
 import { useLembretes } from '../contexts/LembretesContext';
 import { normalizarParaISO } from '../utils/formatarData';
 import AlertaModal from '../components/AlertaModal';
@@ -86,7 +87,9 @@ export default function CentralAvisosScreen() {
   const avisosCartao = avisos.filter((a) => a.tipo === 'cartaoCorrigido' || a.tipo === 'cartaoConferir');
   // Saúde (1.22.1): consultas e exames de hoje e de amanhã — do LembretesContext.
   const navigation = useNavigation();
-  const { saudeHoje, saudeAmanha, vacinasPessoas, vacinasParticulares, dispensarParticular, vencidosAnteriores } = useLembretes();
+  const { saudeHoje, saudeAmanha, vacinasPessoas, vacinasParticulares, remediosPessoas, dispensarParticular, vencidosAnteriores } =
+    useLembretes();
+  const abrirRemedios = (item) => navigation.navigate('MembroSaude', { membroId: item.membroId, aba: 'remedios' });
   const saude = [...saudeHoje, ...saudeAmanha];
   // Vacinas (1.22.5): pendências por pessoa e recomendadas da rede particular.
   const vacinas = [...vacinasParticulares.map((v) => ({ ...v, particular: true })), ...vacinasPessoas];
@@ -209,6 +212,16 @@ export default function CentralAvisosScreen() {
               aoDispensar={dispensarParticular}
             />
           )}
+        />
+      )}
+
+      {/* 1.23.6: doses de remédio dos últimos 7 dias sem marcar, por pessoa. */}
+      {remediosPessoas.length > 0 && (
+        <Secao
+          titulo="Remédios"
+          eventos={remediosPessoas}
+          textoVazio=""
+          renderItem={(item) => <ItemAvisoRemedio key={item.id} item={item} aoAbrir={abrirRemedios} />}
         />
       )}
 
