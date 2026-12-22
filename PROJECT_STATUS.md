@@ -544,7 +544,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
 - **Próximas entregas:** com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
 
-## 5.7 Módulo Hábitos (🚧 1.24.0, 2026-12-22, para todos, NÃO publicada — a testar)
+## 5.7 Módulo Hábitos (🚧 1.24.0, PUBLICADA 2026-12-22 nos 3, `db87e8c`, para todos — a testar)
 
 Decisões do usuário (2026-12-22): só o usuário principal (sem membros), para todos (fora do `EM_TESTE`), abre na
 Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra na exclusão de conta).
