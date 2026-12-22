@@ -508,7 +508,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   Conserto: "Comecei" fora dos horários + manter horários dava 1 dose a mais — agora grava
   `primeiraForaDoHorario: true` e `fimDoTratamento` recua para antes da última prevista (remédios antigos sem o
   campo ficam como eram). Regras: `dosesDoDia`/`resumoDoDia`/`diaNoAlcance`/`ultimaDose` em `utils/remedios.js`.
-  1.23.4 (publicação junto com a 1.23.5, a testar — pedido do usuário 2026-12-22): fim do tratamento contado em DOSES
+  1.23.4 (PUBLICADA 2026-12-22 nos 3 junto com 1.23.5 e 1.23.6, `c58db28`, a testar — pedido do usuário 2026-12-22): fim do tratamento contado em DOSES
   a partir da 1ª (`totalDeDoses` = dias × horários por dia; `fimDoTratamento` = 1 min depois da última; a 1ª fora
   do horário conta como uma), o remédio vai para o Histórico logo depois da última dose; cartão "10 doses · até
   qui, 24/12 às 09:00"; cadastro mostra "= 10 doses" e "Já estou tomando" pede a hora da 1ª dose (mesma regra do
@@ -517,7 +517,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   1.23.5 (junto com a 1.23.4, 2026-12-22, a testar): "Dose 3 de 10" na linha de cada dose (`numeroDaDose`, conta a 1ª
   mesmo fora do horário); "Já estou tomando" marca como tomadas, no horário previsto, as doses que já passaram
   (`tomadasAteAgora`, só dentro dos 90 dias guardados).
-  1.23.6 (junto com 1.23.4/1.23.5, 2026-12-22, a testar — itens A–E aprovados pelo usuário): aviso da última dose
+  1.23.6 (PUBLICADA 2026-12-22 nos 3, `c58db28`, a testar — itens A–E aprovados pelo usuário): aviso da última dose
   ("Última dose do tratamento", também no segundo aviso; `ehUltimaDose`) e "(última)" na lista; resumo no Histórico
   ("Tomou 9 de 10 doses · 1 pulada · 1 sem marcar", `resumoDoTratamento`); mudar horários no meio vale só dali em
   diante (`horariosAntes: [{ate, horarios}]`, `horariosEm`, decisão do usuário 2026-12-22); remédios antigos (sem
