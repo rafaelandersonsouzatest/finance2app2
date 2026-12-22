@@ -26,6 +26,8 @@ import {
   textoPeriodo,
   paraDataHora,
   deDataHora,
+  numeroDaDose,
+  tomadasAteAgora,
   verbos,
 } from '../../utils/remedios';
 import { normalizarParaISO } from '../../utils/formatarData';
@@ -98,8 +100,9 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
       }
       // Já tomando: começa na 1ª dose informada (marca-a se cai num horário;
       // se não, ela conta como uma das doses — mesma regra do "Comecei").
+      // As doses que já passaram entram como tomadas (tomadasAteAgora).
       const comeco = jaTomandoDesde ? dadosDoComeco(dados, deDataHora(jaTomandoDesde), false) : null;
-      await aoCriar({
+      const novo = {
         ...dados,
         membroId,
         inicio: null,
@@ -107,7 +110,8 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         consultaId: null,
         tomadas: {},
         ...(comeco && (dados.continuo || !dados.horarios.length ? { inicio: jaTomandoDesde } : comeco)),
-      });
+      };
+      await aoCriar({ ...novo, tomadas: tomadasAteAgora(novo, new Date()) });
       if (jaTomandoDesde) pedirPermissaoSeNuncaPediu();
     });
   };
@@ -148,6 +152,7 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         : passou
           ? 'Não marcada'
           : d.remedio.dose || (futuro ? 'Prevista' : 'Mais tarde');
+    const numero = numeroDaDose(d.remedio, d.chave);
     return (
       <TouchableOpacity
         key={`${d.remedio.id}-${d.chave}`}
@@ -164,7 +169,9 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
             <Text style={globalStyles.itemCardTitle}>
               {d.hora} · {d.remedio.nome}
             </Text>
-            <Text style={globalStyles.itemCardSubtitle}>{sub}</Text>
+            <Text style={globalStyles.itemCardSubtitle}>
+              {numero ? `Dose ${numero.n} de ${numero.total} · ${sub}` : sub}
+            </Text>
           </View>
           {!d.marca && passou && (
             <TouchableOpacity

@@ -243,6 +243,30 @@ export function textoDaSemana(domingo) {
   return `${ini} a ${dataBR(sabado)}`;
 }
 
+// "Dose 3 de 10" (1.23.5): posição da dose prevista `chave` no tratamento por
+// tempo, contando a 1ª (mesmo a fora do horário). Contínuo/sem total: null.
+export function numeroDaDose(r, chave) {
+  const total = totalDeDoses(r);
+  if (!total || !r.inicio) return null;
+  const quando = deDataHora(chave);
+  const n = dosesEntre(r, deDataHora(r.inicio), new Date(quando.getTime() + 60000)).length + (r.primeiraForaDoHorario ? 1 : 0);
+  return n >= 1 && n <= total ? { n, total } : null;
+}
+
+// "Já estou tomando" (1.23.5): as doses previstas que já passaram contam como
+// tomadas no horário previsto (a pessoa disse que está tomando; dá para
+// desmarcar). Só as dos últimos DIAS_DE_MARCACOES, que é o que fica guardado.
+export function tomadasAteAgora(r, agora) {
+  if (!r.inicio) return r.tomadas || {};
+  const de = deDataHora(r.inicio);
+  const corte = somarDias(agora, -(DIAS_DE_MARCACOES - 1));
+  const tomadas = { ...(r.tomadas || {}) };
+  dosesEntre(r, de > corte ? de : corte, agora).forEach((d) => {
+    if (!tomadas[d.chave]) tomadas[d.chave] = { em: d.chave };
+  });
+  return tomadas;
+}
+
 // Marca uma dose: `marca` = { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } | null (desmarca).
 // Limpa as marcações antigas.
 export function comMarca(r, chave, marca, agora) {

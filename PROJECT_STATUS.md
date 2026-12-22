@@ -508,12 +508,15 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   Conserto: "Comecei" fora dos horários + manter horários dava 1 dose a mais — agora grava
   `primeiraForaDoHorario: true` e `fimDoTratamento` recua para antes da última prevista (remédios antigos sem o
   campo ficam como eram). Regras: `dosesDoDia`/`resumoDoDia`/`diaNoAlcance`/`ultimaDose` em `utils/remedios.js`.
-  1.23.4 (PUBLICADA 2026-12-22 nos 3, a testar — pedido do usuário 2026-12-22): fim do tratamento contado em DOSES
+  1.23.4 (publicação junto com a 1.23.5, a testar — pedido do usuário 2026-12-22): fim do tratamento contado em DOSES
   a partir da 1ª (`totalDeDoses` = dias × horários por dia; `fimDoTratamento` = 1 min depois da última; a 1ª fora
   do horário conta como uma), o remédio vai para o Histórico logo depois da última dose; cartão "10 doses · até
   qui, 24/12 às 09:00"; cadastro mostra "= 10 doses" e "Já estou tomando" pede a hora da 1ª dose (mesma regra do
   "Comecei", via `dadosDoComeco`; contínuo continua meia-noite); bolinha laranja também no cartão da pessoa na
   SaudeScreen (`temDoseSemMarcar`, useRemedios na tela).
+  1.23.5 (junto com a 1.23.4, 2026-12-22, a testar): "Dose 3 de 10" na linha de cada dose (`numeroDaDose`, conta a 1ª
+  mesmo fora do horário); "Já estou tomando" marca como tomadas, no horário previsto, as doses que já passaram
+  (`tomadasAteAgora`, só dentro dos 90 dias guardados).
 - **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até

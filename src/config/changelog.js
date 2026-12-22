@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.5',
+    data: '2026-12-22',
+    texto: 'Remédios: cada dose de um tratamento por tempo mostra qual é ("Dose 3 de 10"). E ao cadastrar um remédio que você já está tomando, as doses que já passaram entram como tomadas, no horário previsto — se pulou alguma, é só tocar nela e desmarcar.',
+  },
+  {
     versao: '1.23.4',
     data: '2026-12-22',
     texto: 'Remédios: o fim do tratamento agora é contado em doses, a partir da 1ª — 5 dias de 12 em 12 h são 10 doses, e o cartão mostra quantas são e quando é a última ("10 doses · até qui, 24/12 às 09:00"). Assim que a última dose passa, o remédio vai para o Histórico. No cadastro, ao lado dos dias aparece o total de doses, e em "Já estou tomando" dá para dizer a hora da 1ª dose. E o cartão da pessoa, na tela da Saúde, ganha a bolinha laranja quando ela tem dose dos últimos 7 dias sem marcar.',

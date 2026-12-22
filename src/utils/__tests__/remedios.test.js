@@ -11,6 +11,8 @@ import {
   dosesDeHoje,
   dosesDoDia,
   totalDeDoses,
+  numeroDaDose,
+  tomadasAteAgora,
   ultimaDose,
   inicioDaSemana,
   diaNoAlcance,
@@ -234,6 +236,31 @@ describe('remédios: "Comecei"', () => {
     // dose única fora do horário: acaba nela
     const unica = { ...r, dias: 1, horarios: ['09:00'], intervalo: 24, ...dadosDoComeco({ ...r, horarios: ['09:00'] }, new Date(2026, 11, 19, 15, 0), false) };
     expect(ultimaDose(unica)).toEqual(new Date(2026, 11, 19, 15, 0));
+  });
+
+  test('"Dose 3 de 10": conta a 1ª, mesmo fora do horário', () => {
+    const r = antibiotico({ intervalo: 12, horarios: ['09:00', '21:00'], dias: 5, inicio: null });
+    const noite = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 19, 21, 0), false) };
+    expect(numeroDaDose(noite, '2026-12-19T21:00')).toEqual({ n: 1, total: 10 });
+    expect(numeroDaDose(noite, '2026-12-20T21:00')).toEqual({ n: 3, total: 10 });
+    expect(numeroDaDose(noite, '2026-12-24T09:00')).toEqual({ n: 10, total: 10 });
+    const tarde = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 19, 15, 0), false) };
+    expect(numeroDaDose(tarde, '2026-12-19T21:00')).toEqual({ n: 2, total: 10 });
+    expect(numeroDaDose(antibiotico({ continuo: true, dias: null }), '2026-12-20T06:00')).toBe(null);
+  });
+
+  test('"Já estou tomando": doses que já passaram entram como tomadas no horário previsto', () => {
+    const r = antibiotico({ intervalo: 12, horarios: ['09:00', '21:00'], dias: 5, inicio: null });
+    const ja = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 19, 9, 0), false) };
+    const tomadas = tomadasAteAgora(ja, new Date(2026, 11, 20, 12, 0));
+    expect(tomadas).toEqual({
+      '2026-12-19T09:00': { em: '2026-12-19T09:00' },
+      '2026-12-19T21:00': { em: '2026-12-19T21:00' },
+      '2026-12-20T09:00': { em: '2026-12-20T09:00' },
+    });
+    // contínuo desde muito tempo: só o que fica guardado (dentro dos 90 dias)
+    const cont = antibiotico({ continuo: true, dias: null, horarios: ['09:00'], inicio: '2020-01-01T00:00' });
+    expect(Object.keys(tomadasAteAgora(cont, new Date(2026, 11, 20, 12, 0)))).toHaveLength(89);
   });
 
   test('1ª dose no horário: tratamento termina exatamente na última dose', () => {
