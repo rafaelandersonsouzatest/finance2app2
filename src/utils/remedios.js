@@ -13,7 +13,10 @@ import { isMembroProprietario } from './membros';
 //   parouEm: 'aaaa-mm-ddThh:mm' | null ("Parei de usar"),
 //   consultaId / receitadoId | null (veio do "Como foi?" de uma consulta),
 //   copiadoDaFicha: id do remédio na ficha antiga | null,
-//   tomadas: { 'aaaa-mm-ddThh:mm' (dose PREVISTA): { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } }
+//   tomadas: { 'aaaa-mm-ddThh:mm' (dose PREVISTA): { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } },
+//   primeiraForaDoHorario: true | ausente (1.23.3) — no "Comecei", a 1ª dose
+//     foi fora dos horários e a pessoa manteve os horários: ela conta como
+//     uma das doses do tratamento (sem isso sobrava uma dose no fim).
 //
 // Decisões do usuário (2026-12-19): informa de quantas em quantas horas, a
 // dose, por quanto tempo e quando começa; o app sugere os horários (12/12 h →
@@ -79,6 +82,7 @@ const somarDias = (d, dias) => {
   return x;
 };
 const dataBR = (d) => `${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)}`;
+const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 // "7 dias", "2 semanas", "1 mês", "10" → dias (texto do "Como foi?").
 export function diasDoTexto(texto) {
@@ -97,10 +101,20 @@ export function intervaloDoTexto(texto) {
   return INTERVALOS.includes(n) ? n : null;
 }
 
-// Fim do tratamento (exclusivo): início + N dias. Contínuo ou não começado: null.
+// Fim do tratamento (exclusivo): início + N dias — N dias de doses. Se a 1ª
+// dose foi fora dos horários (primeiraForaDoHorario), ela já foi uma das
+// doses: o fim recua para antes da última dose prevista. Contínuo ou não
+// começado: null.
 export function fimDoTratamento(r) {
   if (r.continuo || !r.inicio || !r.dias) return null;
-  return somarDias(deDataHora(r.inicio), r.dias);
+  const fim = somarDias(deDataHora(r.inicio), r.dias);
+  if (!r.primeiraForaDoHorario || !r.horarios?.length) return fim;
+  const ontem = normalizarParaISO(somarDias(fim, -1));
+  const antes = [ontem, normalizarParaISO(fim)]
+    .flatMap((dia) => r.horarios.map((h) => deDataHora(`${dia}T${h}`)))
+    .filter((q) => q < fim)
+    .sort((a, b) => b - a)[0];
+  return antes || fim;
 }
 
 // 'naoComecou' | 'emUso' | 'terminou' | 'parou'
@@ -112,16 +126,27 @@ export function situacaoDoRemedio(r, agora) {
 }
 export const estaNaLista = (r, agora) => ['naoComecou', 'emUso'].includes(situacaoDoRemedio(r, agora));
 
-// "Até 26/12" (último dia com dose), "Uso contínuo", "Por 7 dias".
+// Última dose prevista (Date) de um tratamento por tempo já começado, ou null.
+export function ultimaDose(r) {
+  const fim = fimDoTratamento(r);
+  if (!fim || !r.horarios?.length) return null;
+  const doses = dosesEntre(r, somarDias(fim, -2), fim);
+  return doses.length ? doses[doses.length - 1].quando : null;
+}
+
+// "Até sáb, 26/12 às 06:00" (última dose; sem horários: "Até 26/12"),
+// "Uso contínuo", "Por 7 dias".
 export function textoDuracao(r) {
   if (r.continuo) return 'Uso contínuo';
   const fim = fimDoTratamento(r);
+  const ultima = ultimaDose(r);
+  if (ultima) return `Até ${DIAS_CURTOS[ultima.getDay()].toLowerCase()}, ${dataBR(ultima)} às ${paraDataHora(ultima).slice(11)}`;
   if (fim) return `Até ${dataBR(new Date(fim.getTime() - 60000))}`;
   return r.dias ? `Por ${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}` : 'Duração não informada';
 }
 export function textoPeriodo(r) {
   if (!r.inicio) return '';
-  const fim = r.parouEm ? deDataHora(r.parouEm) : fimDoTratamento(r);
+  const fim = r.parouEm ? deDataHora(r.parouEm) : ultimaDose(r) ? new Date(ultimaDose(r).getTime() + 60000) : fimDoTratamento(r);
   const ini = dataBR(deDataHora(r.inicio));
   return fim ? `${ini} a ${dataBR(new Date(fim.getTime() - 60000))}` : `Desde ${ini}`;
 }
@@ -145,12 +170,67 @@ export function dosesEntre(r, de, ate) {
   return doses.sort((a, b) => a.quando - b.quando);
 }
 
-// Doses de hoje de uma pessoa, de todos os remédios em uso, na ordem do dia.
-export function dosesDeHoje(remedios, agora) {
-  const zero = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+// Doses de um dia de uma pessoa, na ordem do dia. Pode receber todos os
+// remédios: os que terminaram ou pararam só têm doses nos dias em que estavam
+// em uso (dosesEntre corta no início, no fim e no "Parei").
+export function dosesDoDia(remedios, dia) {
+  const zero = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate());
   return (remedios || [])
     .flatMap((r) => dosesEntre(r, zero, somarDias(zero, 1)).map((d) => ({ ...d, remedio: r })))
     .sort((a, b) => a.quando - b.quando || a.remedio.nome.localeCompare(b.remedio.nome, 'pt-BR'));
+}
+export const dosesDeHoje = (remedios, agora) => dosesDoDia(remedios, agora);
+
+// ---------- Semana da aba (1.23.3): domingo a sábado ----------
+// Decisões do usuário (2026-12-22): semana de domingo a sábado; setinha para
+// semanas anteriores, com "Hoje" para voltar; o "Tomei" rápido num dia que já
+// passou marca no horário previsto da dose.
+export const inicioDaSemana = (d) => somarDias(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -d.getDay());
+export const diasDaSemana = (domingo) => Array.from({ length: 7 }, (_, k) => somarDias(domingo, k));
+export const somarSemanas = (domingo, n) => somarDias(domingo, 7 * n);
+
+// Dia que dá para abrir: para trás, só enquanto as marcações ficam guardadas
+// (DIAS_DE_MARCACOES) — antes disso tudo pareceria "não marcado"; para a
+// frente, o mesmo tanto (só para ver: dose futura não se marca).
+export function diaNoAlcance(dia, agora) {
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  const x = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate());
+  return x > somarDias(hoje, -DIAS_DE_MARCACOES) && x < somarDias(hoje, DIAS_DE_MARCACOES);
+}
+export const diaFuturo = (dia, agora) => normalizarParaISO(dia) > normalizarParaISO(agora);
+export const podeVoltarSemana = (domingo, agora) => diaNoAlcance(somarDias(domingo, -1), agora);
+export const podeAvancarSemana = (domingo, agora) => diaNoAlcance(somarDias(domingo, 7), agora);
+
+// Bolinha laranja na aba Remédios: alguma dose dos últimos 7 dias (hoje
+// incluído) que já passou e não foi marcada. Só 7 dias para não virar aviso
+// eterno por uma dose esquecida há muito tempo.
+export function temDoseSemMarcar(remedios, agora) {
+  const de = somarDias(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), -6);
+  return (remedios || []).some((r) => dosesEntre(r, de, agora).some((d) => !d.marca));
+}
+
+// Cor do quadradinho: null (sem dose), 'faltou' (dose que já passou sem
+// marcar), 'ok' (todas marcadas) ou 'aVir' (as que faltam ainda não chegaram).
+export function resumoDoDia(doses, agora) {
+  if (!doses?.length) return null;
+  if (doses.some((d) => !d.marca && d.quando <= agora)) return 'faltou';
+  return doses.every((d) => d.marca) ? 'ok' : 'aVir';
+}
+
+export const letraDoDia = (d) => DIAS_CURTOS[d.getDay()][0];
+// "Hoje", "Ontem", "Sex, 19/12"
+export function tituloDoDia(dia, agora) {
+  const hoje = normalizarParaISO(agora);
+  const iso = normalizarParaISO(dia);
+  if (iso === hoje) return 'Hoje';
+  if (iso === normalizarParaISO(somarDias(agora, -1))) return 'Ontem';
+  return `${DIAS_CURTOS[dia.getDay()]}, ${dataBR(dia)}`;
+}
+// "14 a 20/12", "28/12 a 03/01"
+export function textoDaSemana(domingo) {
+  const sabado = somarDias(domingo, 6);
+  const ini = domingo.getMonth() === sabado.getMonth() ? doisDigitos(domingo.getDate()) : dataBR(domingo);
+  return `${ini} a ${dataBR(sabado)}`;
 }
 
 // Marca uma dose: `marca` = { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } | null (desmarca).
@@ -180,9 +260,9 @@ export function dadosDoComeco(r, quando, seguir) {
   const hora = tomouEm.slice(11);
   const horarios = seguir && r.intervalo ? horariosAPartirDe(hora, r.intervalo) : r.horarios || [];
   const dose = seguir ? hora : horarioMaisPerto(horarios, hora);
-  if (!dose) return { inicio: tomouEm, horarios, tomadas: {} };
+  if (!dose) return { inicio: tomouEm, horarios, tomadas: {}, primeiraForaDoHorario: true };
   const chave = `${tomouEm.slice(0, 10)}T${dose}`;
-  return { inicio: chave < tomouEm ? chave : tomouEm, horarios, tomadas: { [chave]: { em: tomouEm } } };
+  return { inicio: chave < tomouEm ? chave : tomouEm, horarios, tomadas: { [chave]: { em: tomouEm } }, primeiraForaDoHorario: false };
 }
 
 // Remédios receitados no "Como foi?" → remédios novos da aba (ainda não

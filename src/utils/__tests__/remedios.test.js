@@ -9,6 +9,16 @@ import {
   textoDuracao,
   dosesEntre,
   dosesDeHoje,
+  dosesDoDia,
+  inicioDaSemana,
+  diaNoAlcance,
+  podeVoltarSemana,
+  podeAvancarSemana,
+  diaFuturo,
+  temDoseSemMarcar,
+  resumoDoDia,
+  tituloDoDia,
+  textoDaSemana,
   comMarca,
   horarioMaisPerto,
   dadosDoComeco,
@@ -63,7 +73,8 @@ describe('remédios: início, fim e doses', () => {
   test('fim = início + N dias; situação muda sozinha', () => {
     const r = antibiotico();
     expect(fimDoTratamento(r)).toEqual(new Date(2026, 11, 26, 14, 0));
-    expect(textoDuracao(r)).toBe('Até 26/12');
+    expect(textoDuracao(r)).toBe('Até sáb, 26/12 às 06:00');
+    expect(textoDuracao(antibiotico({ horarios: [] }))).toBe('Até 26/12');
     expect(situacaoDoRemedio(r, new Date(2026, 11, 20))).toBe('emUso');
     expect(situacaoDoRemedio(r, new Date(2026, 11, 26, 14, 0))).toBe('terminou');
     expect(situacaoDoRemedio(antibiotico({ inicio: null }), new Date())).toBe('naoComecou');
@@ -100,6 +111,76 @@ describe('remédios: início, fim e doses', () => {
   });
 });
 
+describe('remédios: semana da aba (domingo a sábado)', () => {
+  test('doses de um dia: nada antes do Comecei, nada depois do fim ou do Parei', () => {
+    const r = antibiotico();
+    expect(dosesDoDia([r], new Date(2026, 11, 18))).toEqual([]);
+    expect(dosesDoDia([r], new Date(2026, 11, 19)).map((d) => d.hora)).toEqual(['14:00', '22:00']);
+    expect(dosesDoDia([r], new Date(2026, 11, 26)).map((d) => d.hora)).toEqual(['06:00']);
+    expect(dosesDoDia([r], new Date(2026, 11, 27))).toEqual([]);
+    const parado = antibiotico({ parouEm: '2026-12-20T10:00' });
+    expect(dosesDoDia([parado], new Date(2026, 11, 20)).map((d) => d.hora)).toEqual(['06:00']);
+    expect(dosesDoDia([parado], new Date(2026, 11, 21))).toEqual([]);
+  });
+
+  test('remédio que já terminou continua aparecendo nos dias em que estava em uso', () => {
+    const r = antibiotico();
+    expect(situacaoDoRemedio(r, new Date(2026, 11, 30))).toBe('terminou');
+    expect(dosesDoDia([r], new Date(2026, 11, 22))).toHaveLength(3);
+  });
+
+  test('cor do dia: ok, faltou, a vir, sem dose', () => {
+    const tomou = { '2026-12-20T06:00': { em: '2026-12-20T06:10' }, '2026-12-20T14:00': { pulou: true }, '2026-12-20T22:00': { em: '2026-12-20T22:00' } };
+    const dia = new Date(2026, 11, 20);
+    const depois = new Date(2026, 11, 21, 8, 0);
+    expect(resumoDoDia(dosesDoDia([antibiotico({ tomadas: tomou })], dia), depois)).toBe('ok');
+    expect(resumoDoDia(dosesDoDia([antibiotico()], dia), depois)).toBe('faltou');
+    // dose que ainda não chegou não é atraso
+    const cedo = new Date(2026, 11, 20, 10, 0);
+    const soPrimeira = { '2026-12-20T06:00': { em: '2026-12-20T06:00' } };
+    expect(resumoDoDia(dosesDoDia([antibiotico({ tomadas: soPrimeira })], dia), cedo)).toBe('aVir');
+    expect(resumoDoDia(dosesDoDia([antibiotico()], new Date(2026, 11, 1)), depois)).toBe(null);
+  });
+
+  test('semana começa no domingo; abre até 90 dias para trás e para a frente', () => {
+    expect(inicioDaSemana(new Date(2026, 11, 22, 15, 0))).toEqual(new Date(2026, 11, 20));
+    expect(inicioDaSemana(new Date(2026, 11, 20, 8, 0))).toEqual(new Date(2026, 11, 20));
+    expect(inicioDaSemana(new Date(2026, 11, 26))).toEqual(new Date(2026, 11, 20));
+    const agora = new Date(2026, 11, 22, 15, 0);
+    expect(diaNoAlcance(new Date(2026, 11, 22), agora)).toBe(true);
+    expect(diaNoAlcance(new Date(2026, 11, 23), agora)).toBe(true); // futuro: só para ver
+    expect(diaFuturo(new Date(2026, 11, 23), agora)).toBe(true);
+    expect(diaFuturo(new Date(2026, 11, 22), agora)).toBe(false);
+    expect(diaNoAlcance(new Date(2027, 2, 21), agora)).toBe(true); // 89 dias à frente
+    expect(diaNoAlcance(new Date(2027, 2, 22), agora)).toBe(false); // 90 dias
+    expect(podeAvancarSemana(new Date(2026, 11, 20), agora)).toBe(true);
+    expect(podeAvancarSemana(new Date(2027, 2, 21), agora)).toBe(false);
+    expect(diaNoAlcance(new Date(2026, 8, 24), agora)).toBe(true); // 89 dias atrás
+    expect(diaNoAlcance(new Date(2026, 8, 23), agora)).toBe(false); // 90 dias: marcações já apagadas
+    expect(podeVoltarSemana(new Date(2026, 11, 20), agora)).toBe(true);
+    expect(podeVoltarSemana(new Date(2026, 8, 20), agora)).toBe(false);
+  });
+
+  test('bolinha da aba: dose sem marcar nos últimos 7 dias', () => {
+    const r = antibiotico();
+    expect(temDoseSemMarcar([r], new Date(2026, 11, 19, 13, 0))).toBe(false); // nada passou ainda
+    expect(temDoseSemMarcar([r], new Date(2026, 11, 19, 14, 30))).toBe(true);
+    const marcada = antibiotico({ tomadas: { '2026-12-19T14:00': { pulou: true } } });
+    expect(temDoseSemMarcar([marcada], new Date(2026, 11, 19, 21, 0))).toBe(false);
+    // esquecida há mais de 7 dias não conta mais
+    expect(temDoseSemMarcar([antibiotico({ dias: 1 })], new Date(2027, 0, 10))).toBe(false);
+  });
+
+  test('textos: Hoje, Ontem, dia da semana; semana virando o mês', () => {
+    const agora = new Date(2026, 11, 22, 15, 0);
+    expect(tituloDoDia(new Date(2026, 11, 22), agora)).toBe('Hoje');
+    expect(tituloDoDia(new Date(2026, 11, 21), agora)).toBe('Ontem');
+    expect(tituloDoDia(new Date(2026, 11, 19), agora)).toBe('Sáb, 19/12');
+    expect(textoDaSemana(new Date(2026, 11, 20))).toBe('20 a 26/12');
+    expect(textoDaSemana(new Date(2026, 11, 27))).toBe('27/12 a 02/01');
+  });
+});
+
 describe('remédios: "Comecei"', () => {
   const novo = antibiotico({ inicio: null, intervalo: 12, horarios: ['09:00', '21:00'] });
 
@@ -110,6 +191,7 @@ describe('remédios: "Comecei"', () => {
       inicio: '2026-12-19T09:00',
       horarios: ['09:00', '21:00'],
       tomadas: { '2026-12-19T09:00': { em: '2026-12-19T09:20' } },
+      primeiraForaDoHorario: false,
     });
   });
 
@@ -119,7 +201,28 @@ describe('remédios: "Comecei"', () => {
     expect(seguir.horarios).toEqual(['02:10', '14:10']);
     expect(seguir.tomadas).toEqual({ '2026-12-19T14:10': { em: '2026-12-19T14:10' } });
     const manter = dadosDoComeco(novo, new Date(2026, 11, 19, 14, 10), false);
-    expect(manter).toEqual({ inicio: '2026-12-19T14:10', horarios: ['09:00', '21:00'], tomadas: {} });
+    expect(manter).toEqual({ inicio: '2026-12-19T14:10', horarios: ['09:00', '21:00'], tomadas: {}, primeiraForaDoHorario: true });
+  });
+
+  test('1ª dose fora do horário conta: 7 dias de 12 em 12 h = 14 doses no total, não 15', () => {
+    const manter = { ...novo, ...dadosDoComeco(novo, new Date(2026, 11, 19, 14, 10), false) };
+    const previstas = dosesEntre(manter, new Date(2026, 11, 1), new Date(2027, 0, 31));
+    expect(previstas).toHaveLength(13); // + a 1ª, das 14:10
+    expect(previstas[12].chave).toBe('2026-12-25T21:00');
+    expect(textoDuracao(manter)).toBe('Até sex, 25/12 às 21:00');
+    // dia seguinte ao fim: nenhuma dose (nem a da manhã)
+    expect(dosesDoDia([manter], new Date(2026, 11, 26))).toEqual([]);
+    // sem o campo (remédios de antes da 1.23.3), fica como era
+    const antigo = { ...manter, primeiraForaDoHorario: undefined };
+    expect(dosesEntre(antigo, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(14);
+  });
+
+  test('1ª dose no horário: tratamento termina exatamente na última dose', () => {
+    const bate = { ...novo, ...dadosDoComeco(novo, new Date(2026, 11, 19, 9, 20), false) };
+    const previstas = dosesEntre(bate, new Date(2026, 11, 1), new Date(2027, 0, 31));
+    expect(previstas).toHaveLength(14);
+    expect(previstas[13].chave).toBe('2026-12-25T21:00');
+    expect(dosesDoDia([bate], new Date(2026, 11, 26))).toEqual([]);
   });
 });
 

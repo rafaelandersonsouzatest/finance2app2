@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.3',
+    data: '2026-12-22',
+    texto: 'Remédios: no lugar de só "Hoje", a aba mostra a semana, de domingo a sábado — cada quadradinho é um dia, verde quando todas as doses foram marcadas, laranja quando ficou alguma sem marcar e com um pontinho quando ainda tem dose por vir. Toque num dia para ver as doses dele: nos que passaram dá para marcar o que ficou esquecido (o "Tomei" marca no horário previsto); nos próximos dá para ver até quando vai o remédio. As setinhas mudam de semana e "Hoje" volta para o dia de hoje. A aba ganha a bolinha laranja quando tem dose dos últimos 7 dias sem marcar. O cartão do remédio mostra a última dose ("Até sáb, 26/12 às 06:00"). E um conserto: quem tomava a 1ª dose fora dos horários e mantinha os horários ficava com uma dose a mais no fim do tratamento.',
+  },
+  {
     versao: '1.23.2',
     data: '2026-12-21',
     texto: 'Contas atrasadas: se uma conta passa do dia sem ser marcada como paga, o celular avisa no dia seguinte e depois toda semana, até pagar — um aviso só, juntando as contas, sem o valor. Vale para contas vencidas há até 60 dias. Nos Avisos, "Vencidos" agora mostra também as contas dos meses anteriores. A frequência muda no Menu → Notificações, em Contas a pagar (todo dia, a cada 3 dias, toda semana ou não lembrar).',

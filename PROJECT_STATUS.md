@@ -498,6 +498,16 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   contas + 10 vacinas + 24 remédios. Ver `ARQUITETURA.md` seção 25.
   1.23.1 (✅ validada 2026-12-21, `21857e2` — correções do usuário): "Tomou/Pulou/Começou" para quem não é o dono
   da conta (também no botão do aviso, categoria `remedioOutro`), "Horário" no uma vez por dia, títulos visíveis no tema escuro.
+  1.23.3 (PUBLICADA 2026-12-22 nos 3, a testar — decisões do usuário 2026-12-22): semana de domingo a sábado no
+  lugar de "Hoje" (quadradinho verde = tudo marcado, laranja = dose sem marcar, pontinho = dose por vir); tocar num
+  dia mostra as doses dele (inclui remédios que já terminaram/pararam, nos dias em que estavam em uso): passado =
+  marcar depois, futuro = só ver ("meu remédio acaba no domingo"); setinhas até 90 dias para trás (o tempo que as
+  marcações ficam guardadas) e para a frente, "Hoje" para voltar; "Tomei" rápido em dia passado marca no horário
+  previsto; na janela da dose, dia passado troca "Tomei agora" por "Tomei às <horário previsto>". Bolinha laranja na
+  aba com dose dos últimos 7 dias sem marcar (`temDoseSemMarcar`). Cartão: "Até sáb, 26/12 às 06:00" (última dose).
+  Conserto: "Comecei" fora dos horários + manter horários dava 1 dose a mais — agora grava
+  `primeiraForaDoHorario: true` e `fimDoTratamento` recua para antes da última prevista (remédios antigos sem o
+  campo ficam como eram). Regras: `dosesDoDia`/`resumoDoDia`/`diaNoAlcance`/`ultimaDose` em `utils/remedios.js`.
 - **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até

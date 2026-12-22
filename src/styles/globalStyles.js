@@ -2112,6 +2112,56 @@ export const globalStyles = StyleSheet.create({
     borderBottomColor: colors.campaign,
     borderRadius: 6
   },
+  // Semana da aba Remédios (1.23.3): quadradinho do dia — verde com tudo
+  // marcado, laranja com dose sem marcar, borda no escolhido, pontinho com
+  // dose por vir, apagado fora do alcance (mais de 90 dias)
+  remediosSemanaTexto: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    textAlign: 'center'
+  },
+  remediosSetaInativa: {
+    opacity: 0.3
+  },
+  remediosDia: {
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: colors.cardBackground
+  },
+  remediosDiaOk: {
+    backgroundColor: colors.success + '40'
+  },
+  remediosDiaFaltou: {
+    backgroundColor: colors.pending + '40'
+  },
+  remediosDiaEscolhido: {
+    borderColor: colors.primary
+  },
+  remediosDiaInativo: {
+    opacity: 0.35
+  },
+  remediosDiaLetra: {
+    fontSize: 12,
+    color: colors.textSecondary
+  },
+  remediosDiaNumero: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.textPrimary
+  },
+  remediosDiaPonto: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    marginTop: 2,
+    backgroundColor: colors.primary
+  },
+  remediosDiaPontoVazio: {
+    backgroundColor: 'transparent'
+  },
   saudeLegendaPassado: {
     width: 8,
     height: 8,

@@ -6,7 +6,18 @@ import { colors } from '../../styles/colors';
 import { vibrarLeve, vibrarSucesso } from '../../utils/haptics';
 import {
   situacaoDoRemedio,
-  dosesDeHoje,
+  dosesDoDia,
+  inicioDaSemana,
+  diasDaSemana,
+  somarSemanas,
+  diaNoAlcance,
+  podeVoltarSemana,
+  podeAvancarSemana,
+  diaFuturo,
+  resumoDoDia,
+  letraDoDia,
+  tituloDoDia,
+  textoDaSemana,
   comMarca,
   dadosDoComeco,
   textoIntervalo,
@@ -16,12 +27,14 @@ import {
   paraDataHora,
   verbos,
 } from '../../utils/remedios';
+import { normalizarParaISO } from '../../utils/formatarData';
 import { pedirPermissaoSeNuncaPediu } from '../../services/notificacoes';
 import RemedioModal from './RemedioModal';
 import ComecarRemedioModal from './ComecarRemedioModal';
 import DoseRemedioModal from './DoseRemedioModal';
 
-// Aba Remédios da pessoa (1.23.0): doses de hoje, em uso e histórico. Os
+// Aba Remédios da pessoa (1.23.0): semana (1.23.3, domingo a sábado: tocar
+// num dia mostra as doses dele, para marcar depois), em uso e histórico. Os
 // dados vêm por prop da MembroSaudeScreen (dona do useRemedios). As três
 // janelas abrem daqui, uma por vez, cada uma tocando na lista — nunca uma
 // por cima da outra. Regras: utils/remedios.js.
@@ -32,7 +45,32 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
   const historico = remedios
     .filter((r) => !emUso.includes(r))
     .sort((a, b) => (b.parouEm || b.inicio || '').localeCompare(a.parouEm || a.inicio || ''));
-  const hoje = dosesDeHoje(emUso.filter((r) => situacaoDoRemedio(r, agora) === 'emUso'), agora);
+  const comDoses = remedios.filter((r) => r.inicio && r.horarios?.length);
+
+  // Semana mostrada (domingo) e dia escolhido; começa em hoje.
+  const [semana, setSemana] = useState(() => inicioDaSemana(new Date()));
+  const [diaIso, setDiaIso] = useState(() => normalizarParaISO(new Date()));
+  const dias = diasDaSemana(semana);
+  const diaEscolhido = dias.find((d) => normalizarParaISO(d) === diaIso) || agora;
+  const ehHoje = normalizarParaISO(diaEscolhido) === normalizarParaISO(agora);
+  const doses = dosesDoDia(comDoses, diaEscolhido);
+  const futuro = diaFuturo(diaEscolhido, agora);
+
+  // Trocar de semana mantém o dia da semana, sem passar do limite (90 dias).
+  const irParaSemana = (n) => {
+    vibrarLeve();
+    const nova = somarSemanas(semana, n);
+    const mesmoDia = diasDaSemana(nova)[diaEscolhido.getDay()];
+    const alcance = diasDaSemana(nova).filter((d) => diaNoAlcance(d, new Date()));
+    const dia = diaNoAlcance(mesmoDia, new Date()) ? mesmoDia : n > 0 ? alcance[alcance.length - 1] : alcance[0];
+    setSemana(nova);
+    setDiaIso(normalizarParaISO(dia || new Date()));
+  };
+  const voltarParaHoje = () => {
+    vibrarLeve();
+    setSemana(inicioDaSemana(new Date()));
+    setDiaIso(normalizarParaISO(new Date()));
+  };
 
   // Cada janela guarda o seu item enquanto fecha (sem piscar vazio).
   const [form, setForm] = useState({ visivel: false, remedio: null });
@@ -104,11 +142,12 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         ? v.pulei
         : passou
           ? 'Não marcada'
-          : d.remedio.dose || 'Mais tarde';
+          : d.remedio.dose || (futuro ? 'Prevista' : 'Mais tarde');
     return (
       <TouchableOpacity
         key={`${d.remedio.id}-${d.chave}`}
         style={globalStyles.itemCard}
+        disabled={futuro}
         onPress={() => {
           vibrarLeve();
           setDose({ visivel: true, dose: d });
@@ -127,7 +166,9 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
               style={globalStyles.smallButton}
               onPress={() => {
                 vibrarLeve();
-                tentar(() => aoAtualizar(d.remedio.id, { tomadas: comMarca(d.remedio, d.chave, { em: paraDataHora(new Date()) }, new Date()) }));
+                // Num dia que já passou, marca no horário previsto da dose.
+                const em = ehHoje ? paraDataHora(new Date()) : d.chave;
+                tentar(() => aoAtualizar(d.remedio.id, { tomadas: comMarca(d.remedio, d.chave, { em }, new Date()) }));
               }}
             >
               <Text style={globalStyles.smallButtonText}>{v.tomei}</Text>
@@ -204,10 +245,67 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         </View>
       ) : (
         <>
-          {hoje.length > 0 && (
+          {comDoses.length > 0 && (
             <>
-              <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>Hoje</Text>
-              {hoje.map(linhaDose)}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                <TouchableOpacity
+                  disabled={!podeVoltarSemana(semana, agora)}
+                  onPress={() => irParaSemana(-1)}
+                  style={[{ padding: 4 }, !podeVoltarSemana(semana, agora) && globalStyles.remediosSetaInativa]}
+                >
+                  <MaterialCommunityIcons name="chevron-left" size={26} color={colors.textSecondary} />
+                </TouchableOpacity>
+                <Text style={[globalStyles.remediosSemanaTexto, { flex: 1 }]}>{textoDaSemana(semana)}</Text>
+                {!ehHoje && (
+                  <TouchableOpacity onPress={voltarParaHoje} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+                    <Text style={globalStyles.gestacaoLink}>Hoje</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  disabled={!podeAvancarSemana(semana, agora)}
+                  onPress={() => irParaSemana(1)}
+                  style={[{ padding: 4 }, !podeAvancarSemana(semana, agora) && globalStyles.remediosSetaInativa]}
+                >
+                  <MaterialCommunityIcons name="chevron-right" size={26} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: 'row', marginBottom: 16 }}>
+                {dias.map((dia) => {
+                  const iso = normalizarParaISO(dia);
+                  const ativo = diaNoAlcance(dia, agora);
+                  const resumo = ativo ? resumoDoDia(dosesDoDia(comDoses, dia), agora) : null;
+                  const escolhido = iso === normalizarParaISO(diaEscolhido);
+                  return (
+                    <TouchableOpacity
+                      key={iso}
+                      disabled={!ativo}
+                      onPress={() => {
+                        vibrarLeve();
+                        setDiaIso(iso);
+                      }}
+                      style={[
+                        globalStyles.remediosDia,
+                        resumo === 'ok' && globalStyles.remediosDiaOk,
+                        resumo === 'faltou' && globalStyles.remediosDiaFaltou,
+                        escolhido && globalStyles.remediosDiaEscolhido,
+                        !ativo && globalStyles.remediosDiaInativo,
+                        { flex: 1, marginHorizontal: 2, paddingVertical: 6 },
+                      ]}
+                    >
+                      <Text style={globalStyles.remediosDiaLetra}>{letraDoDia(dia)}</Text>
+                      <Text style={globalStyles.remediosDiaNumero}>{dia.getDate()}</Text>
+                      {/* Pontinho: tem dose ainda por vir (dá para ver quando o remédio acaba) */}
+                      <View style={[globalStyles.remediosDiaPonto, resumo !== 'aVir' && globalStyles.remediosDiaPontoVazio]} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <Text style={[globalStyles.mercadoSecaoTitulo, { marginBottom: 8 }]}>{tituloDoDia(diaEscolhido, agora)}</Text>
+              {doses.length > 0 ? (
+                doses.map(linhaDose)
+              ) : (
+                <Text style={[globalStyles.itemCardSubtitle, { marginBottom: 16 }]}>Nenhuma dose neste dia.</Text>
+              )}
             </>
           )}
           {emUso.length > 0 && (

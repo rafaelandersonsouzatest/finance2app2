@@ -6,23 +6,27 @@ import SeletorHora from '../SeletorHora';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { paraDataHora, verbos } from '../../utils/remedios';
+import { normalizarParaISO } from '../../utils/formatarData';
 
 // Uma dose do dia (1.23.0): "Tomei agora", "Tomei às…" (esqueceu de marcar na
 // hora — o horário do remédio não muda, só anota quando tomou), "Pulei esta
 // dose" e, se já marcada, "Desmarcar". `aoMarcar(marca | null)`:
 // { em: 'aaaa-mm-ddThh:mm' } | { pulou: true } | null.
+// Dose de um dia que já passou (semana da aba, 1.23.3): sem "agora" — o
+// horário escolhido fica no dia da dose, começando no horário previsto.
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 export default function DoseRemedioModal({ visivel, dose, proprio = true, aoMarcar, aoFechar, onDismiss }) {
   const [outra, setOutra] = useState(false);
   const [hora, setHora] = useState(() => hhmm(new Date()));
+  const dia = dose?.chave?.slice(0, 10);
+  const diaPassado = !!dia && dia < normalizarParaISO(new Date());
   useEffect(() => {
     if (!visivel) return;
     setOutra(false);
-    setHora(hhmm(new Date()));
+    setHora(diaPassado ? dose.hora : hhmm(new Date()));
   }, [visivel]);
 
-  const dia = dose?.chave?.slice(0, 10);
   const v = verbos(proprio);
   const botao = (texto, marca, principal = false) => (
     <TouchableOpacity
@@ -55,7 +59,11 @@ export default function DoseRemedioModal({ visivel, dose, proprio = true, aoMarc
           </>
         ) : (
           <>
-            {botao(`${v.tomei} agora`, { em: paraDataHora(agora) }, true)}
+            {diaPassado ? (
+              botao(`${v.tomei} às ${dose.hora}`, { em: dose.chave }, true)
+            ) : (
+              botao(`${v.tomei} agora`, { em: paraDataHora(agora) }, true)
+            )}
             <TouchableOpacity
               style={[globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 12 }]}
               onPress={() => setOutra(true)}

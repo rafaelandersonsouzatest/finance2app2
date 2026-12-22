@@ -35,7 +35,7 @@ import { useVacinas } from '../hooks/useVacinas';
 import AbaVacinas from '../components/saude/AbaVacinas';
 import AbaRemedios from '../components/saude/AbaRemedios';
 import { useRemedios } from '../hooks/useRemedios';
-import { remediosDaConsulta, remediosDaFichaAntiga, estaNaLista } from '../utils/remedios';
+import { remediosDaConsulta, remediosDaFichaAntiga, estaNaLista, temDoseSemMarcar } from '../utils/remedios';
 import ResumoFicha from '../components/saude/ResumoFicha';
 import ComoFoiModal from '../components/saude/ComoFoiModal';
 import { registrosDoMembro, sexoDaCurva } from '../utils/crescimento';
@@ -482,7 +482,7 @@ export default function MembroSaudeScreen({ route, navigation }) {
         tabs={[
           { key: 'consultas', label: 'Consultas', icon: 'stethoscope' },
           { key: 'vacinas', label: 'Vacinas', icon: 'needle' },
-          { key: 'remedios', label: 'Remédios', icon: 'pill' },
+          { key: 'remedios', label: 'Remédios', icon: 'pill', pendente: temDoseSemMarcar(remediosDoMembro, new Date()) },
           { key: 'ficha', label: 'Ficha', icon: 'card-account-details-outline', pendente: fichaPendente(ficha) },
         ]}
         activeTab={aba}
