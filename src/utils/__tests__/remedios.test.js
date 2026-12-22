@@ -10,6 +10,8 @@ import {
   dosesEntre,
   dosesDeHoje,
   dosesDoDia,
+  totalDeDoses,
+  ultimaDose,
   inicioDaSemana,
   diaNoAlcance,
   podeVoltarSemana,
@@ -72,8 +74,8 @@ describe('remédios: horários', () => {
 describe('remédios: início, fim e doses', () => {
   test('fim = início + N dias; situação muda sozinha', () => {
     const r = antibiotico();
-    expect(fimDoTratamento(r)).toEqual(new Date(2026, 11, 26, 14, 0));
-    expect(textoDuracao(r)).toBe('Até sáb, 26/12 às 06:00');
+    expect(fimDoTratamento(r)).toEqual(new Date(2026, 11, 26, 6, 1)); // 1 min depois da 21ª dose
+    expect(textoDuracao(r)).toBe('21 doses · até sáb, 26/12 às 06:00');
     expect(textoDuracao(antibiotico({ horarios: [] }))).toBe('Até 26/12');
     expect(situacaoDoRemedio(r, new Date(2026, 11, 20))).toBe('emUso');
     expect(situacaoDoRemedio(r, new Date(2026, 11, 26, 14, 0))).toBe('terminou');
@@ -209,12 +211,29 @@ describe('remédios: "Comecei"', () => {
     const previstas = dosesEntre(manter, new Date(2026, 11, 1), new Date(2027, 0, 31));
     expect(previstas).toHaveLength(13); // + a 1ª, das 14:10
     expect(previstas[12].chave).toBe('2026-12-25T21:00');
-    expect(textoDuracao(manter)).toBe('Até sex, 25/12 às 21:00');
+    expect(textoDuracao(manter)).toBe('14 doses · até sex, 25/12 às 21:00');
     // dia seguinte ao fim: nenhuma dose (nem a da manhã)
     expect(dosesDoDia([manter], new Date(2026, 11, 26))).toEqual([]);
     // sem o campo (remédios de antes da 1.23.3), fica como era
     const antigo = { ...manter, primeiraForaDoHorario: undefined };
     expect(dosesEntre(antigo, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(14);
+  });
+
+  test('5 dias de 12 em 12 h = 10 doses, contando a partir da 1ª', () => {
+    const r = antibiotico({ intervalo: 12, horarios: ['09:00', '21:00'], dias: 5, inicio: null });
+    expect(totalDeDoses(r)).toBe(10);
+    expect(textoDuracao(r)).toBe('Por 5 dias · 10 doses');
+    // 1ª às 21:00 de sáb 19 → 10ª às 09:00 de qui 24
+    const noite = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 19, 21, 0), false) };
+    expect(dosesEntre(noite, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(10);
+    expect(textoDuracao(noite)).toBe('10 doses · até qui, 24/12 às 09:00');
+    // 1ª fora do horário (15:00) → ela + 9 → 10ª às 21:00 de qua 23
+    const tarde = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 19, 15, 0), false) };
+    expect(dosesEntre(tarde, new Date(2026, 11, 1), new Date(2027, 0, 31))).toHaveLength(9);
+    expect(ultimaDose(tarde)).toEqual(new Date(2026, 11, 23, 21, 0));
+    // dose única fora do horário: acaba nela
+    const unica = { ...r, dias: 1, horarios: ['09:00'], intervalo: 24, ...dadosDoComeco({ ...r, horarios: ['09:00'] }, new Date(2026, 11, 19, 15, 0), false) };
+    expect(ultimaDose(unica)).toEqual(new Date(2026, 11, 19, 15, 0));
   });
 
   test('1ª dose no horário: tratamento termina exatamente na última dose', () => {

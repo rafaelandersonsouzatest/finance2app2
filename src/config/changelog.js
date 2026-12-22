@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.4',
+    data: '2026-12-22',
+    texto: 'Remédios: o fim do tratamento agora é contado em doses, a partir da 1ª — 5 dias de 12 em 12 h são 10 doses, e o cartão mostra quantas são e quando é a última ("10 doses · até qui, 24/12 às 09:00"). Assim que a última dose passa, o remédio vai para o Histórico. No cadastro, ao lado dos dias aparece o total de doses, e em "Já estou tomando" dá para dizer a hora da 1ª dose. E o cartão da pessoa, na tela da Saúde, ganha a bolinha laranja quando ela tem dose dos últimos 7 dias sem marcar.',
+  },
+  {
     versao: '1.23.3',
     data: '2026-12-22',
     texto: 'Remédios: no lugar de só "Hoje", a aba mostra a semana, de domingo a sábado — cada quadradinho é um dia, verde quando todas as doses foram marcadas, laranja quando ficou alguma sem marcar e com um pontinho quando ainda tem dose por vir. Toque num dia para ver as doses dele: nos que passaram dá para marcar o que ficou esquecido (o "Tomei" marca no horário previsto); nos próximos dá para ver até quando vai o remédio. As setinhas mudam de semana e "Hoje" volta para o dia de hoje. A aba ganha a bolinha laranja quando tem dose dos últimos 7 dias sem marcar. O cartão do remédio mostra a última dose ("Até sáb, 26/12 às 06:00"). E um conserto: quem tomava a 1ª dose fora dos horários e mantinha os horários ficava com uma dose a mais no fim do tratamento.',

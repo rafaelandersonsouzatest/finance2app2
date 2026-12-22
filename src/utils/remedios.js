@@ -101,20 +101,30 @@ export function intervaloDoTexto(texto) {
   return INTERVALOS.includes(n) ? n : null;
 }
 
-// Fim do tratamento (exclusivo): início + N dias — N dias de doses. Se a 1ª
-// dose foi fora dos horários (primeiraForaDoHorario), ela já foi uma das
-// doses: o fim recua para antes da última dose prevista. Contínuo ou não
-// começado: null.
+// Total de doses de um tratamento por tempo: dias × doses por dia (5 dias de
+// 12 em 12 h = 10 doses). Sem horários ou contínuo: null.
+export const totalDeDoses = (r) => (r.continuo || !r.dias || !r.horarios?.length ? null : r.dias * r.horarios.length);
+
+// Fim do tratamento (exclusivo, 1 min depois da última dose): conta as doses
+// a partir da 1ª — a do início (se caiu fora dos horários, primeiraForaDoHorario,
+// ela é uma das doses) e depois cada horário, até completar totalDeDoses.
+// Sem horários: início + N dias. Contínuo ou não começado: null.
 export function fimDoTratamento(r) {
   if (r.continuo || !r.inicio || !r.dias) return null;
-  const fim = somarDias(deDataHora(r.inicio), r.dias);
-  if (!r.primeiraForaDoHorario || !r.horarios?.length) return fim;
-  const ontem = normalizarParaISO(somarDias(fim, -1));
-  const antes = [ontem, normalizarParaISO(fim)]
-    .flatMap((dia) => r.horarios.map((h) => deDataHora(`${dia}T${h}`)))
-    .filter((q) => q < fim)
-    .sort((a, b) => b - a)[0];
-  return antes || fim;
+  const inicio = deDataHora(r.inicio);
+  const total = totalDeDoses(r);
+  if (!total) return somarDias(inicio, r.dias);
+  let faltam = total - (r.primeiraForaDoHorario ? 1 : 0);
+  if (faltam <= 0) return new Date(inicio.getTime() + 60000);
+  const horarios = [...r.horarios].sort();
+  for (let dia = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()); ; dia = somarDias(dia, 1)) {
+    for (const hora of horarios) {
+      const quando = deDataHora(`${normalizarParaISO(dia)}T${hora}`);
+      if (quando < inicio) continue;
+      faltam -= 1;
+      if (faltam === 0) return new Date(quando.getTime() + 60000);
+    }
+  }
 }
 
 // 'naoComecou' | 'emUso' | 'terminou' | 'parou'
@@ -129,20 +139,20 @@ export const estaNaLista = (r, agora) => ['naoComecou', 'emUso'].includes(situac
 // Última dose prevista (Date) de um tratamento por tempo já começado, ou null.
 export function ultimaDose(r) {
   const fim = fimDoTratamento(r);
-  if (!fim || !r.horarios?.length) return null;
-  const doses = dosesEntre(r, somarDias(fim, -2), fim);
-  return doses.length ? doses[doses.length - 1].quando : null;
+  return fim && totalDeDoses(r) ? new Date(fim.getTime() - 60000) : null;
 }
 
-// "Até sáb, 26/12 às 06:00" (última dose; sem horários: "Até 26/12"),
-// "Uso contínuo", "Por 7 dias".
+// "10 doses · até sáb, 26/12 às 21:00" (última dose; sem horários: "Até
+// 26/12"), "Uso contínuo", "Por 5 dias · 10 doses" (não começado).
 export function textoDuracao(r) {
   if (r.continuo) return 'Uso contínuo';
   const fim = fimDoTratamento(r);
   const ultima = ultimaDose(r);
-  if (ultima) return `Até ${DIAS_CURTOS[ultima.getDay()].toLowerCase()}, ${dataBR(ultima)} às ${paraDataHora(ultima).slice(11)}`;
+  const total = totalDeDoses(r);
+  const doses = total ? `${total} ${total === 1 ? 'dose' : 'doses'}` : null;
+  if (ultima) return `${doses} · até ${DIAS_CURTOS[ultima.getDay()].toLowerCase()}, ${dataBR(ultima)} às ${paraDataHora(ultima).slice(11)}`;
   if (fim) return `Até ${dataBR(new Date(fim.getTime() - 60000))}`;
-  return r.dias ? `Por ${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}` : 'Duração não informada';
+  return r.dias ? [`Por ${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}`, doses].filter(Boolean).join(' · ') : 'Duração não informada';
 }
 export function textoPeriodo(r) {
   if (!r.inicio) return '';

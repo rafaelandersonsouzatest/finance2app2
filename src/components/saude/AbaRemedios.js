@@ -25,6 +25,7 @@ import {
   textoDuracao,
   textoPeriodo,
   paraDataHora,
+  deDataHora,
   verbos,
 } from '../../utils/remedios';
 import { normalizarParaISO } from '../../utils/formatarData';
@@ -95,13 +96,17 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         await aoAtualizar(r.id, dados);
         return;
       }
+      // Já tomando: começa na 1ª dose informada (marca-a se cai num horário;
+      // se não, ela conta como uma das doses — mesma regra do "Comecei").
+      const comeco = jaTomandoDesde ? dadosDoComeco(dados, deDataHora(jaTomandoDesde), false) : null;
       await aoCriar({
         ...dados,
         membroId,
-        inicio: jaTomandoDesde ? `${jaTomandoDesde}T00:00` : null,
+        inicio: null,
         parouEm: null,
         consultaId: null,
         tomadas: {},
+        ...(comeco && (dados.continuo || !dados.horarios.length ? { inicio: jaTomandoDesde } : comeco)),
       });
       if (jaTomandoDesde) pedirPermissaoSeNuncaPediu();
     });

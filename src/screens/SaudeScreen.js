@@ -31,6 +31,8 @@ import LinhaConsultaExame from '../components/saude/LinhaConsultaExame';
 import EstadoModal from '../components/saude/EstadoModal';
 import AlertaModal from '../components/AlertaModal';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
+import { useRemedios } from '../hooks/useRemedios';
+import { temDoseSemMarcar } from '../utils/remedios';
 
 // Módulo Saúde (2026-11-25, entrega 1: consultas e exames). Um card por
 // membro (abre a MembroSaudeScreen) e "Cadastrar membro" (leva à tela de
@@ -56,6 +58,8 @@ export default function SaudeScreen({ navigation }) {
   const membros = useMemo(() => membrosAtivos(todosMembros), [todosMembros]);
   const { itens, loading } = useConsultasExames();
   const { fichas, loading: carregandoFichas, fichaDe, definirEstado } = useFichasSaude();
+  // Bolinha no card da pessoa também por dose de remédio sem marcar (1.23.4).
+  const { doMembro: remediosDe } = useRemedios();
   const hoje = normalizarParaISO(new Date());
   const consentiu = consentiuSaude(profile);
   const faltam = carregandoMembros || carregandoFichas ? [] : membrosSemFicha(membros, fichas);
@@ -171,7 +175,9 @@ export default function SaudeScreen({ navigation }) {
               onPress={() => abrirMembro(membro.id)}
               activeOpacity={0.8}
             >
-              {fichaPendente(fichaDe(membro.id)) && <View style={globalStyles.pontoPendenteCard} />}
+              {(fichaPendente(fichaDe(membro.id)) || temDoseSemMarcar(remediosDe(membro.id), new Date())) && (
+                <View style={globalStyles.pontoPendenteCard} />
+              )}
               <AvatarRenderer avatar={membro.avatar} nome={membro.nome} tamanho={44} />
               <Text style={globalStyles.moduleCardTitle} numberOfLines={1}>
                 {membro.nome}

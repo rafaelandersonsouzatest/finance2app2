@@ -10,13 +10,15 @@ import EscolhaEmChips from '../EscolhaEmChips';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar, verbos } from '../../utils/remedios';
+import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar, totalDeDoses, verbos } from '../../utils/remedios';
 
 // Cadastro/edição de um remédio (1.23.0). De quantas em quantas horas → o app
 // sugere os horários; mudar o primeiro leva os outros junto. Novo: "Ainda não
 // comecei" (o remédio começa no "Comecei", na aba) ou "Já estou tomando"
 // (desde quando). Editar: "Parei de usar" e "Excluir" (confirmação desenhada
-// dentro desta janela). `aoSalvar(dados, { jaTomandoDesde })`.
+// dentro desta janela). `aoSalvar(dados, { jaTomandoDesde })`: 'aaaa-mm-ddThh:mm'
+// — por tempo, a hora da 1ª dose (1.23.4: o fim conta as doses a partir dela);
+// contínuo, meia-noite do dia.
 const vazio = () => ({ nome: '', dose: '', intervalo: 12, horarios: horariosSugeridos(12), continuo: false, dias: '', mostrarNome: true });
 
 export default function RemedioModal({ visivel, remedio = null, proprio = true, aoSalvar, aoParar, aoExcluir, aoFechar, onDismiss }) {
@@ -24,6 +26,7 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
   const v = verbos(proprio);
   const [jaTomando, setJaTomando] = useState(false);
   const [desde, setDesde] = useState('');
+  const [horaPrimeira, setHoraPrimeira] = useState(null); // null = 1º horário do remédio
   const [confirmar, setConfirmar] = useState(null); // 'parar' | 'excluir'
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
         : vazio()
     );
     setJaTomando(false);
+    setHoraPrimeira(null);
     setDesde(formatarDataParaExibicao(normalizarParaISO(new Date())));
     setConfirmar(null);
   }, [visivel]);
@@ -52,7 +56,13 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
 
   const dados = remedioParaSalvar(form);
   const pronto = !!dados.nome && (dados.continuo || !!dados.dias);
-  const salvar = () => aoSalvar(dados, { jaTomandoDesde: !remedio && jaTomando ? normalizarParaISO(desde) : null });
+  const total = totalDeDoses(dados);
+  const pedeHora = !dados.continuo && dados.horarios.length > 0;
+  const horaDaPrimeira = horaPrimeira || dados.horarios[0] || '09:00';
+  const salvar = () =>
+    aoSalvar(dados, {
+      jaTomandoDesde: !remedio && jaTomando ? `${normalizarParaISO(desde)}T${pedeHora ? horaDaPrimeira : '00:00'}` : null,
+    });
 
   return (
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
@@ -144,6 +154,7 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
                 placeholderTextColor={colors.textSecondary}
               />
               <Text style={globalStyles.listItemSubtitle}>dias</Text>
+              {!!total && <Text style={globalStyles.helperText}>= {total} {total === 1 ? 'dose' : 'doses'}</Text>}
             </View>
           )}
 
@@ -162,6 +173,13 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
                 <>
                   <Text style={globalStyles.helperText}>Desde quando?</Text>
                   <SeletorData value={desde} onChangeText={setDesde} />
+                  {pedeHora && (
+                    <>
+                      <Text style={globalStyles.helperText}>A 1ª dose foi às</Text>
+                      <SeletorHora value={horaDaPrimeira} onChange={(h) => h && setHoraPrimeira(h)} semHoraPermitido={false} minutoAMinuto />
+                      <Text style={globalStyles.helperText}>As {total} doses contam a partir dela.</Text>
+                    </>
+                  )}
                 </>
               ) : (
                 <Text style={globalStyles.helperText}>
