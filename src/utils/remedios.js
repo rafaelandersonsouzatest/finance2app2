@@ -17,6 +17,9 @@ import { isMembroProprietario } from './membros';
 //   primeiraForaDoHorario: true | ausente (1.23.3) — no "Comecei", a 1ª dose
 //     foi fora dos horários e a pessoa manteve os horários: ela conta como
 //     uma das doses do tratamento (sem isso sobrava uma dose no fim).
+//   primeiroHorario: 'hh:mm' | ausente (1.23.8) — o horário que a pessoa
+//     escolheu para começar (12/12 h a partir das 22:30 → horarios
+//     ['10:30', '22:30'], primeiroHorario '22:30'); sem ele, horarios[0].
 //   horariosAntes: [{ ate: 'aaaa-mm-ddThh:mm', horarios: [...] }] | ausente (1.23.6)
 //     — horários de antes de uma mudança no meio do tratamento: valem até
 //     `ate`; os de `horarios` valem dali em diante (decisão do usuário
@@ -64,6 +67,10 @@ export function horariosAPartirDe(hora, intervalo) {
   return Array.from({ length: 24 / intervalo }, (_, k) => deMinutos(base + k * intervalo * 60)).sort();
 }
 export const horariosSugeridos = (intervalo) => horariosAPartirDe(PRIMEIRO_PADRAO[intervalo], intervalo);
+export const primeiroPadrao = (intervalo) => PRIMEIRO_PADRAO[intervalo] || '09:00';
+// Horário em que o remédio "começa" (1.23.8): o escolhido, se ainda é um dos horários.
+export const primeiroHorarioDe = (r) =>
+  r?.primeiroHorario && (r.horarios || []).includes(r.primeiroHorario) ? r.primeiroHorario : r?.horarios?.[0] || null;
 
 // "09:00 e 21:00", "06:00, 14:00 e 22:00"
 export function textoHorarios(horarios) {
@@ -374,9 +381,29 @@ export function dadosDoComeco(r, quando, seguir) {
   const hora = tomouEm.slice(11);
   const horarios = seguir && r.intervalo ? horariosAPartirDe(hora, r.intervalo) : r.horarios || [];
   const dose = seguir ? hora : horarioMaisPerto(horarios, hora);
-  if (!dose) return { inicio: tomouEm, horarios, tomadas: {}, primeiraForaDoHorario: true };
+  const primeiro = seguir && r.intervalo ? { primeiroHorario: hora } : {};
+  if (!dose) return { inicio: tomouEm, horarios, tomadas: {}, primeiraForaDoHorario: true, ...primeiro };
   const chave = `${tomouEm.slice(0, 10)}T${dose}`;
-  return { inicio: chave < tomouEm ? chave : tomouEm, horarios, tomadas: { [chave]: { em: tomouEm } }, primeiraForaDoHorario: false };
+  return { inicio: chave < tomouEm ? chave : tomouEm, horarios, tomadas: { [chave]: { em: tomouEm } }, primeiraForaDoHorario: false, ...primeiro };
+}
+
+// "Corrigir 1ª dose" (1.23.8, pedido do usuário): o remédio passa a começar
+// em `quando` (mesma regra do "Comecei", mantendo os horários). Marcações de
+// antes do novo começo saem; se o novo começo é ANTES do antigo, as doses
+// entre os dois (de antes do cadastro) entram como tomadas no horário
+// previsto, como no "Já estou tomando".
+export function dadosDaCorrecao(r, quando, agora) {
+  const comeco = dadosDoComeco(r, quando, false);
+  const tomadas = Object.fromEntries(Object.entries(r.tomadas || {}).filter(([k]) => k >= comeco.inicio));
+  Object.assign(tomadas, comeco.tomadas);
+  if (r.inicio && comeco.inicio < r.inicio) {
+    const antigo = deDataHora(r.inicio);
+    const novo = { ...r, inicio: comeco.inicio, primeiraForaDoHorario: comeco.primeiraForaDoHorario, tomadas };
+    dosesEntre(novo, deDataHora(comeco.inicio), antigo < agora ? antigo : agora).forEach((d) => {
+      if (!tomadas[d.chave]) tomadas[d.chave] = { em: d.chave };
+    });
+  }
+  return { inicio: comeco.inicio, primeiraForaDoHorario: comeco.primeiraForaDoHorario, tomadas };
 }
 
 // Remédios receitados no "Como foi?" → remédios novos da aba (ainda não
@@ -433,11 +460,13 @@ export function remediosDaFichaAntiga(ficha, membroId, existentes, agora) {
 export function remedioParaSalvar(form) {
   const intervalo = INTERVALOS.includes(form.intervalo) ? form.intervalo : null;
   const dias = Number(form.dias);
+  const horarios = [...new Set((form.horarios || []).filter(horaValida))].sort();
   return {
     nome: (form.nome || '').trim(),
     dose: (form.dose || '').trim() || null,
     intervalo,
-    horarios: [...new Set((form.horarios || []).filter(horaValida))].sort(),
+    horarios,
+    primeiroHorario: horarios.includes(form.primeiro) ? form.primeiro : horarios[0] || null,
     continuo: !!form.continuo,
     dias: form.continuo ? null : Number.isInteger(dias) && dias > 0 ? dias : null,
     mostrarNome: form.mostrarNome !== false,

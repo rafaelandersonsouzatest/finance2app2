@@ -10,7 +10,7 @@ import EscolhaEmChips from '../EscolhaEmChips';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { formatarDataParaExibicao, normalizarParaISO } from '../../utils/formatarData';
-import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar, totalDeDoses, verbos } from '../../utils/remedios';
+import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, textoHorarios, remedioParaSalvar, totalDeDoses, primeiroPadrao, primeiroHorarioDe, deDataHora, verbos } from '../../utils/remedios';
 
 // Cadastro/edição de um remédio (1.23.0). De quantas em quantas horas → o app
 // sugere os horários; mudar o primeiro leva os outros junto. Novo: "Ainda não
@@ -19,15 +19,21 @@ import { INTERVALOS, textoIntervalo, horariosSugeridos, horariosAPartirDe, texto
 // dentro desta janela). `aoSalvar(dados, { jaTomandoDesde })`: 'aaaa-mm-ddThh:mm'
 // — por tempo, a hora da 1ª dose (1.23.4: o fim conta as doses a partir dela);
 // contínuo, meia-noite do dia.
-const vazio = () => ({ nome: '', dose: '', intervalo: 12, horarios: horariosSugeridos(12), continuo: false, dias: '', mostrarNome: true });
+// `primeiro` (1.23.8): o horário escolhido para começar — é ele que o campo
+// mostra (antes mostrava o 1º da lista em ordem do dia: 22:30 virava 10:30).
+const vazio = () => ({ nome: '', dose: '', intervalo: 12, horarios: horariosSugeridos(12), primeiro: primeiroPadrao(12), continuo: false, dias: '', mostrarNome: true });
 
-export default function RemedioModal({ visivel, remedio = null, proprio = true, aoSalvar, aoParar, aoExcluir, aoFechar, onDismiss }) {
+export default function RemedioModal({ visivel, remedio = null, proprio = true, aoSalvar, aoParar, aoExcluir, aoCorrigirInicio, aoFechar, onDismiss }) {
   const [form, setForm] = useState(vazio);
   const v = verbos(proprio);
   const [jaTomando, setJaTomando] = useState(false);
   const [desde, setDesde] = useState('');
   const [horaPrimeira, setHoraPrimeira] = useState(null); // null = 1º horário do remédio
   const [confirmar, setConfirmar] = useState(null); // 'parar' | 'excluir'
+  // "Corrigir 1ª dose" (1.23.8): dia e hora em que o remédio começou de verdade.
+  const [corrigir, setCorrigir] = useState(false);
+  const [corrDia, setCorrDia] = useState('');
+  const [corrHora, setCorrHora] = useState('09:00');
 
   useEffect(() => {
     if (!visivel) return;
@@ -38,6 +44,7 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
             dose: remedio.dose || '',
             intervalo: remedio.intervalo || null,
             horarios: remedio.horarios || [],
+            primeiro: primeiroHorarioDe(remedio),
             continuo: !!remedio.continuo,
             dias: remedio.dias ? String(remedio.dias) : '',
             mostrarNome: remedio.mostrarNome !== false,
@@ -48,17 +55,27 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
     setHoraPrimeira(null);
     setDesde(formatarDataParaExibicao(normalizarParaISO(new Date())));
     setConfirmar(null);
+    setCorrigir(false);
+    if (remedio?.inicio) {
+      setCorrDia(formatarDataParaExibicao(remedio.inicio.slice(0, 10)));
+      setCorrHora(primeiroHorarioDe(remedio) || remedio.inicio.slice(11));
+    }
   }, [visivel]);
 
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
-  const escolherIntervalo = (h) => setForm((f) => ({ ...f, intervalo: h, horarios: horariosSugeridos(h) }));
-  const mudarPrimeiro = (hora) => hora && setForm((f) => ({ ...f, horarios: horariosAPartirDe(hora, f.intervalo) }));
+  // Trocar o intervalo mantém o horário de começo escolhido.
+  const escolherIntervalo = (h) =>
+    setForm((f) => {
+      const primeiro = f.primeiro || primeiroPadrao(h);
+      return { ...f, intervalo: h, primeiro, horarios: horariosAPartirDe(primeiro, h) };
+    });
+  const mudarPrimeiro = (hora) => hora && setForm((f) => ({ ...f, primeiro: hora, horarios: horariosAPartirDe(hora, f.intervalo) }));
 
   const dados = remedioParaSalvar(form);
   const pronto = !!dados.nome && (dados.continuo || !!dados.dias);
   const total = totalDeDoses(dados);
   const pedeHora = !dados.continuo && dados.horarios.length > 0;
-  const horaDaPrimeira = horaPrimeira || dados.horarios[0] || '09:00';
+  const horaDaPrimeira = horaPrimeira || dados.primeiroHorario || '09:00';
   const salvar = () =>
     aoSalvar(dados, {
       jaTomandoDesde: !remedio && jaTomando ? `${normalizarParaISO(desde)}T${pedeHora ? horaDaPrimeira : '00:00'}` : null,
@@ -126,8 +143,8 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
           {!!form.intervalo && (
             <>
               {/* 1.23.1: uma vez por dia é "Horário", não "primeiro horário" */}
-              <Text style={globalStyles.label}>{form.intervalo === 24 ? 'Horário' : 'Primeiro horário do dia'}</Text>
-              <SeletorHora value={form.horarios[0]} onChange={mudarPrimeiro} semHoraPermitido={false} />
+              <Text style={globalStyles.label}>{form.intervalo === 24 ? 'Horário' : 'Começando às'}</Text>
+              <SeletorHora value={form.primeiro || form.horarios[0]} onChange={mudarPrimeiro} semHoraPermitido={false} />
               {form.horarios.length > 1 && (
                 <Text style={[globalStyles.helperText, { marginTop: 6 }]}>Horários: {textoHorarios(form.horarios)}</Text>
               )}
@@ -201,6 +218,47 @@ export default function RemedioModal({ visivel, remedio = null, proprio = true, 
               thumbColor={colors.textOnColor}
             />
           </View>
+
+          {remedio?.inicio && !remedio.parouEm && !corrigir && aoCorrigirInicio && (
+            <TouchableOpacity
+              style={[globalStyles.botaoContorno, { marginTop: 20, paddingVertical: 10 }]}
+              onPress={() => setCorrigir(true)}
+            >
+              <MaterialCommunityIcons name="calendar-edit" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+              <Text style={globalStyles.botaoContornoTexto}>Corrigir 1ª dose</Text>
+            </TouchableOpacity>
+          )}
+          {remedio?.inicio && corrigir && (() => {
+            const iso = normalizarParaISO(corrDia);
+            const quando = iso ? deDataHora(`${iso}T${corrHora}`) : null;
+            const futuro = !quando || quando > new Date();
+            return (
+              <View style={[globalStyles.card, { marginTop: 20 }]}>
+                <Text style={globalStyles.listItemTitle}>Corrigir 1ª dose</Text>
+                <Text style={globalStyles.helperText}>
+                  Hoje está {formatarDataParaExibicao(remedio.inicio.slice(0, 10))} às {remedio.inicio.slice(11)}. As doses passam a
+                  contar da 1ª certa; marcações de antes dela saem.
+                </Text>
+                <Text style={globalStyles.label}>Dia da 1ª dose</Text>
+                <SeletorData value={corrDia} onChangeText={setCorrDia} />
+                <Text style={globalStyles.label}>Hora da 1ª dose</Text>
+                <SeletorHora value={corrHora} onChange={(h) => h && setCorrHora(h)} semHoraPermitido={false} minutoAMinuto />
+                {futuro && <Text style={globalStyles.notificacoesAviso}>A 1ª dose não pode ser depois de agora.</Text>}
+                <View style={[globalStyles.rightButtons, { marginTop: 12 }]}>
+                  <TouchableOpacity style={globalStyles.cancelButton} onPress={() => setCorrigir(false)}>
+                    <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[globalStyles.saveButton, futuro && globalStyles.botaoDesabilitado]}
+                    disabled={futuro}
+                    onPress={() => aoCorrigirInicio(remedio, quando)}
+                  >
+                    <Text style={globalStyles.saveButtonText}>Corrigir</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          })()}
 
           {remedio && !remedio.parouEm && (
             <TouchableOpacity

@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.8',
+    data: '2026-12-22',
+    texto: 'Remédios: conserto no cadastro — de 12 em 12 h começando às 22:30, o campo mostrava 10:30 e o "Já estou tomando" contava a 1ª dose de manhã. Agora o campo se chama "Começando às" e guarda o horário escolhido, e a 1ª dose já vem com ele. Para um remédio que começou com o horário errado, toque nele e use "Corrigir 1ª dose": escolha o dia e a hora certos e o app refaz a contagem das doses.',
+  },
+  {
     versao: '1.23.7',
     data: '2026-12-22',
     texto: 'Contas: o número do sino agora conta as contas não pagas que já venceram ou vencem hoje. Quando o aviso do celular é de uma conta só, ele ganha o botão "Paguei", que já marca a conta como paga; com várias contas, tocar no aviso abre os Avisos para marcar uma por uma. Em "Vencidos" aparecem também os valores a receber dos meses anteriores que ainda não foram recebidos. E nas Vacinas de outra pessoa da família, os botões dizem "Tomou" e "Não tomou".',

@@ -531,6 +531,12 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   "Vencidos" da Central inclui entradas não recebidas dos 2 meses anteriores — via `useEntradas(..., {somenteLeitura:
   true})`, porque o `useEntradas` normal recalcula e GRAVA gastos em porcentagem do mês; Vacinas: "Tomou"/"Não
   tomou" para quem não é o dono da conta (`VacinaDoseModal` `proprio`).
+- **1.23.8 (PUBLICADA 2026-12-22 nos 3, a testar — bug relatado pelo usuário, remédio do Bruno):** de 12/12 h
+  começando às 22:30 o campo mostrava `horarios[0]` (10:30, ordem do dia) e o "Já estou tomando" pré-preenchia a 1ª
+  dose com ele → início de manhã. Agora o form guarda `primeiro` e o doc `primeiroHorario` (`primeiroHorarioDe`),
+  rótulo "Começando às", trocar o intervalo mantém o começo; "Comecei" seguindo a hora grava o novo
+  `primeiroHorario`. Novo "Corrigir 1ª dose" no cartão do remédio começado (`dadosDaCorrecao`: refaz o início pela
+  regra do "Comecei", tira marcações de antes; se o novo começo é anterior, marca as doses entre os dois).
 - **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até

@@ -34,6 +34,8 @@ import {
   remediosDaConsulta,
   remediosDaFichaAntiga,
   remedioParaSalvar,
+  primeiroHorarioDe,
+  dadosDaCorrecao,
   lembretesDeRemedios,
   chaveDaNotificacao,
   LIMITE_LEMBRETES_REMEDIOS,
@@ -365,10 +367,41 @@ describe('remédios: de onde vêm', () => {
       dose: null,
       intervalo: 6,
       horarios: ['06:00', '12:00'],
+      primeiroHorario: '06:00',
       continuo: false,
       dias: 3,
       mostrarNome: false,
     });
+  });
+
+  test('1.23.8: começando às 22:30 de 12 em 12 h — o começo é 22:30, não 10:30', () => {
+    const dados = remedioParaSalvar({ nome: 'Amoxicilina', intervalo: 12, horarios: horariosAPartirDe('22:30', 12), primeiro: '22:30', dias: '7' });
+    expect(dados.horarios).toEqual(['10:30', '22:30']);
+    expect(dados.primeiroHorario).toBe('22:30');
+    expect(primeiroHorarioDe(dados)).toBe('22:30');
+    // antigos sem o campo, ou campo que não é mais um dos horários: o 1º da lista
+    expect(primeiroHorarioDe({ horarios: ['10:30', '22:30'] })).toBe('10:30');
+    expect(primeiroHorarioDe({ horarios: ['08:00', '20:00'], primeiroHorario: '22:30' })).toBe('08:00');
+    // "Já estou tomando" desde ontem, 1ª às 22:30: 14 doses, a 1ª à noite
+    const r = { ...dados, membroId: 'a', id: 'r', continuo: false, dias: 7, tomadas: {} };
+    const ja = { ...r, ...dadosDoComeco(r, new Date(2026, 11, 21, 22, 30), false) };
+    expect(ja.inicio).toBe('2026-12-21T22:30');
+    const doses = dosesEntre(ja, new Date(2026, 11, 1), new Date(2027, 0, 31));
+    expect(doses).toHaveLength(14);
+    expect(doses[0].chave).toBe('2026-12-21T22:30');
+    expect(doses[13].chave).toBe('2026-12-28T10:30');
+    // Corrigir 1ª dose (o caso do Bruno): começou 10:30 por engano, era 22:30
+    const errado = { ...r, inicio: '2026-12-21T10:30', primeiraForaDoHorario: false, tomadas: {
+      '2026-12-21T10:30': { em: '2026-12-21T10:30' }, '2026-12-21T22:30': { em: '2026-12-21T22:30' }, '2026-12-22T10:30': { em: '2026-12-22T10:35' } } };
+    const certo = dadosDaCorrecao(errado, new Date(2026, 11, 21, 22, 30), new Date(2026, 11, 22, 15, 0));
+    expect(certo.inicio).toBe('2026-12-21T22:30');
+    expect(certo.tomadas).toEqual({ '2026-12-21T22:30': { em: '2026-12-21T22:30' }, '2026-12-22T10:30': { em: '2026-12-22T10:35' } });
+    expect(ultimaDose({ ...errado, ...certo })).toEqual(new Date(2026, 11, 28, 10, 30));
+    // começo corrigido para ANTES: as doses entre os dois entram como tomadas
+    const antes = dadosDaCorrecao({ ...errado, inicio: '2026-12-22T10:30', tomadas: {} }, new Date(2026, 11, 21, 10, 30), new Date(2026, 11, 22, 15, 0));
+    expect(Object.keys(antes.tomadas).sort()).toEqual(['2026-12-21T10:30', '2026-12-21T22:30']);
+    // "Comecei" seguindo a hora: o começo passa a ser ela
+    expect(dadosDoComeco(r, new Date(2026, 11, 21, 23, 15), true).primeiroHorario).toBe('23:15');
   });
 });
 

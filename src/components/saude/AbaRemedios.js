@@ -29,6 +29,7 @@ import {
   numeroDaDose,
   horariosAntesDaMudanca,
   textoResumoDoTratamento,
+  dadosDaCorrecao,
   tomadasAteAgora,
   verbos,
 } from '../../utils/remedios';
@@ -123,6 +124,11 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
   const parar = (r) => {
     setForm((f) => ({ ...f, visivel: false }));
     tentar(() => aoAtualizar(r.id, { parouEm: paraDataHora(new Date()) }));
+  };
+  // "Corrigir 1ª dose" (1.23.8): refaz o começo e a contagem.
+  const corrigirInicio = (r, quando) => {
+    setForm((f) => ({ ...f, visivel: false }));
+    tentar(() => aoAtualizar(r.id, dadosDaCorrecao(r, quando, new Date())));
   };
   const excluir = (r) => {
     setForm((f) => ({ ...f, visivel: false }));
@@ -363,6 +369,7 @@ export default function AbaRemedios({ membroId, proprio = true, remedios, aoCria
         aoSalvar={salvarForm}
         aoParar={parar}
         aoExcluir={excluir}
+        aoCorrigirInicio={corrigirInicio}
         aoFechar={() => setForm((f) => ({ ...f, visivel: false }))}
       />
       <ComecarRemedioModal
