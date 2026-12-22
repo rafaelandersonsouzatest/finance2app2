@@ -42,6 +42,8 @@ export const SUBCOLECOES_DO_USUARIO = [
   'vacinas', // vacinas de cada membro (id = id do membro)
   'gestacoes', // gestações (1.20.0), com membroId
   'remedios', // remédios (1.23.0), com membroId
+  // Hábitos (1.24.0)
+  'habitos',
   // Avisos para rever depois (1.21.5, Central de Avisos)
   'avisos',
 ];

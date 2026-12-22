@@ -8,6 +8,8 @@ import { useVacinas } from '../hooks/useVacinas';
 import { useFichasSaude } from '../hooks/useFichasSaude';
 import { useGestacoes } from '../hooks/useGestacoes';
 import { useRemedios } from '../hooks/useRemedios';
+import { useHabitos } from '../hooks/useHabitos';
+import { lembretesDeHabitos, PREFIXO_HABITOS, configHabitosDaConta, registrosDoBotao, isoDe } from '../utils/habitos';
 import { lembretesDeRemedios, PREFIXO_REMEDIOS, chaveDaNotificacao, comMarca, paraDataHora, remediosDoSino } from '../utils/remedios';
 import {
   consultasDoSino,
@@ -30,7 +32,7 @@ import {
 import { ufDoMembro } from '../utils/vacinas';
 import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
-import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI } from '../services/notificacoes';
+import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META } from '../services/notificacoes';
 import { navigationRef } from '../navigation/navigationRef';
 
 // Lembretes do app (1.22.0; contexto desde a 1.22.1). Montado uma vez no
@@ -45,6 +47,8 @@ import { navigationRef } from '../navigation/navigationRef';
 // 1.22.5: vacinas da família (avisos no celular + cards no sino).
 // 1.23.2: contas atrasadas (avisos no celular) e as dos 2 meses anteriores na
 // seção "Vencidos" da Central (`vencidosAnteriores`).
+// 1.24.0: hábitos — o aviso de cada um no horário dele e o resumo do fim do
+// dia; os botões "Feito" / "+1" / "Fiz a meta" marcam o dia do aviso.
 const VAZIO = { vencidosAnteriores: [], contasNoSino: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], remediosPessoas: [], dispensarParticular: () => {} };
 const LembretesContext = createContext(VAZIO);
 
@@ -173,6 +177,27 @@ export function LembretesProvider({ children }) {
   const marcarRef = useRef(marcarTomeiDoAviso);
   marcarRef.current = marcarTomeiDoAviso;
 
+  // Hábitos (1.24.0): avisos de hoje e dos próximos 2 dias + resumo do fim do dia.
+  const { habitos, loading: carregandoHabitos, atualizarHabito } = useHabitos();
+  const configHabitos = useMemo(() => configHabitosDaConta(profile?.lembretesHabitos), [profile?.lembretesHabitos]);
+  const lembretesHabitos = useMemo(
+    () => (carregandoHabitos ? null : lembretesDeHabitos(habitos, new Date(), configHabitos)),
+    [carregandoHabitos, habitos, configHabitos, vez]
+  );
+  useAgendaDeLembretes(PREFIXO_HABITOS, lembretesHabitos);
+  const habitosAtuais = useRef(habitos);
+  habitosAtuais.current = habitos;
+  // Botão do aviso: marca o dia do aviso (não o de hoje, se tocou depois).
+  const marcarHabitoDoAviso = (dados, botao) => {
+    const h = habitosAtuais.current.find((x) => x.id === dados.habitoId);
+    if (!h) return false;
+    const registros = registrosDoBotao(h, dados.dia || isoDe(new Date()), botao);
+    if (registros) atualizarHabito(h.id, { registros }).catch((e) => console.warn('Hábito não marcado pelo aviso:', e?.message));
+    return true;
+  };
+  const marcarHabitoRef = useRef(marcarHabitoDoAviso);
+  marcarHabitoRef.current = marcarHabitoDoAviso;
+
   useEffect(
     () =>
       ouvirToques((dados, acao, notificacao) => {
@@ -191,6 +216,20 @@ export function LembretesProvider({ children }) {
           }
           abrirQuandoPronto(() =>
             navigationRef.navigate('MembroSaude', { membroId: dados.membroId, aba: 'remedios' })
+          );
+          return;
+        }
+        if (dados.modulo === 'habitos') {
+          const botao = { [ACAO_FEITO]: 'feito', [ACAO_MAIS]: 'mais', [ACAO_META]: 'meta' }[acao];
+          if (botao && dados.habitoId) {
+            // A lista pode ainda estar carregando (app fechado): tenta por ~5 s.
+            const tentar = (n) => !marcarHabitoRef.current(dados, botao) && n > 0 && setTimeout(() => tentar(n - 1), 200);
+            tentar(25);
+          }
+          abrirQuandoPronto(() =>
+            dados.habitoId && !botao
+              ? navigationRef.navigate('Habito', { habitoId: dados.habitoId })
+              : navigationRef.navigate('Habitos')
           );
           return;
         }

@@ -21,12 +21,14 @@ export const PREFIXO_SAUDE = 'saude:';
 
 // O iPhone guarda no máximo 64 avisos agendados por app: ficam os mais
 // próximos, e a lista é refeita sempre que o app abre ou algo muda. O espaço
-// é dividido (1.23.0): 20 das consultas + 10 das contas + 10 das vacinas +
-// 24 dos remédios (utils/remedios.js). Das 10 das contas, 3 são das
-// atrasadas (1.23.2) e 7 das contas a pagar.
-export const LIMITE_LEMBRETES = 20;
+// é dividido (1.24.0, quando entraram os Hábitos): 16 das consultas + 10 das
+// contas + 8 das vacinas + 20 dos remédios (utils/remedios.js) + 10 dos
+// hábitos (utils/habitos.js) = 64 (até a 1.23 eram 20 + 10 + 10 + 24). Das 10
+// das contas, 3 são das atrasadas (1.23.2) e 7 das contas a pagar. A soma é
+// conferida em utils/__tests__/habitos.test.js.
+export const LIMITE_LEMBRETES = 16;
 export const LIMITE_LEMBRETES_CONTAS = 10;
-export const LIMITE_LEMBRETES_VACINAS = 10;
+export const LIMITE_LEMBRETES_VACINAS = 8;
 
 // ---------- Regras de aviso (1.22.2) ----------
 // { tipo: 'dia', dias, hora }  — N dias antes (0 = no dia), num horário;

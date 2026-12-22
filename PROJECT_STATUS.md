@@ -531,7 +531,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   "Vencidos" da Central inclui entradas não recebidas dos 2 meses anteriores — via `useEntradas(..., {somenteLeitura:
   true})`, porque o `useEntradas` normal recalcula e GRAVA gastos em porcentagem do mês; Vacinas: "Tomou"/"Não
   tomou" para quem não é o dono da conta (`VacinaDoseModal` `proprio`).
-- **1.23.8 (PUBLICADA 2026-12-22 nos 3, a testar — bug relatado pelo usuário, remédio do Bruno):** de 12/12 h
+- **1.23.8 (PUBLICADA 2026-12-22 nos 3, `cef3469`, VALIDADA pelo usuário 2026-12-22 — bug relatado pelo usuário, remédio do Bruno):** de 12/12 h
   começando às 22:30 o campo mostrava `horarios[0]` (10:30, ordem do dia) e o "Já estou tomando" pré-preenchia a 1ª
   dose com ele → início de manhã. Agora o form guarda `primeiro` e o doc `primeiroHorario` (`primeiroHorarioDe`),
   rótulo "Começando às", trocar o intervalo mantém o começo; "Comecei" seguindo a hora grava o novo
@@ -543,6 +543,29 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   60 dias; "Vencidos" da Central passa a mostrar também os 2 meses anteriores (opção "A + sino"). Ver `ARQUITETURA.md` seção 24.
 - **Próximas entregas:** com o Blaze (depois da fase 1), leitura do cartão de
   vacina por foto/PDF e anexos. A ficha (sangue, alergias, remédios contínuos) já existe desde a 1.19.1. Ver `ROADMAP.md`.
+
+## 5.7 Módulo Hábitos (🚧 1.24.0, 2026-12-22, para todos, NÃO publicada — a testar)
+
+Decisões do usuário (2026-12-22): só o usuário principal (sem membros), para todos (fora do `EM_TESTE`), abre na
+Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra na exclusão de conta).
+- **Tipos:** sim/não, quantidade (meta + unidade), tempo (min), intensidade (níveis próprios + tipos de treino
+  "Treino A/B/C", tempo opcional) e parar (o "Escorreguei" zera a Chama, a % do mês continua). Modelos prontos
+  abrem o formulário preenchido (nada é criado sozinho).
+- **Frequência:** todo dia / dias da semana / X por semana (Chama em semanas). Período do dia agrupa a lista.
+- **Chama** (nome escolhido pelo usuário) = dias/semanas seguidos; marcos 7/30/100/365 dias ou 4/12/26/52 semanas,
+  comemorados num cartão na própria tela (não é janela, por causa do iPhone) e guardados em `marcosVistos`.
+- **Pausa rígida:** nunca para trás, até 14 dias por vez e 30 por ano por hábito, motivo obrigatório; "Pausar
+  todos" (qualquer motivo). Dias pausados aparecem e congelam a Chama.
+- **Arquivar/retomar:** "Retomar de onde parei" (o tempo fora não quebra a Chama, `foraDoAr`) ou "Começar do zero"
+  (hábito novo). Criar um com o mesmo nome de um arquivado pergunta qual dos dois.
+- **Roda do mês** com os nomes discretos e "Compartilhar a roda" como imagem (svg `toDataURL` + `expo-file-system`
+  + `expo-sharing`, já no APK — a etiqueta `b504d4d0` não mudou).
+- **Avisos:** no horário de cada hábito (hoje + 2 dias; X/semana só enquanto falta), botões "Feito" / "+1" / "Fiz a
+  meta"; resumo do fim do dia (padrão 21:00, `users/{uid}.lembretesHabitos`, Menu → Notificações). Os 64 avisos do
+  iPhone foram redivididos: saúde 16, contas 10, vacinas 8, remédios 20, hábitos 10.
+- **Junto:** conserto do vermelho do "excluir" aparecendo atrás do item marcado no Mercado e nas Malas.
+- **Testes:** `utils/__tests__/habitos.test.js` (Chama por dia e semana, % do mês, dia cumprido por tipo, folga,
+  escorregão, pausa, retomar, dias do lembrete, soma dos limites ≤ 64).
 
 ## 5.6 Abertura animada (✅ 1.20.21–1.20.24, 2026-12-02, validada pelo usuário no APK)
 
@@ -730,6 +753,20 @@ Registrado em 2026-07-28, por decisão explícita do usuário: o produto ainda e
    da Central de Avisos ganham "Corrigir esta compra" usando o mesmo fluxo. Serve também para: cartão que mudou o
    dia de fechamento/vencimento, compra de "Outro cartão" que depois foi cadastrado. Quando fazer: no segundo caso
    real ou quando alguém mudar os dias de um cartão com compras. Base: `utils/corrigirVencimentosCartao.js`.
+8. **Hábitos — ideias para depois da 1.24.0** (anotadas a pedido do usuário em 2026-12-22, "pra gente olhar isso
+   futuramente"; não iniciar sem alinhar):
+   - **Diferenciais entre módulos** (o que app de hábito comum não faz): **"Dia sem gastar"** marcado sozinho pelas
+     Finanças (nenhum gasto lançado no dia) e variações por categoria ("Sem delivery"); **"Cozinhar em casa"** ligado às
+     compras do Mercado; **hábitos de saúde na Saúde** (ex.: "Caminhar 30 min" recomendado pelo médico, aparecendo na
+     ficha do membro). Sugestão: um por versão (1.24.1, 1.24.2…).
+   - **Widget na tela do celular para marcar** o hábito (o mais pedido nesses apps; `react-native-android-widget` já está
+     no APK desde a 1.19.7, mas widget novo = APK novo).
+   - **Humor do dia** (escala + anotação) cruzado com os hábitos ("nos dias de academia seu humor foi 30% melhor").
+   - **Desafio com prazo** ("30 dias de leitura": início, fim e resultado).
+   - **Compartilhar a roda do mês como imagem**: não precisa de biblioteca nova — `react-native-svg` (já instalado) gera o
+     PNG da roda (`toDataURL`), `expo-file-system` (já vem dentro do Expo, hoje sem import direto) grava o arquivo e
+     `expo-sharing` (já instalado) abre o compartilhar.
+   - Hábitos para os membros da família (1.24.0 é só do usuário principal).
 
 ## 8. Sprint 2 (✅ implementada em 2026-07-27) — Menu do Usuário / Hub de Configurações
 

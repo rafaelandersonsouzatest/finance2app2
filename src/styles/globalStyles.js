@@ -1815,7 +1815,8 @@ export const globalStyles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5
   },
-  // Item já no carrinho: apagado e riscado
+  // Item já no carrinho: só o conteúdo fica apagado (o card continua opaco — senão o botão vermelho de excluir,
+  // que fica atrás dele, aparece por baixo)
   mercadoItemNoCarrinho: {
     opacity: 0.55
   },
@@ -2647,5 +2648,235 @@ export const globalStyles = StyleSheet.create({
   notificacoesAviso: {
     color: colors.pending,
     marginTop: 12
+  },
+
+  // ── Hábitos (1.24.0) ────────────────────────────────────────────────
+  // O que depende da cor de cada hábito (dado) está em src/styles/coresDoHabito.js.
+  // Círculo do ícone (o fundo suave vem da cor do hábito)
+  habitoIcone: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  habitoNome: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  // Chama (sequência) no card
+  habitoChama: {
+    color: colors.habitFlame,
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 2
+  },
+  habitoChamaApagada: {
+    color: colors.inactiveIcon,
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 2
+  },
+  habitoChamaUnidade: {
+    color: colors.textSecondary,
+    fontSize: 11,
+    marginLeft: 2
+  },
+  // Botão rápido redondo (✓ / +); cheio = feito hoje
+  habitoBotaoRedondo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: colors.inactiveIcon,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  habitoBotaoEscorreguei: {
+    borderWidth: 1,
+    borderColor: colors.habitSlip,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    height: 36,
+    justifyContent: 'center'
+  },
+  habitoBotaoEscorregueiTexto: {
+    color: colors.habitSlip,
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  // Quadradinhos da semana
+  habitoLetra: {
+    fontSize: 11,
+    color: colors.textSecondary
+  },
+  habitoLetraHoje: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textPrimary
+  },
+  habitoQuadrado: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  habitoQuadradoHoje: {
+    borderColor: colors.textPrimary
+  },
+  habitoQuadradoFuturo: {
+    borderColor: colors.borderLight,
+    borderWidth: 1
+  },
+  habitoQuadradoFaltou: {
+    backgroundColor: colors.surface
+  },
+  habitoQuadradoFolga: {
+    backgroundColor: 'transparent'
+  },
+  habitoQuadradoPausa: {
+    borderColor: colors.inactiveIcon,
+    borderWidth: 1,
+    borderStyle: 'dashed'
+  },
+  habitoQuadradoEscorregou: {
+    backgroundColor: colors.habitSlip + '33'
+  },
+  habitoPontoFolga: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.inactiveIcon
+  },
+  habitoQuadradoValor: {
+    color: colors.textPrimary,
+    fontSize: 12,
+    fontWeight: '700'
+  },
+  habitoQuadradoValorEscuro: {
+    color: colors.background,
+    fontSize: 12,
+    fontWeight: '700'
+  },
+  // Comemoração de marco da Chama (topo da tela)
+  habitoMarco: {
+    borderWidth: 1,
+    borderColor: colors.habitFlame
+  },
+  habitoMarcoTitulo: {
+    color: colors.textPrimary,
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 2
+  },
+  // Mapa dos últimos meses (detalhe)
+  habitoMapaCelula: {
+    borderRadius: 2
+  },
+  habitoMapaVazio: {
+    backgroundColor: colors.surface
+  },
+  habitoMapaNada: {
+    borderWidth: 1,
+    borderColor: colors.borderLight
+  },
+  habitoMapaPausa: {
+    backgroundColor: colors.progressBackground,
+    opacity: 0.5
+  },
+  habitoMapaEscorregou: {
+    backgroundColor: colors.habitSlip
+  },
+  habitoMapaMes: {
+    color: colors.textSecondary,
+    fontSize: 10
+  },
+  // Detalhe: chama / recorde / % do mês
+  habitoEstatistica: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 10
+  },
+  habitoEstatisticaValor: {
+    color: colors.textPrimary,
+    fontSize: 17,
+    fontWeight: '700'
+  },
+  habitoLinhaHistorico: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight
+  },
+  // Formulário e marcação
+  habitoModelo: {
+    backgroundColor: colors.surface,
+    borderRadius: 12
+  },
+  habitoEscolhaIcone: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  habitoEscolhaCor: {
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: 'transparent'
+  },
+  habitoEscolhaCorMarcada: {
+    borderColor: colors.textPrimary
+  },
+  habitoTipo: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderLight
+  },
+  habitoDiaSemana: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  habitoContador: {
+    backgroundColor: colors.surface,
+    borderRadius: 10
+  },
+  habitoContadorTexto: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '500',
+    textAlign: 'center'
+  },
+  habitoContadorValor: {
+    color: colors.textPrimary,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center'
+  },
+  habitoOpcaoGrande: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4
+  },
+  habitoOpcaoGrandeTexto: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '500'
+  },
+  habitoOpcaoGrandeTextoEscuro: {
+    color: colors.background,
+    fontSize: 15,
+    fontWeight: '700'
+  },
+  habitoArquivado: {
+    backgroundColor: colors.surface,
+    borderRadius: 12
   },
 });

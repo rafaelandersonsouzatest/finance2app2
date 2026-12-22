@@ -2154,8 +2154,9 @@ sem internet. Três camadas:
 - **`src/utils/lembretes.js`** (puro, testado em `lembretes.test.js`): `lembretesDaSaude(itens, membros, agora)` →
   `[{ id, quando, titulo, corpo, dados }]`. Regras do usuário: com hora, véspera 19h + 2 h antes; sem hora, véspera
   19h + dia 8h; texto com especialidade, nome e local. Fora: "a agendar", sem data, com `comparecimento`, membro
-  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: desde a 1.23.0, 20 das
-  consultas + 10 das contas + 10 das vacinas + 24 dos remédios, os mais perto.
+  arquivado/excluído, aviso que já passou. Hora local (nunca UTC). O iPhone guarda 64 avisos: desde a 1.24.0, 16 das
+  consultas + 10 das contas + 8 das vacinas + 20 dos remédios + 10 dos hábitos, os mais perto (soma testada em
+  `habitos.test.js`).
 - **`src/services/notificacoes.js`** — única parte que fala com o celular: chave liga/desliga (AsyncStorage
   `lembretes.ligados`, por aparelho, começa ligada), permissão (`pedirPermissaoSeNuncaPediu`, chamada depois de salvar
   consulta futura na `MembroSaudeScreen`, quando o formulário termina de fechar), canal `lembretes` do Android,
@@ -2231,3 +2232,21 @@ foi?" cria os receitados (`remediosDaConsulta`, lê intervalo/dias do texto; id 
 Ficha antiga copiada uma vez (`remediosDaFichaAntiga`, id `f-<membro>-<id>`, marca `fichasSaude.remediosCopiados`).
 A Ficha mostra os em uso (`ResumoFicha.remediosEmUso`); o editor da ficha não edita mais remédios.
 
+## 26. Hábitos (🚧 1.24.0, 2026-12-22)
+
+`users/{uid}/habitos/{id}` (`useHabitos`, base `useColecaoDoUsuario`; regra genérica; sai com a conta). Só do usuário
+principal. Formato e todas as regras em `src/utils/habitos.js` (puro, testado em `habitos.test.js`; o formato está
+no comentário do topo): `registros` por dia (`{feito}` | `{v}` | `{nivel, variacao, min}` | `{escorregou}` |
+`{naoFez}`), `estadoDoDia` (feito/parcial/faltou/pendente/folga/pausa/escorregou/futuro/antes/arquivado),
+`chamaDoHabito` (uma passada; X/semana conta semanas), `marcoNovo`/`marcosVistos`, `percentualDoMes`, pausas
+(`erroDaPausa`: nunca para trás, 14 dias/vez, 30/ano), arquivar/retomar (`foraDoAr` não quebra a Chama), geometria
+da roda (`RODA`, `caminhoDoPedaco`) e avisos (`lembretesDeHabitos`, prefixo `habitos:`, categorias
+`habitoFeito`/`habitoMais`/`habitoMeta`, `registrosDoBotao`). Cores que dependem da cor do hábito (dado) ficam em
+`src/styles/coresDoHabito.js` (funções, para o guardião de estilos).
+
+Telas: `HabitosScreen` (dona dos dados e das janelas: Semana ↔ Roda, `HabitoFormModal`, `MarcarHabitoModal`,
+`PausaModal`, `ArquivadosModal`, `OrdemArrastavelModal` — genérica, extraída da `OrdemSecoesModal` do Mercado) e
+`HabitoScreen` (detalhe: Chama, recorde, %, marcos, pausa, `MapaDoHabito`, treinos do mês, histórico). Marco novo =
+cartão animado na tela (`ComemoracaoMarco`), não janela. Compartilhar a roda: `services/compartilharImagem.js`
+(svg `toDataURL` → arquivo no cache com `expo-file-system` → `expo-sharing`). `LembretesContext` agenda os avisos e
+trata os botões (marca o dia do aviso; espera a lista carregar se o app estava fechado).

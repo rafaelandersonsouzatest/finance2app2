@@ -479,7 +479,7 @@ export function remedioParaSalvar(form) {
 // Segundo aviso: só das doses das próximas 24 h ainda não marcadas (é
 // refeito quando o app abre). Até LIMITE_LEMBRETES_REMEDIOS, os diários antes.
 export const PREFIXO_REMEDIOS = 'remedios:';
-export const LIMITE_LEMBRETES_REMEDIOS = 24;
+export const LIMITE_LEMBRETES_REMEDIOS = 20; // 24 até a 1.23 (os Hábitos dividem os 64 do iPhone)
 export const CATEGORIA_REMEDIO = 'remedio'; // botão "Tomei" (dono da conta)
 export const CATEGORIA_REMEDIO_OUTRO = 'remedioOutro'; // botão "Tomou" (outra pessoa)
 

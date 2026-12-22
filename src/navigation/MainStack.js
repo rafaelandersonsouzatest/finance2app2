@@ -30,6 +30,8 @@ import ComodoScreen from '../screens/ComodoScreen';
 import AgendaLimpezaScreen from '../screens/AgendaLimpezaScreen';
 import MalasScreen from '../screens/MalasScreen';
 import MalaScreen from '../screens/MalaScreen';
+import HabitosScreen from '../screens/HabitosScreen';
+import HabitoScreen from '../screens/HabitoScreen';
 import SaudeScreen from '../screens/SaudeScreen';
 import MembroSaudeScreen from '../screens/MembroSaudeScreen';
 import ConfigurarSaudeScreen from '../screens/ConfigurarSaudeScreen';
@@ -127,6 +129,9 @@ export default function MainStack() {
         options={{ title: 'Malas', headerRight: () => <SeloTestador recurso="malas" /> }}
       />
       <Stack.Screen name="Mala" component={MalaScreen} options={{ title: 'Mala' }} />
+      {/* Módulo Hábitos (1.24.0): semana, roda do mês e detalhe de cada hábito. */}
+      <Stack.Screen name="Habitos" component={HabitosScreen} options={{ title: 'Hábitos' }} />
+      <Stack.Screen name="Habito" component={HabitoScreen} options={({ route }) => ({ title: route.params?.nome || 'Hábito' })} />
       {/* Módulo Saúde (2026-11-25): consultas e exames de cada membro. */}
       <Stack.Screen
         name="Saude"

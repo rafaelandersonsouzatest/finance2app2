@@ -48,6 +48,8 @@ const MODULOS_ATIVOS = [
   // 1.20.0: aparece sempre (decisão do usuário: quem vê descobre o módulo);
   // sem gestação ativa, a tela convida a começar.
   { chave: 'gestacao', nome: 'Gestação', icone: 'human-pregnant', resumo: 'Semana a semana do bebê', rota: 'Gestacao' },
+  // 1.24.0: para todos de uma vez (decisão do usuário).
+  { chave: 'habitos', nome: 'Hábitos', icone: 'calendar-check-outline', resumo: 'Metas do dia e a sua chama', rota: 'Habitos' },
 ];
 // Próximos módulos — textos aprovados pelo usuário (2026-10-22).
 const MODULOS_EM_BREVE = [

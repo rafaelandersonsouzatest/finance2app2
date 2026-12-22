@@ -184,7 +184,7 @@ export default function MalaScreen({ route, navigation }) {
                     <TouchableOpacity
                       style={[
                         globalStyles.mercadoArrastarExcluir,
-                        { width: 76, marginLeft: 8, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
+                        { width: 76, marginLeft: 8, marginTop: 2, marginRight: 2, marginBottom: 10, justifyContent: 'center', alignItems: 'center' },
                       ]}
                       onPress={() => excluirItem(item.id)}
                       accessibilityLabel={`Excluir ${item.nome}`}
@@ -194,11 +194,11 @@ export default function MalaScreen({ route, navigation }) {
                   )}
                 >
                   <TouchableOpacity
-                    style={[globalStyles.listItem, item.naMala && globalStyles.mercadoItemNoCarrinho]}
+                    style={globalStyles.listItem}
                     onPress={() => alternar(item)}
                     accessibilityLabel={item.naMala ? `Tirar da mala: ${item.nome}` : `Já está na mala: ${item.nome}`}
                   >
-                    <View style={globalStyles.listItemContent}>
+                    <View style={[globalStyles.listItemContent, item.naMala && globalStyles.mercadoItemNoCarrinho]}>
                       <MaterialCommunityIcons
                         name={item.naMala ? 'check-circle' : 'checkbox-blank-circle-outline'}
                         size={26}

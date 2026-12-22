@@ -236,7 +236,7 @@ pessoal/familiar com módulos**. Finanças é o primeiro (e hoje o único funcio
     em Finanças automaticamente."
   - **Saúde** (amplia "crianças: vacinas, consultas" para a família toda): "Consultas, exames,
     vacinas e remédios da família num só lugar, com lembretes."
-  - **Hábitos**: "Acompanhe hábitos do dia a dia, como beber água, ler e se exercitar, com metas e a
+  - **Hábitos** (✅ entregue na 1.24.0, 2026-12-22 — ver `PROJECT_STATUS.md` 5.7): "Acompanhe hábitos do dia a dia, como beber água, ler e se exercitar, com metas e a
     sequência de dias seguidos."
   - **Limpeza** (pedido do usuário, 2026-10-23): organizar a limpeza da casa — o que limpar e quando
     (tarefas que se repetem: semanal, quinzenal, mensal), quem fica com cada uma. Detalhes a definir

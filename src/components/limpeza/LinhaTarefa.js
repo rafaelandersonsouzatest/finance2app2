@@ -63,7 +63,7 @@ export default function LinhaTarefa({ tarefa, hoje, onde, aoAlternar, aoSegurar,
         <TouchableOpacity
           style={[
             globalStyles.mercadoArrastarExcluir,
-            { width: 76, marginLeft: 8, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
+            { width: 76, marginLeft: 8, marginTop: 2, marginRight: 2, marginBottom: 10, justifyContent: 'center', alignItems: 'center' },
           ]}
           onPress={aoExcluir}
           accessibilityLabel={`Excluir ${tarefa.nome}`}

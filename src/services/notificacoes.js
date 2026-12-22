@@ -114,6 +114,10 @@ async function prepararCanal() {
 export const ACAO_TOMEI = 'tomei';
 export const ACAO_ADIAR = 'adiar';
 export const ACAO_PAGUEI = 'paguei'; // 1.23.7: aviso de UMA conta
+// 1.24.0: hábitos — "Feito" (sim/não), "+1" (quantidade), "Fiz a meta" (tempo).
+export const ACAO_FEITO = 'feito';
+export const ACAO_MAIS = 'mais';
+export const ACAO_META = 'meta';
 let categoriasProntas = false;
 async function prepararCategorias() {
   if (categoriasProntas) return;
@@ -127,6 +131,13 @@ async function prepararCategorias() {
   await Notifications.setNotificationCategoryAsync('conta', [
     { identifier: ACAO_PAGUEI, buttonTitle: 'Paguei', options: { opensAppToForeground: true } },
   ]);
+  for (const [id, acao, titulo] of [
+    ['habitoFeito', ACAO_FEITO, 'Feito'],
+    ['habitoMais', ACAO_MAIS, '+1'],
+    ['habitoMeta', ACAO_META, 'Fiz a meta'],
+  ]) {
+    await Notifications.setNotificationCategoryAsync(id, [{ identifier: acao, buttonTitle: titulo, options: { opensAppToForeground: true } }]);
+  }
   categoriasProntas = true;
 }
 
@@ -215,14 +226,14 @@ export function apagarLembretes(prefixo) {
 
 // ---------- Toque no aviso ----------
 // Chama `funcao(dados, acao, notificacao)` quando a pessoa toca num aviso ou
-// num botão dele (`acao`: null = toque no aviso; ACAO_TOMEI / ACAO_ADIAR / ACAO_PAGUEI) —
+// num botão dele (`acao`: null = toque no aviso; ACAO_TOMEI / ACAO_ADIAR / ACAO_PAGUEI / ACAO_FEITO / ACAO_MAIS / ACAO_META) —
 // inclusive o que abriu o app fechado (fica guardado até ser tratado).
 export function ouvirToques(funcao) {
   if (!DISPONIVEL) return () => {};
   const tratar = (resposta) => {
     if (!resposta) return;
     const acao = resposta.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? null : resposta.actionIdentifier;
-    if (acao && ![ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI].includes(acao)) return;
+    if (acao && ![ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META].includes(acao)) return;
     try {
       Notifications.clearLastNotificationResponse();
     } catch {

@@ -1,0 +1,70 @@
+import { View, Text, TouchableOpacity } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { globalStyles } from '../../styles/globalStyles';
+import { colors } from '../../styles/colors';
+import { fundoCheio, fundoSuave, bordaCor } from '../../styles/coresDoHabito';
+import { chamaDoHabito, cumpriu, pausaEm, subtituloDoCard } from '../../utils/habitos';
+import SemanaDoHabito from './SemanaDoHabito';
+
+// Card de um hábito na tela Hábitos (1.24.0): ícone, nome, a linha do dia,
+// a Chama e o botão rápido — muda com o tipo:
+//   sim/não → ✓ (marca/desmarca hoje); quantidade → + (soma 1);
+//   tempo e intensidade → ✓ (abre a marcação, que pede minutos/nível);
+//   parar → "Escorreguei". Em pausa, sem botão.
+// Embaixo, a semana (SemanaDoHabito). Tocar no card abre o detalhe.
+export default function CartaoHabito({ habito, domingo, hoje, aoAbrir, aoTocarDia, aoAcaoRapida }) {
+  const h = habito;
+  const { atual, unidade } = chamaDoHabito(h, hoje);
+  const feitoHoje = cumpriu(h, h.registros?.[hoje]);
+  const pausado = !!pausaEm(h, hoje);
+
+  let botao = null;
+  if (!pausado && h.tipo === 'parar') {
+    botao = (
+      <TouchableOpacity style={globalStyles.habitoBotaoEscorreguei} onPress={() => aoAcaoRapida(h)}>
+        <Text style={globalStyles.habitoBotaoEscorregueiTexto}>Escorreguei</Text>
+      </TouchableOpacity>
+    );
+  } else if (!pausado && h.tipo === 'quantidade') {
+    botao = (
+      <TouchableOpacity
+        style={[globalStyles.habitoBotaoRedondo, feitoHoje ? fundoCheio(h.cor) : bordaCor(h.cor)]}
+        onPress={() => aoAcaoRapida(h)}
+        accessibilityLabel={`Somar 1 em ${h.nome}`}
+      >
+        <MaterialCommunityIcons name="plus" size={22} color={feitoHoje ? colors.background : h.cor} />
+      </TouchableOpacity>
+    );
+  } else if (!pausado) {
+    botao = (
+      <TouchableOpacity
+        style={[globalStyles.habitoBotaoRedondo, feitoHoje && fundoCheio(h.cor), feitoHoje && bordaCor(h.cor)]}
+        onPress={() => aoAcaoRapida(h)}
+        accessibilityLabel={feitoHoje ? `${h.nome}: feito hoje` : `Marcar ${h.nome} hoje`}
+      >
+        <MaterialCommunityIcons name="check-bold" size={20} color={feitoHoje ? colors.background : colors.inactiveIcon} />
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <TouchableOpacity style={[globalStyles.card, { padding: 14, marginBottom: 12 }]} onPress={() => aoAbrir(h)} activeOpacity={0.85}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={[globalStyles.habitoIcone, fundoSuave(h.cor)]}>
+          <MaterialCommunityIcons name={h.icone || 'check-circle-outline'} size={22} color={h.cor} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={globalStyles.habitoNome} numberOfLines={1}>{h.nome}</Text>
+          <Text style={globalStyles.listItemSubtitle} numberOfLines={2}>{subtituloDoCard(h, hoje)}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`Chama: ${atual}`}>
+          <MaterialCommunityIcons name="fire" size={18} color={atual > 0 ? colors.habitFlame : colors.inactiveIcon} />
+          <Text style={atual > 0 ? globalStyles.habitoChama : globalStyles.habitoChamaApagada}>{atual}</Text>
+          <Text style={globalStyles.habitoChamaUnidade}>{unidade === 'semanas' ? 'sem' : 'd'}</Text>
+        </View>
+        {botao}
+      </View>
+      <SemanaDoHabito habito={h} domingo={domingo} hoje={hoje} aoTocarDia={(iso) => aoTocarDia(h, iso)} />
+    </TouchableOpacity>
+  );
+}

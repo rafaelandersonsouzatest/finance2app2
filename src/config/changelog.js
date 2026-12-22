@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.24.0',
+    data: '2026-12-22',
+    texto: 'Novo módulo: Hábitos. Beber água, ler, academia, meditar, parar com o refrigerante… escolha um modelo pronto ou crie do zero e diga como mede: sim/não, quantidade (8 copos), tempo (20 min), intensidade (leve, média, forte — com os tipos de treino que você quiser) ou "parar". A frequência pode ser todo dia, alguns dias da semana ou X vezes por semana. A tela abre na semana, com um quadradinho por dia e a Chama (os dias seguidos); o botão do topo mostra a roda do mês, que dá para compartilhar como imagem. Marcos de 7, 30, 100 e 365 dias são comemorados. Dá para pausar (férias, doença, viagem — até 14 dias por vez e 30 por ano, nunca para trás), arquivar e retomar de onde parou ou do zero, organizar a ordem e agrupar por manhã, tarde e noite. Lembrete no horário de cada hábito, com botão no aviso ("Feito", "+1", "Fiz a meta"), e um resumo no fim do dia com o que falta (Menu → Notificações). E um ajuste na lista de compras e nas malas: o vermelho do "excluir" não aparece mais por trás do item marcado.',
+  },
+  {
     versao: '1.23.8',
     data: '2026-12-22',
     texto: 'Remédios: conserto no cadastro — de 12 em 12 h começando às 22:30, o campo mostrava 10:30 e o "Já estou tomando" contava a 1ª dose de manhã. Agora o campo se chama "Começando às" e guarda o horário escolhido, e a 1ª dose já vem com ele. Para um remédio que começou com o horário errado, toque nele e use "Corrigir 1ª dose": escolha o dia e a hora certos e o app refaz a contagem das doses.',

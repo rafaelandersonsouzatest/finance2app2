@@ -30,6 +30,7 @@ import {
   contasAtrasadasDaConta,
   textoContasAtrasadas,
 } from '../utils/lembretes';
+import { configHabitosDaConta, RESUMO_HABITOS_PADRAO } from '../utils/habitos';
 import { useAuth } from '../auth/useAuth';
 import EditorDeAvisos from '../components/EditorDeAvisos';
 import SeletorHora from '../components/SeletorHora';
@@ -43,6 +44,8 @@ import EscolhaEmChips from '../components/EscolhaEmChips';
 // de quanto em quanto tempo lembrar as atrasadas).
 // 1.23.2: contas atrasadas (`users/{uid}.lembretesContasAtrasadas`: de quanto
 // em quanto tempo; padrão toda semana), no card de contas.
+// 1.24.0: hábitos — o resumo do fim do dia (`users/{uid}.lembretesHabitos`:
+// { ligado, hora }, padrão ligado às 21:00). O horário de cada hábito fica no hábito.
 // Regras dos avisos: utils/lembretes.js.
 export default function NotificacoesScreen() {
   const [ligados, setLigados] = useState(true);
@@ -52,6 +55,7 @@ export default function NotificacoesScreen() {
   const avisosContas = avisosDeContasDaConta(profile?.lembretesContas);
   const vacinas = configVacinasDaConta(profile?.lembretesVacinas);
   const contasAtrasadas = contasAtrasadasDaConta(profile?.lembretesContasAtrasadas);
+  const habitos = configHabitosDaConta(profile?.lembretesHabitos);
   const [erro, setErro] = useState('');
 
   const salvarNoPerfil = async (dados) => {
@@ -228,6 +232,42 @@ export default function NotificacoesScreen() {
           {!vacinasEhPadrao(vacinas) && (
             <TouchableOpacity
               onPress={() => salvarNoPerfil({ lembretesVacinas: CONFIG_VACINAS_PADRAO })}
+              style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}
+            >
+              <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+      {ligados && (
+        <View style={globalStyles.card}>
+          <Text style={globalStyles.notificacoesTitulo}>Hábitos</Text>
+          <Text style={globalStyles.helperText}>
+            O horário de cada hábito se escolhe nele (Hábitos → editar). Aqui, o resumo do fim do dia: um aviso só, quando
+            ainda falta algum hábito ("Faltam 2 hábitos hoje: Ler e Meditar").
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+            <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>Resumo do fim do dia</Text>
+            <Switch
+              value={habitos.ligado}
+              onValueChange={(v) => salvarNoPerfil({ lembretesHabitos: { ...habitos, ligado: v } })}
+              trackColor={{ false: colors.surface, true: colors.primary }}
+              thumbColor={colors.textOnColor}
+            />
+          </View>
+          {habitos.ligado && (
+            <>
+              <Text style={globalStyles.label}>Horário</Text>
+              <SeletorHora
+                value={habitos.hora}
+                onChange={(h) => h && salvarNoPerfil({ lembretesHabitos: { ...habitos, hora: h } })}
+                semHoraPermitido={false}
+              />
+            </>
+          )}
+          {(habitos.ligado !== RESUMO_HABITOS_PADRAO.ligado || habitos.hora !== RESUMO_HABITOS_PADRAO.hora) && (
+            <TouchableOpacity
+              onPress={() => salvarNoPerfil({ lembretesHabitos: RESUMO_HABITOS_PADRAO })}
               style={{ marginTop: 4, alignSelf: 'center', padding: 8 }}
             >
               <Text style={globalStyles.botaoContornoTexto}>Voltar ao padrão</Text>

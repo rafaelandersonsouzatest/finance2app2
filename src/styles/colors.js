@@ -157,4 +157,20 @@ export const colors = {
     '#EF5350', '#FF8A65', '#FFCA28', '#66BB6A', '#26A69A',
     '#42A5F5', '#5C6BC0', '#AB47BC', '#EC407A', '#8D6E63', '#78909C',
   ],
+  // Hábitos (1.24.0): cor de cada hábito, escolhida pela pessoa (fica gravada
+  // no hábito). A ordem importa: os modelos prontos apontam pela posição
+  // (utils/habitos.js, MODELOS).
+  habitPalette: [
+    '#FF8A65', // laranja
+    '#4FC3F7', // azul-claro
+    '#AB47BC', // roxo
+    '#81C784', // verde
+    '#4DB6AC', // verde-água
+    '#FFB74D', // amarelo
+    '#7986CB', // índigo
+    '#F06292', // rosa
+  ],
+  // Chama (sequência de dias) dos Hábitos e o "escorreguei" do hábito de parar.
+  habitFlame: '#FFB74D',
+  habitSlip: '#EF5350',
 };

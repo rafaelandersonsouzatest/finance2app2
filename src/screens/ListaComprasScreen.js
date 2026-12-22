@@ -579,7 +579,7 @@ export default function ListaComprasScreen({ route, navigation }) {
                       <TouchableOpacity
                         style={[
                           globalStyles.mercadoArrastarExcluir,
-                          { width: 76, marginLeft: 8, marginBottom: 8, justifyContent: 'center', alignItems: 'center' },
+                          { width: 76, marginLeft: 8, marginTop: 2, marginRight: 2, marginBottom: 10, justifyContent: 'center', alignItems: 'center' },
                         ]}
                         onPress={() => excluirItem(item.id)}
                         accessibilityLabel={`Excluir ${item.nome}`}
@@ -589,10 +589,10 @@ export default function ListaComprasScreen({ route, navigation }) {
                     )}
                   >
                   <TouchableOpacity
-                    style={[globalStyles.listItem, marcado && globalStyles.mercadoItemNoCarrinho]}
+                    style={globalStyles.listItem}
                     onPress={() => abrirItem(item)}
                   >
-                    <View style={globalStyles.listItemContent}>
+                    <View style={[globalStyles.listItemContent, marcado && globalStyles.mercadoItemNoCarrinho]}>
                       <TouchableOpacity
                         onPress={() => alternarCarrinho(item)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -622,7 +622,9 @@ export default function ListaComprasScreen({ route, navigation }) {
                       </View>
                     </View>
                     {temPreco && (
-                      <Text style={globalStyles.listItemAmount}>{formatValue(centavosParaReais(totalItemCentavos(item)))}</Text>
+                      <Text style={[globalStyles.listItemAmount, marcado && globalStyles.mercadoItemNoCarrinho]}>
+                        {formatValue(centavosParaReais(totalItemCentavos(item)))}
+                      </Text>
                     )}
                   </TouchableOpacity>
                   </ReanimatedSwipeable>
