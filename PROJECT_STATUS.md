@@ -524,7 +524,7 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   `primeiraForaDoHorario`) deduzem a 1ª fora do horário (`primeiraForaDoHorario(r)`: hora ≠ horário, ≠ 00:00, sem
   dose tomada nessa hora); seção Remédios na Central de Avisos (`remediosDoSino`, `ItemAvisoRemedio`, não conta no
   número do sino).
-- **1.23.7 (2026-12-22, a testar — decisões do usuário 2026-12-22: sino "1b", Paguei "2a"):** número do sino soma as
+- **1.23.7 (PUBLICADA 2026-12-22 nos 3, `061f99b`, a testar — decisões do usuário 2026-12-22: sino "1b", Paguei "2a"):** número do sino soma as
   contas não pagas vencidas (mês atual + 2 anteriores) ou que vencem hoje (`contasDoSino`, entradas não contam);
   botão "Paguei" (categoria `conta`, `ACAO_PAGUEI`) só no aviso de UMA conta já salva (`dados.conta = {tipo, id}`;
   fatura com várias compras = sem botão), marca pelo mesmo `toggleStatus` da Central e só se ainda não paga;
