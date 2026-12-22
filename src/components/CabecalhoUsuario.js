@@ -50,14 +50,16 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   const { avisos } = useAvisos();
   // 1.22.1 (decisão do usuário): consultas e exames de HOJE contam no sino
   // (os de amanhã só aparecem na Central). Vêm do LembretesContext.
-  const { saudeHoje, vacinasParticulares } = useLembretes();
+  // 1.23.7 (decisão do usuário): + contas não pagas vencidas ou que vencem hoje.
+  const { saudeHoje, vacinasParticulares, contasNoSino } = useLembretes();
   const totalPendencias =
     convitesPendentes.length +
     propostasPendentes.length +
     despesasComValorSemDestino.length +
     avisos.length +
     saudeHoje.length +
-    vacinasParticulares.length;
+    vacinasParticulares.length +
+    contasNoSino.length;
 
   const ir = (rota) => () => {
     vibrarLeve();

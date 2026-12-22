@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.23.7',
+    data: '2026-12-22',
+    texto: 'Contas: o número do sino agora conta as contas não pagas que já venceram ou vencem hoje. Quando o aviso do celular é de uma conta só, ele ganha o botão "Paguei", que já marca a conta como paga; com várias contas, tocar no aviso abre os Avisos para marcar uma por uma. Em "Vencidos" aparecem também os valores a receber dos meses anteriores que ainda não foram recebidos. E nas Vacinas de outra pessoa da família, os botões dizem "Tomou" e "Não tomou".',
+  },
+  {
     versao: '1.23.6',
     data: '2026-12-22',
     texto: 'Remédios: o aviso da última dose diz que é a última ("Última dose do tratamento"), e na lista ela aparece como "(última)". Quando o tratamento acaba, o cartão no Histórico mostra como foi: "Tomou 9 de 10 doses · 1 pulada". Mudar os horários no meio do tratamento agora vale só dali em diante — as doses que já passaram continuam nos horários antigos. Nos Avisos (o sino), a nova seção Remédios mostra quem tem dose dos últimos 7 dias sem marcar. E os remédios começados fora do horário antes da 1.23.3 também deixaram de ter uma dose a mais no fim.',

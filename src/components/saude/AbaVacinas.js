@@ -40,6 +40,7 @@ import MarcarVariasVacinasModal from './MarcarVariasVacinasModal';
 import OutraVacinaModal from './OutraVacinaModal';
 import CampanhaVacinaModal from './CampanhaVacinaModal';
 import { nomeDoEstado } from '../../data/estados';
+import { isMembroProprietario } from '../../utils/membros';
 
 // Aba Vacinas de um membro (1.19.0, 2026-11-25). Com data de nascimento:
 // atrasadas, para agora, sem registro, próximas... (regras em utils/vacinas.js).
@@ -464,6 +465,7 @@ export default function AbaVacinas({ membro, registro, gestacao, hoje, uf, aoMud
 
       <VacinaDoseModal
         visivel={doseVisivel}
+        proprio={isMembroProprietario(membro)}
         item={dose}
         aplicacoes={dose?.tipo === 'recorrente' ? aplicacoesDe(registro, dose.chave) : []}
         aoSalvar={salvarDose}

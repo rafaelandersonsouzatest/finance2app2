@@ -217,6 +217,21 @@ export function consultasDoSino(itens, membros, hoje, amanha) {
 export const PREFIXO_FINANCAS = 'financas:';
 export const AVISOS_CONTAS_PADRAO = [{ tipo: 'dia', dias: 0, hora: '09:00' }];
 const TIPOS_CONTA = ['gasto', 'cartao', 'emprestimo'];
+// Botão "Paguei" (1.23.7, decisão do usuário 2026-12-22): só no aviso de UMA
+// conta — com várias, o toque abre os Avisos para marcar uma por uma.
+export const CATEGORIA_CONTA = 'conta';
+const ehConta = (e) => TIPOS_CONTA.includes(e.tipo) && !e.pago && /^\d{4}-\d{2}-\d{2}$/.test(e.data || '');
+// Conta do aviso, para o "Paguei": só se é uma só e já existe (não projetada).
+const contaDoAviso = (eventos) =>
+  eventos.length === 1 && eventos[0].itemOriginal?.id ? { tipo: eventos[0].tipo, id: eventos[0].itemOriginal.id } : null;
+const comPaguei = (aviso, eventos) => {
+  const conta = contaDoAviso(eventos);
+  return conta ? { ...aviso, dados: { ...aviso.dados, conta }, categoria: CATEGORIA_CONTA } : aviso;
+};
+
+// Número do sino (1.23.7, decisão do usuário 2026-12-22): cada conta não paga
+// vencida (mês atual e os 2 anteriores) ou que vence hoje. Entradas não contam.
+export const contasDoSino = (eventos, hoje) => (eventos || []).filter((e) => ehConta(e) && e.data <= hoje);
 
 export const avisosDeContasDaConta = (salvo) =>
   Array.isArray(salvo) ? regrasValidas(salvo, false) : AVISOS_CONTAS_PADRAO;
@@ -239,10 +254,13 @@ function listaDeNomes(nomes) {
 export function lembretesDeContas(eventos, agora, regras = AVISOS_CONTAS_PADRAO) {
   const hoje = normalizarParaISO(agora);
   const porDia = new Map();
+  const eventosDoDia = new Map();
   (eventos || [])
-    .filter((e) => TIPOS_CONTA.includes(e.tipo) && !e.pago && /^\d{4}-\d{2}-\d{2}$/.test(e.data || '') && e.data >= hoje)
+    .filter((e) => ehConta(e) && e.data >= hoje)
     .forEach((e) => {
       if (!porDia.has(e.data)) porDia.set(e.data, []);
+      if (!eventosDoDia.has(e.data)) eventosDoDia.set(e.data, []);
+      eventosDoDia.get(e.data).push(e);
       const nomes = porDia.get(e.data);
       const nome = nomeDaConta(e);
       if (!nomes.includes(nome)) nomes.push(nome);
@@ -253,13 +271,18 @@ export function lembretesDeContas(eventos, agora, regras = AVISOS_CONTAS_PADRAO)
       const quando = dataLocal(data, r.hora);
       quando.setDate(quando.getDate() - r.dias);
       const quantas = nomes.length === 1 ? '1 conta vence' : `${nomes.length} contas vencem`;
-      avisos.push({
-        id: `${PREFIXO_FINANCAS}${data}:${chaveDaRegra(r)}`,
-        quando,
-        titulo: `${quantas} ${quandoNoTitulo(quando, data)}`,
-        corpo: listaDeNomes(nomes),
-        dados: { modulo: 'financas', data },
-      });
+      avisos.push(
+        comPaguei(
+          {
+            id: `${PREFIXO_FINANCAS}${data}:${chaveDaRegra(r)}`,
+            quando,
+            titulo: `${quantas} ${quandoNoTitulo(quando, data)}`,
+            corpo: listaDeNomes(nomes),
+            dados: { modulo: 'financas', data },
+          },
+          eventosDoDia.get(data)
+        )
+      );
     });
   });
   return avisos
@@ -297,10 +320,12 @@ export function lembretesDeContasAtrasadas(eventos, agora, cada = CONTAS_ATRASAD
   const hoje = normalizarParaISO(agora);
   const contas = [];
   (eventos || [])
-    .filter((e) => TIPOS_CONTA.includes(e.tipo) && !e.pago && /^\d{4}-\d{2}-\d{2}$/.test(e.data || ''))
+    .filter(ehConta)
     .forEach((e) => {
       const nome = nomeDaConta(e);
-      if (!contas.some((c) => c.data === e.data && c.nome === nome)) contas.push({ data: e.data, nome });
+      const ja = contas.find((c) => c.data === e.data && c.nome === nome);
+      if (ja) ja.eventos.push(e);
+      else contas.push({ data: e.data, nome, eventos: [e] });
     });
   const avisos = [];
   for (let k = 0; k <= 62 && avisos.length < LIMITE_CONTAS_ATRASADAS; k++) {
@@ -313,13 +338,18 @@ export function lembretesDeContasAtrasadas(eventos, agora, cada = CONTAS_ATRASAD
     const quando = dataLocal(dia, hora);
     if (quando.getTime() <= agora.getTime()) continue;
     const nomes = [...new Set(atrasadas.map((c) => c.nome))];
-    avisos.push({
-      id: `${PREFIXO_FINANCAS}a:${dia}`,
-      quando,
-      titulo: atrasadas.length === 1 ? '1 conta atrasada' : `${atrasadas.length} contas atrasadas`,
-      corpo: listaDeNomes(nomes),
-      dados: { modulo: 'financas' },
-    });
+    avisos.push(
+      comPaguei(
+        {
+          id: `${PREFIXO_FINANCAS}a:${dia}`,
+          quando,
+          titulo: atrasadas.length === 1 ? '1 conta atrasada' : `${atrasadas.length} contas atrasadas`,
+          corpo: listaDeNomes(nomes),
+          dados: { modulo: 'financas' },
+        },
+        atrasadas.flatMap((c) => c.eventos)
+      )
+    );
   }
   return avisos;
 }

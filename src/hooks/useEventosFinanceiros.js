@@ -231,6 +231,8 @@ export const useProximosEventos = (dias = 7) => {
 // useProximosEventos (que só vê o mês atual) — nos avisos do celular e na
 // seção "Vencidos" da Central. Sem projetar lançamentos fixos (sem modelos):
 // mês passado sem o fixo gerado não vira conta atrasada que nunca existiu.
+// 1.23.7: + entradas não recebidas (só na Central; os avisos do celular
+// continuam só com contas — lembretesDeContasAtrasadas filtra TIPOS_CONTA).
 // Só o LembretesContext chama (um dono, uma busca); a Central recebe pronto.
 // As ações (pagar, editar) da Central operam por id — servem para estes também.
 export const useVencidosAnteriores = (dias = 60) => {
@@ -242,6 +244,9 @@ export const useVencidosAnteriores = (dias = 60) => {
   const mes2 = m2.getMonth() + 1;
   const ano2 = m2.getFullYear();
   const gastos1 = useGastos(mes1, ano1);
+  // Só leitura: sem recalcular (e gravar) gastos em porcentagem de meses passados.
+  const entradas1 = useEntradas(mes1, ano1, { somenteLeitura: true });
+  const entradas2 = useEntradas(mes2, ano2, { somenteLeitura: true });
   const cartoes1 = useCartoes(mes1, ano1);
   const emprestimos1 = useEmprestimos(mes1, ano1);
   const gastos2 = useGastos(mes2, ano2);
@@ -253,15 +258,17 @@ export const useVencidosAnteriores = (dias = 60) => {
     const corte = new Date(hoje);
     corte.setDate(corte.getDate() - dias);
     const corteISO = normalizarParaISO(corte);
-    const doMes = (g, c, e, mes, ano) =>
-      normalizarEventos({ gastos: g.gastos, cartoes: c.cartoes, emprestimos: e.emprestimos, mes, ano }).eventos;
+    const doMes = (g, en, c, e, mes, ano) =>
+      normalizarEventos({ gastos: g.gastos, entradas: en.entradas, cartoes: c.cartoes, emprestimos: e.emprestimos, mes, ano }).eventos;
     return [
-      ...doMes(gastos2, cartoes2, emprestimos2, mes2, ano2),
-      ...doMes(gastos1, cartoes1, emprestimos1, mes1, ano1),
+      ...doMes(gastos2, entradas2, cartoes2, emprestimos2, mes2, ano2),
+      ...doMes(gastos1, entradas1, cartoes1, emprestimos1, mes1, ano1),
     ].filter((e) => !e.pago && e.itemOriginal && e.data >= corteISO && e.data < hojeISO);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     gastos1.gastos,
+    entradas1.entradas,
+    entradas2.entradas,
     cartoes1.cartoes,
     emprestimos1.emprestimos,
     gastos2.gastos,
@@ -274,6 +281,6 @@ export const useVencidosAnteriores = (dias = 60) => {
   return {
     vencidosAnteriores,
     loading:
-      gastos1.loading || cartoes1.loading || emprestimos1.loading || gastos2.loading || cartoes2.loading || emprestimos2.loading,
+      gastos1.loading || entradas1.carregando || entradas2.carregando || cartoes1.loading || emprestimos1.loading || gastos2.loading || cartoes2.loading || emprestimos2.loading,
   };
 };

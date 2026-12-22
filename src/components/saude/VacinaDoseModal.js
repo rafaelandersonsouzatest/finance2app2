@@ -34,6 +34,7 @@ export default function VacinaDoseModal({
   aoDesfazerAntes,
   aoFechar,
   onDismiss,
+  proprio = true, // 1.23.7: "Tomei" para o dono da conta, "Tomou" para outra pessoa
 }) {
   const recorrente = item?.tipo === 'recorrente';
   const atual = !recorrente && item?.estado === 'tomada' ? item.registro : null;
@@ -123,7 +124,7 @@ export default function VacinaDoseModal({
                   <Text style={globalStyles.cancelButtonText}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[globalStyles.saveButton, !pronto && globalStyles.botaoDesabilitado]} onPress={salvar} disabled={!pronto}>
-                  <Text style={globalStyles.saveButtonText}>{recorrente ? 'Registrar' : 'Tomei'}</Text>
+                  <Text style={globalStyles.saveButtonText}>{recorrente ? 'Registrar' : proprio ? 'Tomei' : 'Tomou'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -244,7 +245,7 @@ export default function VacinaDoseModal({
 
           {item.estado === 'semRegistro' && aoNaoTomou && (
             <TouchableOpacity style={[globalStyles.botaoContorno, { marginTop: 24, paddingVertical: 10 }]} onPress={aoNaoTomou}>
-              <Text style={globalStyles.botaoContornoTexto}>Não tomei</Text>
+              <Text style={globalStyles.botaoContornoTexto}>{proprio ? 'Não tomei' : 'Não tomou'}</Text>
             </TouchableOpacity>
           )}
         </AreaFormulario>

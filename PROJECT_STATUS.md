@@ -524,6 +524,13 @@ regra nova e a antiga daria outro mês; flag `vencimentoCartaoRegistro`). "Outro
   `primeiraForaDoHorario`) deduzem a 1ª fora do horário (`primeiraForaDoHorario(r)`: hora ≠ horário, ≠ 00:00, sem
   dose tomada nessa hora); seção Remédios na Central de Avisos (`remediosDoSino`, `ItemAvisoRemedio`, não conta no
   número do sino).
+- **1.23.7 (2026-12-22, a testar — decisões do usuário 2026-12-22: sino "1b", Paguei "2a"):** número do sino soma as
+  contas não pagas vencidas (mês atual + 2 anteriores) ou que vencem hoje (`contasDoSino`, entradas não contam);
+  botão "Paguei" (categoria `conta`, `ACAO_PAGUEI`) só no aviso de UMA conta já salva (`dados.conta = {tipo, id}`;
+  fatura com várias compras = sem botão), marca pelo mesmo `toggleStatus` da Central e só se ainda não paga;
+  "Vencidos" da Central inclui entradas não recebidas dos 2 meses anteriores — via `useEntradas(..., {somenteLeitura:
+  true})`, porque o `useEntradas` normal recalcula e GRAVA gastos em porcentagem do mês; Vacinas: "Tomou"/"Não
+  tomou" para quem não é o dono da conta (`VacinaDoseModal` `proprio`).
 - **Contas atrasadas (1.23.2, PUBLICADA 2026-12-21 nos 3, `5231236`, a testar — decisões do usuário 2026-12-21):** um aviso juntando as não pagas (sem
   valor, mesmo texto desde o 1º dia), no dia seguinte ao vencimento e depois toda semana (todo dia / 3 / 7 / não
   lembrar, no card Contas a pagar do Menu → Notificações, `users/{uid}.lembretesContasAtrasadas`); só vencidas há até

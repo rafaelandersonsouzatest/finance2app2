@@ -25,11 +25,12 @@ import {
   vacinasDoSino,
   configVacinasDaConta,
   PREFIXO_VACINAS,
+  contasDoSino,
 } from '../utils/lembretes';
 import { ufDoMembro } from '../utils/vacinas';
 import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
-import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR } from '../services/notificacoes';
+import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI } from '../services/notificacoes';
 import { navigationRef } from '../navigation/navigationRef';
 
 // Lembretes do app (1.22.0; contexto desde a 1.22.1). Montado uma vez no
@@ -44,7 +45,7 @@ import { navigationRef } from '../navigation/navigationRef';
 // 1.22.5: vacinas da família (avisos no celular + cards no sino).
 // 1.23.2: contas atrasadas (avisos no celular) e as dos 2 meses anteriores na
 // seção "Vencidos" da Central (`vencidosAnteriores`).
-const VAZIO = { vencidosAnteriores: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], remediosPessoas: [], dispensarParticular: () => {} };
+const VAZIO = { vencidosAnteriores: [], contasNoSino: [], saudeHoje: [], saudeAmanha: [], vacinasPessoas: [], vacinasParticulares: [], remediosPessoas: [], dispensarParticular: () => {} };
 const LembretesContext = createContext(VAZIO);
 
 export const useLembretes = () => useContext(LembretesContext);
@@ -95,7 +96,7 @@ export function LembretesProvider({ children }) {
   // Contas atrasadas (1.23.2): as vencidas do mês atual + as dos 2 meses
   // anteriores (até 60 dias) + as que ainda vão vencer (o aviso do dia
   // seguinte fica agendado). Mesmo prefixo: uma lista só.
-  const { vencidos, venceHoje, proximosDias, loading: carregandoContas } = useProximosEventos(62);
+  const { vencidos, venceHoje, proximosDias, loading: carregandoContas, toggleStatus } = useProximosEventos(62);
   const { vencidosAnteriores, loading: carregandoAnteriores } = useVencidosAnteriores(DIAS_CONTA_ATRASADA);
   const avisosContas = useMemo(() => avisosDeContasDaConta(profile?.lembretesContas), [profile?.lembretesContas]);
   const atrasadasCada = contasAtrasadasDaConta(profile?.lembretesContasAtrasadas);
@@ -109,6 +110,18 @@ export function LembretesProvider({ children }) {
     ];
   }, [carregandoContas, carregandoAnteriores, vencidos, venceHoje, proximosDias, vencidosAnteriores, avisosContas, atrasadasCada, vez]);
   useAgendaDeLembretes(PREFIXO_FINANCAS, lembretesContas);
+
+  // "Paguei" no aviso de uma conta (1.23.7): acha a conta nas listas atuais e
+  // marca como paga (o mesmo toggleStatus da Central) — só se ainda não paga.
+  const contasAtuais = useRef([]);
+  contasAtuais.current = carregandoContas || carregandoAnteriores ? [] : [...vencidosAnteriores, ...vencidos, ...venceHoje, ...proximosDias];
+  const pagarRef = useRef(null);
+  pagarRef.current = (conta) => {
+    const evento = contasAtuais.current.find((e) => e.tipo === conta.tipo && e.itemOriginal?.id === conta.id);
+    if (!evento) return false;
+    if (!evento.pago) Promise.resolve(toggleStatus(evento)).catch((e) => console.warn('Conta não marcada pelo aviso:', e?.message));
+    return true;
+  };
 
   // Vacinas (1.22.5): a família toda, com o estado de cada um. Sem passar as
   // fichas ao useGestacoes — a cópia da gestação antiga fica com as telas.
@@ -181,6 +194,13 @@ export function LembretesProvider({ children }) {
           );
           return;
         }
+        if (acao === ACAO_PAGUEI && dados.modulo === 'financas' && dados.conta) {
+          // As contas podem ainda estar carregando (app fechado): tenta por ~10 s.
+          const tentar = (n) => !pagarRef.current(dados.conta) && n > 0 && setTimeout(() => tentar(n - 1), 400);
+          tentar(25);
+          abrirQuandoPronto(() => navigationRef.navigate('CentralAvisos'));
+          return;
+        }
         if (acao) return;
         if (dados.modulo === 'vacinas') {
           abrirQuandoPronto(() =>
@@ -209,12 +229,22 @@ export function LembretesProvider({ children }) {
       console.warn('Vacina vista não gravada:', e?.message)
     );
 
+  // Número do sino (1.23.7): contas não pagas vencidas ou que vencem hoje.
+  const contasNoSino = useMemo(
+    () =>
+      carregandoContas || carregandoAnteriores
+        ? []
+        : contasDoSino([...vencidosAnteriores, ...vencidos, ...venceHoje], normalizarParaISO(new Date())),
+    [carregandoContas, carregandoAnteriores, vencidosAnteriores, vencidos, venceHoje, vez]
+  );
+
   const valor = useMemo(() => {
-    if (!carregado) return { ...VAZIO, vencidosAnteriores };
+    if (!carregado) return { ...VAZIO, vencidosAnteriores, contasNoSino };
     const { hoje, amanha } = consultasDoSino(itens, membros, diaISO(0), diaISO(1));
     const sino = familiaVacinas ? vacinasDoSino(familiaVacinas, diaISO(0), vistas) : { pessoas: [], particulares: [] };
     return {
       vencidosAnteriores,
+      contasNoSino,
       saudeHoje: hoje,
       saudeAmanha: amanha,
       vacinasPessoas: sino.pessoas,
@@ -223,7 +253,7 @@ export function LembretesProvider({ children }) {
       remediosPessoas: carregandoRemedios ? [] : remediosDoSino(remedios, membros, new Date()),
       dispensarParticular,
     };
-  }, [carregado, itens, membros, vez, familiaVacinas, vistas, vencidosAnteriores, remedios, carregandoRemedios]);
+  }, [carregado, itens, membros, vez, familiaVacinas, vistas, vencidosAnteriores, contasNoSino, remedios, carregandoRemedios]);
 
   return <LembretesContext.Provider value={valor}>{children}</LembretesContext.Provider>;
 }

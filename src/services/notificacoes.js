@@ -113,6 +113,7 @@ async function prepararCanal() {
 // o app fechado.
 export const ACAO_TOMEI = 'tomei';
 export const ACAO_ADIAR = 'adiar';
+export const ACAO_PAGUEI = 'paguei'; // 1.23.7: aviso de UMA conta
 let categoriasProntas = false;
 async function prepararCategorias() {
   if (categoriasProntas) return;
@@ -123,6 +124,9 @@ async function prepararCategorias() {
       { identifier: ACAO_ADIAR, buttonTitle: 'Lembrar em 15 min', options: { opensAppToForeground: true } },
     ]);
   }
+  await Notifications.setNotificationCategoryAsync('conta', [
+    { identifier: ACAO_PAGUEI, buttonTitle: 'Paguei', options: { opensAppToForeground: true } },
+  ]);
   categoriasProntas = true;
 }
 
@@ -211,14 +215,14 @@ export function apagarLembretes(prefixo) {
 
 // ---------- Toque no aviso ----------
 // Chama `funcao(dados, acao, notificacao)` quando a pessoa toca num aviso ou
-// num botão dele (`acao`: null = toque no aviso; ACAO_TOMEI / ACAO_ADIAR) —
+// num botão dele (`acao`: null = toque no aviso; ACAO_TOMEI / ACAO_ADIAR / ACAO_PAGUEI) —
 // inclusive o que abriu o app fechado (fica guardado até ser tratado).
 export function ouvirToques(funcao) {
   if (!DISPONIVEL) return () => {};
   const tratar = (resposta) => {
     if (!resposta) return;
     const acao = resposta.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? null : resposta.actionIdentifier;
-    if (acao && acao !== ACAO_TOMEI && acao !== ACAO_ADIAR) return;
+    if (acao && ![ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI].includes(acao)) return;
     try {
       Notifications.clearLastNotificationResponse();
     } catch {

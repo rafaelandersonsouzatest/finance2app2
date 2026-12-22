@@ -24,7 +24,10 @@ import {
 // =========================================================
 // 🔹 HOOK: ENTRADAS (multiusuário + fixos dinâmicos + preparado p/ modo família)
 // =========================================================
-export const useEntradas = (mes, ano) => {
+// `somenteLeitura` (1.23.7): só a lista, sem o recálculo automático dos gastos
+// em porcentagem do mês (que grava). Para quem só exibe meses passados, como
+// os "Vencidos" dos 2 meses anteriores (useVencidosAnteriores).
+export const useEntradas = (mes, ano, { somenteLeitura = false } = {}) => {
   const { user } = useAuth();
   const [entradas, setEntradas] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -87,7 +90,7 @@ export const useEntradas = (mes, ano) => {
   // 🔹 `entradas.length === 0` continua bloqueando: no primeiro render a lista
   // ainda está vazia (snapshot não chegou) e recalcular aqui zeraria os gastos.
   useEffect(() => {
-    if (!user?.uid || !mes || !ano || entradas.length === 0) return;
+    if (somenteLeitura || !user?.uid || !mes || !ano || entradas.length === 0) return;
 
     const basePath = getBasePath(user);
     const qGastos = query(

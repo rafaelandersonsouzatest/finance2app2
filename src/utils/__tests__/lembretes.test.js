@@ -16,6 +16,8 @@ import {
   AVISOS_CONTAS_PADRAO,
   LIMITE_LEMBRETES_CONTAS,
   lembretesDeContasAtrasadas,
+  contasDoSino,
+  CATEGORIA_CONTA,
   contasAtrasadasDaConta,
   textoContasAtrasadas,
   vacinasDaFamilia,
@@ -459,5 +461,41 @@ describe('contas atrasadas (1.23.2)', () => {
     expect(contasAtrasadasDaConta(5)).toBe(7);
     expect(contasAtrasadasDaConta(0)).toBe(0);
     expect([1, 3, 7, 0].map(textoContasAtrasadas)).toEqual(['Todo dia', 'A cada 3 dias', 'Toda semana', 'Não lembrar']);
+  });
+});
+describe('contas: sino e "Paguei" (1.23.7)', () => {
+  const ev = (extra) => ({ tipo: 'gasto', descricao: 'Luz', data: '2026-12-20', pago: false, itemOriginal: { id: 'g1' }, ...extra });
+
+  test('sino conta contas não pagas vencidas ou de hoje; entradas e futuras não', () => {
+    const eventos = [
+      ev({ data: '2026-11-02' }),
+      ev({ data: '2026-12-22', tipo: 'cartao' }),
+      ev({ data: '2026-12-23' }),
+      ev({ data: '2026-12-01', pago: true }),
+      ev({ data: '2026-12-01', tipo: 'entrada' }),
+      ev({ data: '2026-12-10', tipo: 'emprestimo', itemOriginal: undefined }),
+    ];
+    expect(contasDoSino(eventos, '2026-12-22').map((e) => e.data)).toEqual(['2026-11-02', '2026-12-22', '2026-12-10']);
+  });
+
+  test('"Paguei" só no aviso de UMA conta que já existe', () => {
+    const [um] = lembretesDeContas([ev()], agora);
+    expect(um.categoria).toBe(CATEGORIA_CONTA);
+    expect(um.dados).toEqual({ modulo: 'financas', data: '2026-12-20', conta: { tipo: 'gasto', id: 'g1' } });
+    const [dois] = lembretesDeContas([ev(), ev({ descricao: 'Água', itemOriginal: { id: 'g2' } })], agora);
+    expect(dois.categoria).toBeUndefined();
+    expect(dois.dados.conta).toBeUndefined();
+    // duas compras na mesma fatura = um nome, mas duas contas: sem botão
+    const [fatura] = lembretesDeContas([ev({ tipo: 'cartao', itemOriginal: { id: 'c1', cartao: 'Nubank' } }), ev({ tipo: 'cartao', itemOriginal: { id: 'c2', cartao: 'Nubank' } })], agora);
+    expect(fatura.categoria).toBeUndefined();
+    // projetada (sem item salvo): sem botão
+    expect(lembretesDeContas([ev({ itemOriginal: undefined })], agora)[0].categoria).toBeUndefined();
+  });
+
+  test('"Paguei" no aviso de atrasada só com uma conta', () => {
+    const [um] = lembretesDeContasAtrasadas([ev({ data: '2026-12-14' })], agora);
+    expect(um.dados.conta).toEqual({ tipo: 'gasto', id: 'g1' });
+    const [dois] = lembretesDeContasAtrasadas([ev({ data: '2026-12-14' }), ev({ data: '2026-12-13', itemOriginal: { id: 'g2' } })], agora);
+    expect(dois.dados.conta).toBeUndefined();
   });
 });
