@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, createContext, useContext, createElement } from 'react';
 import {
   collection,
   doc,
@@ -19,23 +19,34 @@ import { isMembroProprietario, ordenarMembros, DADOS_DO_MEMBRO, contarRegistros 
 import { gerarAvatarPadrao } from '../utils/avatar';
 
 // =========================================================
-// 🔹 HOOK: MEMBROS — fonte única (MembroSelect.js e a tela de
-// administração usam este hook; nenhum dos dois acessa o Firestore
-// diretamente).
+// 🔹 MEMBROS — fonte única. Guardião único (1.25.1, decisão do usuário):
+// a lista é ouvida UMA vez, no MembrosProvider (App.js, logo abaixo do
+// AuthProvider), e todas as telas leem dela — o nome aparece na hora em
+// qualquer tela (antes cada uma buscava ao abrir e o topo mostrava "Saúde"
+// de relance) e o Firestore recebe uma consulta em vez de uma por tela.
+// `useMembros()` tem a mesma cara de antes (membros, loading, error e as
+// funções de gravar), então nenhuma tela mudou. Sem o Provider (não deveria
+// acontecer), o hook volta a ouvir sozinho — nada quebra.
+// Troca de conta: a lista acompanha o `user.uid` (sem usuário, vazia).
 // =========================================================
-export const useMembros = () => {
-  const { user } = useAuth();
+function useListaDeMembros(user, ligado) {
   const [membros, setMembros] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [erro, setErro] = useState(null);
 
   useEffect(() => {
+    if (!ligado) return undefined;
     if (!user?.uid) {
       setMembros([]);
       setLoading(false);
       return;
     }
 
+    // Conta nova (troca de usuário): volta a "carregando" — a lista vazia por
+    // um instante não pode parecer "sem membros" (ex.: primeiro acesso da Saúde).
+    setMembros([]);
+    setLoading(true);
+    setErro(null);
     const ref = collection(db, `${getBasePath(user)}/membros`);
     const q = query(ref, orderBy('criadoEm', 'asc'));
 
@@ -69,13 +80,33 @@ export const useMembros = () => {
       },
       (err) => {
         console.error('Erro ao carregar membros:', err);
-        setError(err.message);
+        setErro(err.message);
         setLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [user?.uid]);
+  }, [user?.uid, ligado]);
+
+  return useMemo(() => ({ membros, loading, error: erro }), [membros, loading, erro]);
+}
+
+const MembrosContext = createContext(null);
+
+export function MembrosProvider({ children }) {
+  const { user } = useAuth();
+  const estado = useListaDeMembros(user, true);
+  return createElement(MembrosContext.Provider, { value: estado }, children);
+}
+
+export const useMembros = () => {
+  const { user } = useAuth();
+  const doGuardiao = useContext(MembrosContext);
+  const proprio = useListaDeMembros(user, !doGuardiao);
+  const { membros, loading, error: erroDaLista } = doGuardiao || proprio;
+  // Erro ao gravar (desta tela); o da lista vem do guardião.
+  const [erroAoGravar, setError] = useState(null);
+  const error = erroAoGravar || erroDaLista;
 
   // `extras` (1.20.0, nascimento na Gestação): dataNascimento e sexo já no
   // cadastro. Devolve o id do membro novo.

@@ -48,6 +48,7 @@ import { DateFilterProvider } from "./src/contexts/DateFilterContext";
 import { VisibilityProvider } from "./src/contexts/VisibilityContext";
 import { UserMenuProvider } from "./src/contexts/UserMenuContext";
 import { DivisaoDespesaProvider } from "./src/contexts/DivisaoDespesaContext";
+import { MembrosProvider } from "./src/hooks/useMembros";
 
 import AlertaModal from "./src/components/AlertaModal";
 import ProtecaoDeErro from "./src/components/ProtecaoDeErro";
@@ -220,9 +221,13 @@ export default function App() {
             <AuthProvider>
               <VisibilityProvider>
                 <DateFilterProvider>
-                  <DivisaoDespesaProvider>
-                    {aberturaTerminou && <AppContent aoMontar={() => setAppMontado(true)} />}
-                  </DivisaoDespesaProvider>
+                  {/* Membros ouvidos uma vez só (1.25.1): acima de quem os usa
+                      (divisão de despesa, lembretes, telas). */}
+                  <MembrosProvider>
+                    <DivisaoDespesaProvider>
+                      {aberturaTerminou && <AppContent aoMontar={() => setAppMontado(true)} />}
+                    </DivisaoDespesaProvider>
+                  </MembrosProvider>
                 </DateFilterProvider>
               </VisibilityProvider>
             </AuthProvider>

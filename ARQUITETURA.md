@@ -331,6 +331,8 @@ Havia três implementações Firestore para "membros", incompatíveis entre si:
 
 Criado `src/hooks/useMembros.js`, no mesmo padrão dos demais hooks de domínio (`useGastos`, `useEntradas` etc.): listener em tempo real de `${getBasePath(user)}/membros` (usa `getBasePath`, não `users/{uid}` hardcoded — já pronto para o Modo Família quando `compartilhado=true` for ligado) + `adicionarMembro`/`atualizarMembro`/`excluirMembro`, com a validação de nome duplicado centralizada no hook (antes replicada em cada componente). `MembroSelect.js`, `GerenciarMembrosModal.js` e `MembrosScreen.js` (reescrita do zero — a versão antiga com a coleção global foi descartada, não migrada) consomem esse único hook. Cada documento de membro grava um campo `avatar` — na época desta consolidação (2026-07-27) ainda reservado (`null`); ganhou geração e edição funcionais na Sprint 5 (ver seção 14).
 
+**Guardião único (1.25.1):** a lista é ouvida uma vez só, no `MembrosProvider` (mesmo arquivo, montado no `App.js` logo abaixo do `AuthProvider`, acima de `DivisaoDespesaProvider` e `LembretesProvider`). `useMembros()` manteve a mesma cara (`membros`, `loading`, `error` + funções de gravar) e lê do guardião; sem o Provider, volta a ouvir sozinho. Na troca de conta a lista zera e volta a `loading: true` até o primeiro retorno — lista vazia por um instante não pode parecer "sem membros". Ganho: nome na hora em qualquer tela e uma consulta ao Firestore em vez de uma por tela.
+
 ### 11.7 Telas novas vs. reaproveitadas
 
 | Categoria | Arquivo | Situação |

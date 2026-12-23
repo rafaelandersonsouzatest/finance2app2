@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.25.1',
+    data: '2026-12-23',
+    texto: 'Visual: no Mercado, nas Malas e na Saúde, o espaço grande entre o topo e "Minhas listas", "Minhas malas" e "Família" ficou do mesmo tamanho das outras telas. Por dentro: a família agora é carregada uma vez só, quando o app abre — as telas da Saúde e da Gestação já abrem com o nome da pessoa e ficam mais rápidas.',
+  },
+  {
     versao: '1.25.0',
     data: '2026-12-23',
     texto: 'Visual: o topo de todas as telas agora é um só, no padrão dos grandes apps. Na tela principal de cada módulo: ‹⌂ para voltar ao início, o nome do módulo, os botões do módulo e os Avisos (🔔) e o Menu (⚙️) — igual a Finanças, e a bolinha com o número de avisos não aparece mais cortada. Nas telas de dentro: ‹ para voltar, o título e só os botões daquela tela (como editar e excluir), todos no mesmo botão quadrado. Uma lista do Mercado, um cômodo ou uma mala já abrem com o nome certo no topo, sem mostrar "Lista", "Cômodo" ou "Mala" antes de carregar.',

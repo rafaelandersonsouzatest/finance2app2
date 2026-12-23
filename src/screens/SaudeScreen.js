@@ -166,7 +166,8 @@ export default function SaudeScreen({ navigation }) {
             <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
-        <Text style={globalStyles.inicioSecaoTitulo}>Família</Text>
+        {/* 1º título da tela: sem a margem de cima das seções do meio (1.25.1) */}
+        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 0 }]}>Família</Text>
         <View style={globalStyles.moduleGrid}>
           {membros.map((membro) => (
             <TouchableOpacity
