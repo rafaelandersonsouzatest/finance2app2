@@ -21,9 +21,10 @@ import PausaModal from '../components/habitos/PausaModal';
 import ArquivadosModal from '../components/habitos/ArquivadosModal';
 import {
   isoDe, somarDiasISO, domingoDe, textoDaSemana, DIAS_CURTOS, diaDaSemanaISO, dataCurta, textoDoMes, diasDoMes, isoDoMes,
-  ativos, estaArquivado, resumoDeHoje, gruposPorPeriodo, marcoNovo, percentualDoMes, percentualGeralDoMes,
+  ativos, resumoDeHoje, gruposPorPeriodo, marcoNovo, percentualDoMes, percentualGeralDoMes,
   diasPerfeitos, chamaDoHabito, textoChama, comRegistro, somar, alternarFeito, comPausa, habitoNovo,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, ordensDe,
+  soArquivados, concluidos as filtrarConcluidos, chegouAoFim, dadosDeConcluir, resumoDoConcluido, textoDoFim,
 } from '../utils/habitos';
 
 // Módulo Hábitos (1.24.0) — tela principal. Abre na Semana (decisão do
@@ -54,12 +55,15 @@ export default function HabitosScreen({ navigation }) {
   const [pausarTodos, setPausarTodos] = useState(false);
   const [ordemVisivel, setOrdemVisivel] = useState(false);
   const [arquivadosVisivel, setArquivadosVisivel] = useState(false);
+  const [concluidosVisivel, setConcluidosVisivel] = useState(false);
+  const [parabens, setParabens] = useState(null); // { nome, texto } depois de concluir
   const [escorregar, setEscorregar] = useState(null);
   const [erro, setErro] = useState('');
   const rodaRef = useRef(null);
 
   const lista = ativos(habitos);
-  const arquivados = habitos.filter(estaArquivado);
+  const arquivados = soArquivados(habitos);
+  const concluidosLista = filtrarConcluidos(habitos);
   const domingoDeHoje = domingoDe(hoje);
 
   const tentar = async (promessa) => {
@@ -120,13 +124,13 @@ export default function HabitosScreen({ navigation }) {
   const salvarForm = async (dados) => {
     const editando = form.habito;
     setForm((f) => ({ ...f, visivel: false }));
-    if (editando) await tentar(atualizarHabito(editando.id, habitoParaSalvar(dados)));
+    if (editando) await tentar(atualizarHabito(editando.id, habitoParaSalvar(dados, editando.inicio)));
     else await tentar(criarHabito(habitoNovo(dados, hoje, proximaOrdem(habitos))));
     if (dados.lembrete) pedirPermissaoSeNuncaPediu();
   };
   const retomarComForm = (arquivado, dados) => {
     setForm((f) => ({ ...f, visivel: false }));
-    tentar(atualizarHabito(arquivado.id, { ...habitoParaSalvar(dados), ...dadosDeRetomar(arquivado, hoje), ordem: proximaOrdem(habitos) }));
+    tentar(atualizarHabito(arquivado.id, { ...habitoParaSalvar(dados, arquivado.inicio), ...dadosDeRetomar(arquivado, hoje), ordem: proximaOrdem(habitos) }));
   };
   const retomar = (h) => tentar(atualizarHabito(h.id, { ...dadosDeRetomar(h, hoje), ordem: proximaOrdem(habitos) }));
   const doZero = (h) => tentar(criarHabito(habitoDoZero(h, hoje, proximaOrdem(habitos))));
@@ -152,6 +156,14 @@ export default function HabitosScreen({ navigation }) {
   const fecharMarco = () => {
     const { h, marco } = comMarco;
     tentar(atualizarHabito(h.id, { marcosVistos: [...new Set([...(h.marcosVistos || []), ...marco.chavesAte])] }));
+  };
+
+  // Hábito com fim que chegou ao último dia (1.24.1): pergunta se concluiu.
+  const fimChegou = lista.find((h) => chegouAoFim(h, hoje));
+  const concluir = (h) => {
+    const dados = dadosDeConcluir(h, hoje);
+    setParabens({ nome: h.nome, texto: resumoDoConcluido({ ...h, ...dados }, hoje).texto });
+    tentar(atualizarHabito(h.id, dados));
   };
 
   // ---------- Roda ----------
@@ -199,6 +211,25 @@ export default function HabitosScreen({ navigation }) {
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
         {comMarco && <ComemoracaoMarco marco={comMarco.marco} nome={comMarco.h.nome} aoFechar={fecharMarco} />}
+        {fimChegou && (
+          <View style={[globalStyles.card, globalStyles.habitoChegouAoFim, { padding: 14, marginBottom: 12 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="flag-checkered" size={22} color={colors.success} />
+              <Text style={[globalStyles.habitoMarcoTitulo, { flex: 1 }]}>{fimChegou.nome} chegou ao fim</Text>
+            </View>
+            <Text style={[globalStyles.listItemSubtitle, { marginTop: 4 }]}>
+              {textoDoFim(fimChegou, hoje)}. Concluiu? Se quiser continuar mais um tempo, é só estender.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              <TouchableOpacity style={[globalStyles.botaoContorno, { flex: 1, paddingVertical: 10 }]} onPress={() => setForm({ visivel: true, habito: fimChegou })}>
+                <Text style={globalStyles.botaoContornoTexto}>Estender</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[globalStyles.saveButton, { flex: 1, paddingVertical: 10 }]} onPress={() => concluir(fimChegou)}>
+                <Text style={globalStyles.saveButtonText}>Concluí</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {!lista.length ? (
           <View style={globalStyles.emptyContainer}>
@@ -337,7 +368,7 @@ export default function HabitosScreen({ navigation }) {
           </>
         )}
 
-        {lista.length > 0 || arquivados.length > 0 ? (
+        {lista.length > 0 || arquivados.length > 0 || concluidosLista.length > 0 ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 20, marginTop: 8 }}>
             {lista.length > 1 && (
               <TouchableOpacity onPress={() => setOrdemVisivel(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 }}>
@@ -349,6 +380,12 @@ export default function HabitosScreen({ navigation }) {
               <TouchableOpacity onPress={() => setPausarTodos(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 }}>
                 <MaterialCommunityIcons name="pause-circle-outline" size={16} color={colors.primary} />
                 <Text style={globalStyles.textoAcaoPequena}>Pausar todos</Text>
+              </TouchableOpacity>
+            )}
+            {concluidosLista.length > 0 && (
+              <TouchableOpacity onPress={() => setConcluidosVisivel(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 }}>
+                <MaterialCommunityIcons name="flag-checkered" size={16} color={colors.primary} />
+                <Text style={globalStyles.textoAcaoPequena}>Concluídos ({concluidosLista.length})</Text>
               </TouchableOpacity>
             )}
             {arquivados.length > 0 && (
@@ -402,6 +439,27 @@ export default function HabitosScreen({ navigation }) {
         }}
         aoExcluir={(h) => tentar(excluirHabito(h.id))}
         aoFechar={() => setArquivadosVisivel(false)}
+      />
+      <ArquivadosModal
+        visivel={concluidosVisivel}
+        concluidos
+        arquivados={concluidosLista}
+        hoje={hoje}
+        aoDoZero={(h) => {
+          setConcluidosVisivel(false);
+          doZero(h);
+        }}
+        aoExcluir={(h) => tentar(excluirHabito(h.id))}
+        aoFechar={() => setConcluidosVisivel(false)}
+      />
+      <AlertaModal
+        visible={!!parabens}
+        onClose={() => setParabens(null)}
+        titulo="Parabéns!"
+        mensagem={parabens ? `${parabens.nome} concluído: ${parabens.texto}. Fica guardado em Concluídos.` : ''}
+        icone="flag-checkered"
+        corIcone={colors.success}
+        textoBotao="Legal!"
       />
       <AlertaModal
         visible={!!escorregar}

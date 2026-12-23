@@ -7,6 +7,7 @@ import {
   habitoParaSalvar, faltaNoFormulario, formularioDe, formularioDoHabito, habitoNovo, textoFrequencia, MODELOS,
   caminhoDoPedaco, posicaoDoNumero, raioDoAnel, PREFIXO_HABITOS, CATEGORIA_HABITO_FEITO, CATEGORIA_HABITO_MAIS,
   CATEGORIA_HABITO_META, LIMITE_LEMBRETES_HABITOS,
+  ativos, textoDoFim, chegouAoFim, dadosDeConcluir, resumoDoConcluido, soArquivados, concluidos as listaConcluidos,
 } from '../habitos';
 import { LIMITE_LEMBRETES, LIMITE_LEMBRETES_CONTAS, LIMITE_LEMBRETES_VACINAS } from '../lembretes';
 import { LIMITE_LEMBRETES_REMEDIOS } from '../remedios';
@@ -345,3 +346,54 @@ describe('formulário', () => {
     expect(textoFrequencia(base())).toBe('Todo dia');
   });
 });
+
+describe('fim e concluir (1.24.1)', () => {
+  const base = { id: 'j', nome: 'Sem açúcar', tipo: 'parar', inicio: '2026-12-01', registros: {} };
+  it('fim por dias vira a data do último dia, a partir do início; e volta para o formulário', () => {
+    const f = { ...formularioDe(null, ['#000']), nome: 'Ler', fim: { tipo: 'data', dias: '21' } };
+    expect(habitoParaSalvar(f, '2026-12-01').fim).toEqual({ tipo: 'data', ate: '2026-12-21' });
+    expect(formularioDoHabito({ ...base, fim: { tipo: 'data', ate: '2026-12-21' } }).fim).toEqual({ tipo: 'data', dias: '21' });
+    expect(habitoParaSalvar({ ...f, fim: { tipo: 'proposito', texto: ' receber a resposta ' } }, HOJE).fim).toEqual({ tipo: 'proposito', texto: 'receber a resposta' });
+    expect(habitoParaSalvar({ ...f, fim: null }, HOJE).fim).toBeNull();
+  });
+  it('formulário: fim precisa de dias ou do propósito', () => {
+    const f = { ...formularioDe(null, ['#000']), nome: 'Ler' };
+    expect(faltaNoFormulario({ ...f, fim: { tipo: 'data', dias: '' } })).toBe('Por quantos dias?');
+    expect(faltaNoFormulario({ ...f, fim: { tipo: 'proposito', texto: '  ' } })).toMatch(/Até quando/);
+    expect(faltaNoFormulario({ ...f, fim: { tipo: 'proposito', texto: 'x' } })).toBeNull();
+  });
+  it('texto do fim', () => {
+    expect(textoDoFim({ ...base, fim: { tipo: 'data', ate: '2026-12-31' } }, HOJE)).toBe('Dia 22 de 31 · até 31/12');
+    expect(textoDoFim({ ...base, fim: { tipo: 'proposito', texto: 'receber a resposta' } }, HOJE)).toBe('Até receber a resposta');
+    expect(textoDoFim({ ...base, fim: { tipo: 'proposito', texto: 'até o Natal' } }, HOJE)).toBe('Até o Natal');
+    expect(textoDoFim(base, HOJE)).toBeNull();
+  });
+  it('pergunta "Concluiu?" depois do último dia (ou no último, se já cumpriu); propósito nunca sozinho', () => {
+    const ate = (d, extra = {}) => ({ ...base, tipo: 'simNao', fim: { tipo: 'data', ate: d }, ...extra });
+    expect(chegouAoFim(ate('2026-12-21'), HOJE)).toBe(true);
+    expect(chegouAoFim(ate(HOJE), HOJE)).toBe(false);
+    expect(chegouAoFim(ate(HOJE, { registros: { [HOJE]: { feito: true } } }), HOJE)).toBe(true);
+    expect(chegouAoFim(ate('2026-12-21', { arquivadoEm: HOJE }), HOJE)).toBe(false);
+    expect(chegouAoFim({ ...base, fim: { tipo: 'proposito', texto: 'x' } }, HOJE)).toBe(false);
+  });
+  it('concluir: sai da lista; o último dia que conta é hoje ou o fim', () => {
+    expect(dadosDeConcluir({ ...base, fim: { tipo: 'proposito', texto: 'x' } }, HOJE)).toEqual({ concluidoEm: HOJE, arquivadoEm: '2026-12-23' });
+    expect(dadosDeConcluir({ ...base, fim: { tipo: 'data', ate: '2026-12-20' } }, HOJE)).toEqual({ concluidoEm: HOJE, arquivadoEm: '2026-12-21' });
+    const hs = [{ id: 'a', arquivadoEm: '2026-12-10' }, { id: 'c', arquivadoEm: '2026-12-21', concluidoEm: HOJE }, { id: 'x' }];
+    expect(soArquivados(hs).map((h) => h.id)).toEqual(['a']);
+    expect(listaConcluidos(hs).map((h) => h.id)).toEqual(['c']);
+    expect(ativos(hs).map((h) => h.id)).toEqual(['x']);
+  });
+  it('resumo do concluído', () => {
+    const parar = { ...base, arquivadoEm: '2026-12-22', registros: { '2026-12-05': { escorregou: true } } };
+    expect(resumoDoConcluido(parar, HOJE).texto).toBe('21 dias · 1 escorregão');
+    expect(resumoDoConcluido({ ...base, arquivadoEm: '2026-12-22' }, HOJE).texto).toBe('21 dias sem escorregar');
+    const ler = { ...base, tipo: 'simNao', arquivadoEm: '2026-12-04', registros: { '2026-12-01': { feito: true }, '2026-12-03': { feito: true } } };
+    expect(resumoDoConcluido(ler, HOJE).texto).toBe('3 dias · cumpriu 2');
+  });
+  it('fazer de novo: mesma duração a partir de hoje', () => {
+    const h = { ...base, fim: { tipo: 'data', ate: '2026-12-21' }, frequencia: { tipo: 'todoDia' } };
+    expect(habitoDoZero(h, HOJE, 1).fim).toEqual({ tipo: 'data', ate: '2027-01-11' });
+  });
+});
+

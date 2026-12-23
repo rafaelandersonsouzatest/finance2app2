@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { fundoCheio, fundoSuave, bordaCor } from '../../styles/coresDoHabito';
-import { chamaDoHabito, cumpriu, pausaEm, subtituloDoCard } from '../../utils/habitos';
+import { chamaDoHabito, cumpriu, pausaEm, subtituloDoCard, textoDoFim } from '../../utils/habitos';
 import SemanaDoHabito from './SemanaDoHabito';
 
 // Card de um hábito na tela Hábitos (1.24.0): ícone, nome, a linha do dia,
@@ -30,7 +30,7 @@ export default function CartaoHabito({ habito, domingo, hoje, aoAbrir, aoTocarDi
       <TouchableOpacity
         style={[globalStyles.habitoBotaoRedondo, feitoHoje ? fundoCheio(h.cor) : bordaCor(h.cor)]}
         onPress={() => aoAcaoRapida(h)}
-        accessibilityLabel={`Somar 1 em ${h.nome}`}
+        accessibilityLabel={`Adicionar 1 em ${h.nome}`}
       >
         <MaterialCommunityIcons name="plus" size={22} color={feitoHoje ? colors.background : h.cor} />
       </TouchableOpacity>
@@ -56,6 +56,12 @@ export default function CartaoHabito({ habito, domingo, hoje, aoAbrir, aoTocarDi
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={globalStyles.habitoNome} numberOfLines={1}>{h.nome}</Text>
           <Text style={globalStyles.listItemSubtitle} numberOfLines={2}>{subtituloDoCard(h, hoje)}</Text>
+          {!!h.fim && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+              <MaterialCommunityIcons name="flag-checkered" size={12} color={colors.textSecondary} />
+              <Text style={globalStyles.habitoFimTexto} numberOfLines={1}>{textoDoFim(h, hoje)}</Text>
+            </View>
+          )}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`Chama: ${atual}`}>
           <MaterialCommunityIcons name="fire" size={18} color={atual > 0 ? colors.habitFlame : colors.inactiveIcon} />

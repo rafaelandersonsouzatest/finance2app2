@@ -18,7 +18,7 @@ import {
   isoDe, TIPOS, textoFrequencia, textoMeta, textoChama, chamaDoHabito, medalhas, percentualDoMes, variacoesDoMes,
   historico, textoDoRegistro, tituloDoDia, dataCurta, pausaAtualOuProxima, semPausaDeAgora, comPausa, comRegistro,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, textoArquivado, estaArquivado,
-  diasDePausaRestantes, PAUSA_DIAS_POR_ANO,
+  diasDePausaRestantes, PAUSA_DIAS_POR_ANO, estaConcluido, textoDoFim, dadosDeConcluir, resumoDoConcluido,
 } from '../utils/habitos';
 
 // Detalhe de um hábito (1.24.0): Chama atual e recorde, % do mês, medalhas dos
@@ -36,6 +36,7 @@ export default function HabitoScreen({ route, navigation }) {
   const [marcando, setMarcando] = useState({ visivel: false, dia: null });
   const [pausaVisivel, setPausaVisivel] = useState(false);
   const [erro, setErro] = useState('');
+  const [confirmarConcluir, setConfirmarConcluir] = useState(false);
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
 
   const tentar = async (promessa) => {
@@ -79,7 +80,8 @@ export default function HabitoScreen({ route, navigation }) {
   const pausa = pausaAtualOuProxima(h, hoje);
   const variacoes = variacoesDoMes(h, ano, mes);
   const maxVariacao = Math.max(1, ...variacoes.map((v) => v.n));
-  const arquivado = estaArquivado(h);
+  const concluido = estaConcluido(h);
+  const arquivado = estaArquivado(h) && !concluido;
   const linhaDeCima = [TIPOS.find((t) => t.id === h.tipo)?.nome, h.meta ? `meta ${textoMeta(h)}` : null, h.tipo !== 'parar' ? textoFrequencia(h) : null, h.lembrete ? `lembrete às ${h.lembrete.hora}` : null]
     .filter(Boolean)
     .join(' · ');
@@ -87,7 +89,7 @@ export default function HabitoScreen({ route, navigation }) {
   const fecharForm = () => setFormVisivel(false);
   const salvarForm = async (dados) => {
     fecharForm();
-    await tentar(atualizarHabito(h.id, habitoParaSalvar(dados)));
+    await tentar(atualizarHabito(h.id, habitoParaSalvar(dados, h.inicio)));
     if (dados.lembrete) pedirPermissaoSeNuncaPediu();
   };
 
@@ -110,6 +112,41 @@ export default function HabitoScreen({ route, navigation }) {
           </View>
           <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>{linhaDeCima}</Text>
         </View>
+
+        {concluido && (
+          <View style={[globalStyles.card, globalStyles.habitoChegouAoFim, { padding: 14 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="flag-checkered" size={20} color={colors.success} />
+              <Text style={globalStyles.listItemTitle}>Concluído em {dataCurta(h.concluidoEm)}</Text>
+            </View>
+            <Text style={[globalStyles.listItemSubtitle, { marginTop: 4 }]}>
+              {resumoDoConcluido(h, hoje).texto}
+              {h.fim?.tipo === 'proposito' ? ` · ${textoDoFim(h, hoje)}` : ''}
+            </Text>
+            <TouchableOpacity
+              style={[globalStyles.botaoContorno, { marginTop: 10, paddingVertical: 10 }]}
+              onPress={async () => {
+                await tentar(criarHabito(habitoDoZero(h, hoje, proximaOrdem(habitos))));
+                navigation.goBack();
+              }}
+            >
+              <Text style={globalStyles.botaoContornoTexto}>Fazer de novo</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {!!h.fim && !estaArquivado(h) && (
+          <View style={[globalStyles.card, { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <MaterialCommunityIcons name="flag-checkered" size={22} color={colors.textSecondary} />
+            <View style={{ flex: 1 }}>
+              <Text style={globalStyles.listItemTitle}>{textoDoFim(h, hoje)}</Text>
+              <Text style={globalStyles.helperText}>Ao concluir, ele sai da lista e fica guardado em Concluídos.</Text>
+            </View>
+            <TouchableOpacity style={[globalStyles.saveButton, { paddingHorizontal: 14 }]} onPress={() => setConfirmarConcluir(true)}>
+              <Text style={globalStyles.saveButtonText}>Concluir</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {arquivado && (
           <View style={[globalStyles.card, { padding: 14 }]}>
@@ -157,7 +194,7 @@ export default function HabitoScreen({ route, navigation }) {
           </View>
         </View>
 
-        {!arquivado && (
+        {!estaArquivado(h) && (
           <View style={[globalStyles.card, { padding: 14 }]}>
             {pausa ? (
               <>
@@ -217,7 +254,7 @@ export default function HabitoScreen({ route, navigation }) {
         <View style={[globalStyles.card, { padding: 14, paddingBottom: 4 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
             <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>Histórico</Text>
-            {!arquivado && (
+            {!estaArquivado(h) && (
               <TouchableOpacity onPress={() => setMarcando({ visivel: true, dia: hoje })} style={{ padding: 6 }}>
                 <Text style={globalStyles.textoAcaoPequena}>Marcar hoje</Text>
               </TouchableOpacity>
@@ -226,7 +263,7 @@ export default function HabitoScreen({ route, navigation }) {
           {historico(h, hoje).map(({ dia, reg, estado }) => (
             <TouchableOpacity
               key={dia}
-              disabled={arquivado}
+              disabled={estaArquivado(h)}
               onPress={() => setMarcando({ visivel: true, dia })}
               style={[globalStyles.habitoLinhaHistorico, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }]}
             >
@@ -285,6 +322,24 @@ export default function HabitoScreen({ route, navigation }) {
           tentar(atualizarHabito(h.id, { pausas: comPausa(h, de, ate, motivo) }));
         }}
         aoFechar={() => setPausaVisivel(false)}
+      />
+      <AlertaModal
+        visible={confirmarConcluir}
+        onClose={() => setConfirmarConcluir(false)}
+        titulo={`Concluir ${h.nome}?`}
+        mensagem={`${resumoDoConcluido({ ...h, ...dadosDeConcluir(h, hoje) }, hoje).texto}. Ele sai da lista, os lembretes param e fica guardado em Concluídos.`}
+        icone="flag-checkered"
+        corIcone={colors.success}
+        botoes={[
+          { texto: 'Ainda não', onPress: () => setConfirmarConcluir(false) },
+          {
+            texto: 'Concluí',
+            onPress: () => {
+              setConfirmarConcluir(false);
+              tentar(atualizarHabito(h.id, dadosDeConcluir(h, hoje)));
+            },
+          },
+        ]}
       />
       <AlertaModal visible={!!erro} onClose={() => setErro('')} titulo="Ops" mensagem={erro} icone="alert-circle-outline" corIcone={colors.error} textoBotao="Entendi" />
     </SafeAreaView>

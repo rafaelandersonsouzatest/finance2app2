@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.24.1',
+    data: '2026-12-23',
+    texto: 'Hábitos: agora um hábito pode ter um fim — por alguns dias (um desafio de 21 dias) ou até acontecer algo (um jejum até receber uma resposta). O card mostra "Dia 5 de 21" ou o seu propósito. Quando os dias acabam, o app pergunta se você concluiu ou se quer estender; no propósito, é só abrir o hábito e tocar em "Concluir". Os concluídos ficam numa lista própria, com o resumo ("21 dias sem escorregar") e o botão "Fazer de novo". E no cadastro: o botão "Somar" virou "Adicionar", e as variações (Treino A, B…) só aparecem se você ligar a chave.',
+  },
+  {
     versao: '1.24.0',
     data: '2026-12-22',
     texto: 'Novo módulo: Hábitos. Beber água, ler, academia, meditar, parar com o refrigerante… escolha um modelo pronto ou crie do zero e diga como mede: sim/não, quantidade (8 copos), tempo (20 min), intensidade (leve, média, forte — com os tipos de treino que você quiser) ou "parar". A frequência pode ser todo dia, alguns dias da semana ou X vezes por semana. A tela abre na semana, com um quadradinho por dia e a Chama (os dias seguidos); o botão do topo mostra a roda do mês, que dá para compartilhar como imagem. Marcos de 7, 30, 100 e 365 dias são comemorados. Dá para pausar (férias, doença, viagem — até 14 dias por vez e 30 por ano, nunca para trás), arquivar e retomar de onde parou ou do zero, organizar a ordem e agrupar por manhã, tarde e noite. Lembrete no horário de cada hábito, com botão no aviso ("Feito", "+1", "Fiz a meta"), e um resumo no fim do dia com o que falta (Menu → Notificações). E um ajuste na lista de compras e nas malas: o vermelho do "excluir" não aparece mais por trás do item marcado.',

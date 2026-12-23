@@ -10,6 +10,8 @@
 //   frequencia { tipo: 'todoDia' | 'diasDaSemana' | 'vezesPorSemana', dias: [0..6] (0 = domingo), vezes }
 //   periodo 'manha' | 'tarde' | 'noite' | 'qualquer'; lembrete { hora: 'hh:mm' } ou null
 //   inicio 'aaaa-mm-dd'; ordem (número); arquivadoEm 'aaaa-mm-dd' ou null
+//   fim (1.24.1, opcional): { tipo: 'data', ate: 'aaaa-mm-dd' } | { tipo: 'proposito', texto } | null;
+//   concluidoEm 'aaaa-mm-dd' (concluído também tem arquivadoEm: sai da lista e dos avisos)
 //   foraDoAr [{ de, ate }] — tempo arquivado antes de "Retomar de onde parei" (não conta como falta)
 //   pausas [{ de, ate, motivo }]; marcosVistos ['7d', '4s', …]
 //   registros { 'aaaa-mm-dd': { feito } | { v } | { nivel, variacao, min, nota } | { escorregou, nota } | { naoFez } }
@@ -119,6 +121,8 @@ export function formularioDe(modelo, paleta) {
     frequencia: modelo?.frequencia || { tipo: 'todoDia', dias: [], vezes: 3 },
     periodo: modelo?.periodo || 'qualquer',
     lembrete: null,
+    // Tem um fim? null | { tipo: 'data', dias: '21' } | { tipo: 'proposito', texto }
+    fim: null,
   };
 }
 
@@ -137,6 +141,11 @@ export const formularioDoHabito = (h) => ({
   frequencia: { tipo: 'todoDia', dias: [], vezes: 3, ...(h.frequencia || {}) },
   periodo: h.periodo || 'qualquer',
   lembrete: h.lembrete || null,
+  fim: !h.fim
+    ? null
+    : h.fim.tipo === 'data'
+      ? { tipo: 'data', dias: String(diasEntre(h.inicio, h.fim.ate)) }
+      : { tipo: 'proposito', texto: h.fim.texto || '' },
 });
 
 const precisaDeMeta = (tipo) => tipo === 'quantidade' || tipo === 'tempo';
@@ -147,11 +156,17 @@ export function faltaNoFormulario(form) {
   if (precisaDeMeta(form.tipo) && !(Number(form.meta) > 0)) return form.tipo === 'tempo' ? 'Quantos minutos por dia?' : 'Qual a meta por dia?';
   if (form.tipo === 'intensidade' && !form.niveis.filter((n) => n.trim()).length) return 'Deixe pelo menos um nível.';
   if (form.tipo !== 'parar' && form.frequencia.tipo === 'diasDaSemana' && !form.frequencia.dias.length) return 'Escolha os dias da semana.';
+  if (form.fim?.tipo === 'data' && !(Number(form.fim.dias) > 0)) return 'Por quantos dias?';
+  if (form.fim?.tipo === 'proposito' && !form.fim.texto?.trim()) return 'Até quando? (ex.: receber a resposta)';
   return null;
 }
 
-// Campos a gravar (sem registros: esses só mudam ao marcar).
-export function habitoParaSalvar(form) {
+// O fim a gravar: "21 dias" vira a data do último dia, contando do início do hábito.
+const fimParaSalvar = (fim, inicio) =>
+  !fim ? null : fim.tipo === 'data' ? { tipo: 'data', ate: somarDiasISO(inicio, Number(fim.dias) - 1) } : { tipo: 'proposito', texto: fim.texto.trim() };
+
+// Campos a gravar (sem registros: esses só mudam ao marcar). `inicio`: do hábito (para o fim por dias).
+export function habitoParaSalvar(form, inicio) {
   const tipo = form.tipo;
   const f = form.frequencia;
   return {
@@ -174,12 +189,13 @@ export function habitoParaSalvar(form) {
           },
     periodo: form.periodo,
     lembrete: form.lembrete?.hora ? { hora: form.lembrete.hora } : null,
+    fim: fimParaSalvar(form.fim, inicio),
   };
 }
 
 // Documento novo (criar): o hábito começa hoje.
 export const habitoNovo = (form, hoje, ordem) => ({
-  ...habitoParaSalvar(form),
+  ...habitoParaSalvar(form, hoje),
   inicio: hoje,
   ordem,
   arquivadoEm: null,
@@ -208,6 +224,10 @@ export const textoChama = (n, unidade) =>
 export const textoMeta = (h) =>
   h.tipo === 'tempo' ? `${h.meta} min` : h.tipo === 'quantidade' ? `${h.meta} ${h.unidade || ''}`.trim() : '';
 export const estaArquivado = (h) => !!h.arquivadoEm;
+export const estaConcluido = (h) => !!h.concluidoEm;
+// Arquivados de verdade (os concluídos têm a lista deles).
+export const soArquivados = (habitos) => habitos.filter((h) => estaArquivado(h) && !estaConcluido(h));
+export const concluidos = (habitos) => habitos.filter(estaConcluido).sort((a, b) => (a.concluidoEm < b.concluidoEm ? 1 : -1));
 export const textoArquivado = (h) => `até ${mesCurto(h.arquivadoEm)}`;
 
 // ---------- O dia de um hábito ----------
@@ -464,18 +484,53 @@ export function dadosDeRetomar(h, hoje) {
   if (h.arquivadoEm && h.arquivadoEm <= ontem) foraDoAr.push({ de: h.arquivadoEm, ate: ontem });
   return { arquivadoEm: null, foraDoAr };
 }
-// "Começar do zero": um hábito novo com a mesma configuração; o antigo fica arquivado.
+// "Começar do zero" / "Fazer de novo": um hábito novo com a mesma configuração; o antigo fica
+// guardado. Com fim por data, a mesma duração a partir de hoje.
 export function habitoDoZero(h, hoje, ordem) {
   const { nome, icone, cor, tipo, meta, unidade, niveis, anotarTempo, variacoes, frequencia, periodo, lembrete } = h;
+  const fim = !h.fim ? null : h.fim.tipo === 'data' ? { tipo: 'data', ate: somarDiasISO(hoje, diasEntre(h.inicio, h.fim.ate) - 1) } : { ...h.fim };
   return {
     nome, icone, cor, tipo, meta: meta ?? null, unidade: unidade ?? null, niveis: niveis ?? null, anotarTempo: !!anotarTempo,
-    variacoes: variacoes || [], frequencia, periodo: periodo || 'qualquer', lembrete: lembrete || null,
+    variacoes: variacoes || [], frequencia, periodo: periodo || 'qualquer', lembrete: lembrete || null, fim,
     inicio: hoje, ordem, arquivadoEm: null, foraDoAr: [], pausas: [], marcosVistos: [], registros: {},
   };
 }
 const semAcento = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 export const arquivadoComMesmoNome = (habitos, nome) =>
-  habitos.find((h) => estaArquivado(h) && semAcento(h.nome) === semAcento(nome)) || null;
+  soArquivados(habitos).find((h) => semAcento(h.nome) === semAcento(nome)) || null;
+
+// ---------- Fim e concluir (1.24.1) ----------
+// Só hábitos com fim ("Tem um fim?") são concluídos. Por data, o app pergunta "Concluiu?" quando
+// o último dia passa (ou no último dia, se já cumpriu); por propósito, a pessoa toca em "Concluir".
+const comAte = (texto) => (/^at[eé](\s|$)/i.test(texto) ? `Até${texto.slice(3)}` : `Até ${texto}`);
+export function textoDoFim(h, hoje) {
+  if (!h.fim) return null;
+  if (h.fim.tipo === 'proposito') return comAte(h.fim.texto);
+  const total = diasEntre(h.inicio, h.fim.ate);
+  const dia = Math.min(total, Math.max(1, diasEntre(h.inicio, hoje)));
+  return hoje > h.fim.ate ? `${total} dias · terminou ${dataCurta(h.fim.ate)}` : `Dia ${dia} de ${total} · até ${dataCurta(h.fim.ate)}`;
+}
+export function chegouAoFim(h, hoje) {
+  if (h.fim?.tipo !== 'data' || estaArquivado(h)) return false;
+  return hoje > h.fim.ate || (hoje === h.fim.ate && cumpriu(h, h.registros?.[hoje]));
+}
+// Concluir: o último dia que conta é hoje (ou o fim, se já passou).
+export function dadosDeConcluir(h, hoje) {
+  const ultimo = h.fim?.tipo === 'data' && h.fim.ate < hoje ? h.fim.ate : hoje;
+  return { concluidoEm: hoje, arquivadoEm: somarDiasISO(ultimo, 1) };
+}
+// "Você ficou 21 dias · cumpriu 20" — do início ao último dia que contou.
+export function resumoDoConcluido(h, hoje) {
+  const ultimo = h.arquivadoEm ? somarDiasISO(h.arquivadoEm, -1) : h.fim?.tipo === 'data' && h.fim.ate < hoje ? h.fim.ate : hoje;
+  let cumpridos = 0;
+  for (let d = h.inicio; d <= ultimo; d = somarDiasISO(d, 1)) if (cumpriu(h, h.registros?.[d]) && !h.registros[d].escorregou) cumpridos += 1;
+  const dias = Math.max(0, diasEntre(h.inicio, ultimo));
+  if (h.tipo === 'parar') {
+    const escorregoes = Object.keys(h.registros || {}).filter((d) => d >= h.inicio && d <= ultimo && h.registros[d].escorregou).length;
+    return { dias, cumpridos: dias - escorregoes, texto: `${dias} ${dias === 1 ? 'dia' : 'dias'}${escorregoes ? ` · ${escorregoes} ${escorregoes === 1 ? 'escorregão' : 'escorregões'}` : ' sem escorregar'}` };
+  }
+  return { dias, cumpridos, texto: `${dias} ${dias === 1 ? 'dia' : 'dias'} · cumpriu ${cumpridos}` };
+}
 export const proximaOrdem = (habitos) => habitos.reduce((m, h) => Math.max(m, h.ordem ?? 0), 0) + 1;
 // Nova ordem depois de arrastar: { id: ordem }.
 export const ordensDe = (ids) => Object.fromEntries(ids.map((id, i) => [id, i + 1]));

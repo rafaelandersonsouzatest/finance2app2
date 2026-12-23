@@ -564,6 +564,11 @@ Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra
   meta"; resumo do fim do dia (padrão 21:00, `users/{uid}.lembretesHabitos`, Menu → Notificações). Os 64 avisos do
   iPhone foram redivididos: saúde 16, contas 10, vacinas 8, remédios 20, hábitos 10.
 - **Junto:** conserto do vermelho do "excluir" aparecendo atrás do item marcado no Mercado e nas Malas.
+- **1.24.1 (2026-12-23, NÃO publicada, aguardando mais ajustes do teste):** hábito com fim (`fim`: por dias → `ate`, ou
+  propósito com texto); por data o app pergunta "Concluiu?" (Concluí / Estender) quando passa o último dia; propósito
+  tem "Concluir" no detalhe. Concluído = `concluidoEm` + `arquivadoEm` (sai da lista e dos avisos), lista própria
+  Concluídos (resumo + "Fazer de novo"), separada dos Arquivados. Só hábitos com fim são concluídos (decisão do usuário).
+  No formulário: "Somar" → "Adicionar"; variações atrás da chave "Tem variações?".
 - **Testes:** `utils/__tests__/habitos.test.js` (Chama por dia e semana, % do mês, dia cumprido por tipo, folga,
   escorregão, pausa, retomar, dias do lembrete, soma dos limites ≤ 64).
 

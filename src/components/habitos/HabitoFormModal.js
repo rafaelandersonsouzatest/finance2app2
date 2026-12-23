@@ -12,6 +12,7 @@ import { fundoCheio, fundoSuave, bordaCor, textoCor } from '../../styles/coresDo
 import {
   MODELOS, TIPOS, PERIODOS, ICONES, LETRAS_DIAS, DIAS_CURTOS,
   formularioDe, formularioDoHabito, faltaNoFormulario, arquivadoComMesmoNome, textoArquivado,
+  isoDe, somarDiasISO, dataCurta, diaDaSemanaISO,
 } from '../../utils/habitos';
 
 // Criar/editar um hábito (1.24.0). Novo: primeiro os modelos prontos — escolher
@@ -21,7 +22,7 @@ import {
 // Editar: "Arquivar" e "Excluir" (confirmação desenhada dentro desta janela).
 const PALETA = colors.habitPalette;
 
-// Lista de nomes editável (níveis, variações): chips com ✕ e um campo para somar.
+// Lista de nomes editável (níveis, variações): chips com ✕ e um campo para adicionar.
 function ListaDeNomes({ nomes, aoMudar, placeholder, minimo = 0 }) {
   const [novo, setNovo] = useState('');
   const somar = () => {
@@ -58,7 +59,7 @@ function ListaDeNomes({ nomes, aoMudar, placeholder, minimo = 0 }) {
           disabled={!novo.trim()}
           onPress={somar}
         >
-          <Text style={globalStyles.saveButtonText}>Somar</Text>
+          <Text style={globalStyles.saveButtonText}>Adicionar</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -93,11 +94,14 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
   const [form, setForm] = useState(() => formularioDe(null, PALETA));
   const [confirmar, setConfirmar] = useState(null); // 'excluir' | 'arquivar'
   const [mesmoNome, setMesmoNome] = useState(null); // hábito arquivado com o mesmo nome
+  // Variações ficam escondidas até a pessoa ligar a chave (sem campo vazio à toa).
+  const [comVariacoes, setComVariacoes] = useState(false);
 
   useEffect(() => {
     if (!visivel) return;
     setEtapa(habito ? 'form' : 'modelos');
     setForm(habito ? formularioDoHabito(habito) : formularioDe(null, PALETA));
+    setComVariacoes(!!habito?.variacoes?.length);
     setConfirmar(null);
     setMesmoNome(null);
   }, [visivel]);
@@ -106,6 +110,7 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
   const mudarFrequencia = (dados) => setForm((f) => ({ ...f, frequencia: { ...f.frequencia, ...dados } }));
   const escolherModelo = (m) => {
     setForm(formularioDe(m, PALETA));
+    setComVariacoes(!!m.variacoes?.length);
     setEtapa('form');
   };
   const falta = faltaNoFormulario(form);
@@ -267,9 +272,26 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
 
             {form.tipo !== 'parar' && (
               <>
-                <Text style={globalStyles.label}>{form.tipo === 'intensidade' ? 'Tipos de treino (opcional)' : 'Variações (opcional)'}</Text>
-                <Text style={[globalStyles.helperText, { marginTop: 0, marginBottom: 8 }]}>Você escolhe uma ao marcar o dia. Ex.: Treino A, Treino B.</Text>
-                <ListaDeNomes nomes={form.variacoes} aoMudar={(v) => mudar('variacoes', v)} placeholder="Ex.: Treino A" />
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+                  <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>
+                    {form.tipo === 'intensidade' ? 'Tem tipos de treino? (Treino A, B…)' : 'Tem variações? (Treino A, B…)'}
+                  </Text>
+                  <Switch
+                    value={comVariacoes}
+                    onValueChange={(v) => {
+                      setComVariacoes(v);
+                      if (!v) mudar('variacoes', []);
+                    }}
+                    trackColor={{ false: colors.surface, true: colors.primary }}
+                    thumbColor={colors.textOnColor}
+                  />
+                </View>
+                {comVariacoes && (
+                  <>
+                    <Text style={[globalStyles.helperText, { marginTop: 4, marginBottom: 8 }]}>Você escolhe uma ao marcar o dia.</Text>
+                    <ListaDeNomes nomes={form.variacoes} aoMudar={(v) => mudar('variacoes', v)} placeholder="Ex.: Treino A" />
+                  </>
+                )}
 
                 <Text style={globalStyles.label}>Frequência</Text>
                 <EscolhaEmChips
@@ -307,6 +329,63 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
                     texto={`${f.vezes} ${f.vezes === 1 ? 'vez' : 'vezes'} por semana`}
                   />
                 )}
+              </>
+            )}
+
+            {/* 1.24.1: hábito com fim (por um número de dias ou até algo acontecer) — esses ganham "Concluir". */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={globalStyles.listItemTitle}>Tem um fim?</Text>
+                <Text style={globalStyles.helperText}>Um desafio de 21 dias, um jejum até receber uma resposta…</Text>
+              </View>
+              <Switch
+                value={!!form.fim}
+                onValueChange={(v) => mudar('fim', v ? { tipo: 'data', dias: '21' } : null)}
+                trackColor={{ false: colors.surface, true: colors.primary }}
+                thumbColor={colors.textOnColor}
+              />
+            </View>
+            {!!form.fim && (
+              <>
+                <EscolhaEmChips
+                  opcoes={[
+                    { id: 'data', rotulo: 'Por alguns dias' },
+                    { id: 'proposito', rotulo: 'Até acontecer algo' },
+                  ]}
+                  marcado={(id) => form.fim.tipo === id}
+                  aoTocar={(id) => mudar('fim', id === 'data' ? { tipo: 'data', dias: '21' } : { tipo: 'proposito', texto: '' })}
+                />
+                {form.fim.tipo === 'data' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <TextInput
+                      style={[globalStyles.input, { width: 90 }]}
+                      value={form.fim.dias}
+                      onChangeText={(v) => mudar('fim', { tipo: 'data', dias: v.replace(/\D/g, '').slice(0, 3) })}
+                      keyboardType="number-pad"
+                      placeholder="21"
+                      placeholderTextColor={colors.textSecondary}
+                    />
+                    <Text style={[globalStyles.listItemSubtitle, { flex: 1 }]}>
+                      {Number(form.fim.dias) > 0
+                        ? (() => {
+                            const ate = somarDiasISO(habito?.inicio || isoDe(new Date()), Number(form.fim.dias) - 1);
+                            return `dias · até ${DIAS_CURTOS[diaDaSemanaISO(ate)].toLowerCase()}, ${dataCurta(ate)}`;
+                          })()
+                        : 'dias'}
+                    </Text>
+                  </View>
+                ) : (
+                  <TextInput
+                    style={globalStyles.input}
+                    value={form.fim.texto}
+                    onChangeText={(v) => mudar('fim', { tipo: 'proposito', texto: v })}
+                    placeholder="Até quando? Ex.: receber a resposta"
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                )}
+                <Text style={globalStyles.helperText}>
+                  {form.fim.tipo === 'data' ? 'Quando acabar, o app pergunta se você concluiu (ou se quer estender).' : 'Quando acontecer, toque no hábito e em "Concluir".'}
+                </Text>
               </>
             )}
 

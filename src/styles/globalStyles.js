@@ -2879,4 +2879,15 @@ export const globalStyles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12
   },
+  // Linha do fim no card ("Dia 5 de 21 · até 12/01", "Até receber a resposta") — 1.24.1
+  habitoFimTexto: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontStyle: 'italic'
+  },
+  // Cartão "Chegou ao fim — concluiu?" no topo da tela
+  habitoChegouAoFim: {
+    borderWidth: 1,
+    borderColor: colors.success
+  },
 });
