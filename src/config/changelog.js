@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.24.4',
+    data: '2026-12-23',
+    texto: 'Visual: o topo das telas agora segue o mesmo padrão de Finanças em todos os módulos. Na tela principal do Mercado, da Limpeza, das Malas, da Saúde, da Gestação e dos Hábitos ficam o botão ‹⌂ para voltar ao início, o nome do módulo e, à direita, os botões do módulo com os Avisos (🔔, com o número de pendências) e o Menu (⚙️). Nas telas de dentro, o voltar ganhou o mesmo botão quadrado do app, com o título ao lado.',
+  },
+  {
     versao: '1.24.3',
     data: '2026-12-23',
     texto: 'Hábitos: dá para dizer quando você começou — no cadastro ou editando um hábito que já existe, escolha a data em "Quando começou?", mesmo que tenha sido há meses. Aí o app pergunta: "Cumpri todos os dias" marca de uma vez os dias desde o começo (os já marcados, as pausas e as folgas ficam como estão) e a chama já mostra o tempo certo; "Vou marcar um por um" deixa os dias abertos — as setinhas da semana voltam até o começo do hábito. Editando, a data só pode ir para antes.',

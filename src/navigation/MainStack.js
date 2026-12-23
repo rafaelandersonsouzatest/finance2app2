@@ -3,7 +3,7 @@
 // Usuário/Configurações (ver ARQUITETURA.md seção 11). Um Stack (não telas
 // dentro do bottom sheet) porque Conta/Membros vão crescer em conteúdo e
 // ganham botão de voltar e gesto nativo de graça.
-import { View, TouchableOpacity } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../styles/globalStyles';
 import { vibrarLeve } from '../utils/haptics';
@@ -46,7 +46,7 @@ import GestacaoUltrassonsScreen from '../screens/GestacaoUltrassonsScreen';
 import GestacaoGestanteScreen from '../screens/GestacaoGestanteScreen';
 import GestacaoFerramentasScreen from '../screens/GestacaoFerramentasScreen';
 import GestacaoGuiaScreen from '../screens/GestacaoGuiaScreen';
-import SeloTestador from '../components/SeloTestador';
+import { BotaoVoltar, opcoesDoModulo } from '../components/CabecalhoDoModulo';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
 
@@ -57,11 +57,17 @@ export default function MainStack() {
     <Stack.Navigator
       // Cada tela com a sua rede de proteção contra erros (ProtecaoDeErro.js).
       screenLayout={(props) => <TelaProtegida {...props} />}
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.cardBackground },
+      // Cabeçalho no padrão do app (1.24.4): fundo da tela, sem linha, título à
+      // esquerda e o voltar no botão quadrado (components/CabecalhoDoModulo.js).
+      // As telas principais dos módulos usam opcoesDoModulo (‹⌂ + 🔔 ⚙️).
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
         headerTintColor: colors.textPrimary,
-        headerTitleStyle: { fontWeight: '600' },
-      }}
+        headerTitleAlign: 'left',
+        headerTitleStyle: { fontWeight: '600', fontSize: 17 },
+        headerLeft: () => (navigation.canGoBack() ? <BotaoVoltar /> : null),
+      })}
     >
       {/* Tela inicial com os módulos (1ª da pilha = onde o app abre).
           "Tabs" é o módulo Finanças — o nome ficou para não quebrar os
@@ -93,33 +99,28 @@ export default function MainStack() {
       <Stack.Screen
         name="Mercado"
         component={MercadoScreen}
-        options={{ title: 'Mercado', headerRight: () => <SeloTestador recurso="mercado" /> }}
+        options={opcoesDoModulo('Mercado', 'mercado')}
       />
       <Stack.Screen name="ListaCompras" component={ListaComprasScreen} options={{ title: 'Lista' }} />
       {/* Módulo Limpeza e organização (2026-10-27): cômodos e tarefas. */}
       <Stack.Screen
         name="Limpeza"
         component={LimpezaScreen}
-        options={({ navigation }) => ({
-          title: 'Limpeza e organização',
-          headerRight: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <SeloTestador recurso="limpeza" />
-              {/* Calendário da limpeza: mesmo botão do 📅 da Agenda de Finanças
-                  (CabecalhoUsuario — quadrado com bordinha, ícone 16). */}
-              <TouchableOpacity
-                onPress={() => {
-                  vibrarLeve();
-                  navigation.navigate('AgendaLimpeza');
-                }}
-                style={globalStyles.cabecalhoBotao}
-                accessibilityLabel="Calendário da limpeza"
-              >
-                <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-          ),
-        })}
+        options={({ navigation }) =>
+          opcoesDoModulo('Limpeza', 'limpeza', () => (
+            // Calendário da limpeza: mesmo botão do 📅 da Agenda de Finanças.
+            <TouchableOpacity
+              onPress={() => {
+                vibrarLeve();
+                navigation.navigate('AgendaLimpeza');
+              }}
+              style={globalStyles.cabecalhoBotao}
+              accessibilityLabel="Calendário da limpeza"
+            >
+              <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
+            </TouchableOpacity>
+          ))
+        }
       />
       <Stack.Screen name="Comodo" component={ComodoScreen} options={{ title: 'Cômodo' }} />
       <Stack.Screen name="AgendaLimpeza" component={AgendaLimpezaScreen} options={{ title: 'Calendário da limpeza' }} />
@@ -127,36 +128,32 @@ export default function MainStack() {
       <Stack.Screen
         name="Malas"
         component={MalasScreen}
-        options={{ title: 'Malas', headerRight: () => <SeloTestador recurso="malas" /> }}
+        options={opcoesDoModulo('Malas', 'malas')}
       />
       <Stack.Screen name="Mala" component={MalaScreen} options={{ title: 'Mala' }} />
       {/* Módulo Hábitos (1.24.0): semana, roda do mês e detalhe de cada hábito. */}
-      <Stack.Screen name="Habitos" component={HabitosScreen} options={{ title: 'Hábitos' }} />
+      <Stack.Screen name="Habitos" component={HabitosScreen} options={opcoesDoModulo('Hábitos')} />
       <Stack.Screen name="Habito" component={HabitoScreen} options={({ route }) => ({ title: route.params?.nome || 'Hábito' })} />
       <Stack.Screen name="Jejum" component={JejumScreen} options={{ title: 'Jejum' }} />
       {/* Módulo Saúde (2026-11-25): consultas e exames de cada membro. */}
       <Stack.Screen
         name="Saude"
         component={SaudeScreen}
-        options={({ navigation }) => ({
-          title: 'Saúde',
-          headerRight: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <SeloTestador recurso="saude" />
-              {/* Calendário da saúde (1b): mesmo botão do 📅 da Limpeza. */}
-              <TouchableOpacity
-                onPress={() => {
-                  vibrarLeve();
-                  navigation.navigate('AgendaSaude');
-                }}
-                style={globalStyles.cabecalhoBotao}
-                accessibilityLabel="Calendário da saúde"
-              >
-                <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-          ),
-        })}
+        options={({ navigation }) =>
+          opcoesDoModulo('Saúde', 'saude', () => (
+            // Calendário da saúde (1b): mesmo botão do 📅 da Limpeza.
+            <TouchableOpacity
+              onPress={() => {
+                vibrarLeve();
+                navigation.navigate('AgendaSaude');
+              }}
+              style={globalStyles.cabecalhoBotao}
+              accessibilityLabel="Calendário da saúde"
+            >
+              <MaterialCommunityIcons name="calendar-month-outline" size={16} color={colors.textPrimary} />
+            </TouchableOpacity>
+          ))
+        }
       />
       <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
       <Stack.Screen name="AgendaSaude" component={AgendaSaudeScreen} options={{ title: 'Calendário da saúde' }} />
@@ -169,7 +166,7 @@ export default function MainStack() {
       <Stack.Screen
         name="Gestacao"
         component={GestacaoScreen}
-        options={{ title: 'Gestação', headerRight: () => <SeloTestador recurso="gestacao" /> }}
+        options={opcoesDoModulo('Gestação', 'gestacao')}
       />
       <Stack.Screen name="GestacaoPreNatal" component={GestacaoPreNatalScreen} options={{ title: 'Pré-natal' }} />
       <Stack.Screen name="GestacaoUltrassons" component={GestacaoUltrassonsScreen} options={{ title: 'Ultrassons' }} />

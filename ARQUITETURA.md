@@ -2250,3 +2250,13 @@ Telas: `HabitosScreen` (dona dos dados e das janelas: Semana ↔ Roda, `HabitoFo
 cartão animado na tela (`ComemoracaoMarco`), não janela. Compartilhar a roda: `services/compartilharImagem.js`
 (svg `toDataURL` → arquivo no cache com `expo-file-system` → `expo-sharing`). `LembretesContext` agenda os avisos e
 trata os botões (marca o dia do aviso; espera a lista carregar se o app estava fechado).
+
+## 27. Cabeçalho das telas (1.24.4)
+
+Finanças e a tela inicial desenham o próprio cabeçalho (`CabecalhoUsuario`, dentro da tela). Os outros módulos usam o
+cabeçalho da navegação, no mesmo visual: `screenOptions` do `MainStack` (fundo `colors.background`, sem linha, título à
+esquerda, `BotaoVoltar` quadrado) e, na tela principal de cada módulo, `opcoesDoModulo(titulo, recurso, acoes)` de
+`components/CabecalhoDoModulo.js` (‹⌂ + botões do módulo + 🔔 ⚙️ via `IconesDoCabecalho modulo`). Tela que troca os botões
+da direita com `setOptions` embrulha os dela em `<DireitaDoModulo>` para não perder 🔔 ⚙️. Módulo novo: registrar com
+`opcoesDoModulo`.
+

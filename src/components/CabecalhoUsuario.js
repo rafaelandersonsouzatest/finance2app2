@@ -36,7 +36,14 @@ function Contador({ total }) {
 // dentro do TelaPadrao (ver SPRINT3_DISCOVERY.md seção 6).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
 // dados próprio (ARQUITETURA.md seção 19), fora o useAvisos (1.21.5, pequeno).
-export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, destaque = false }) {
+// Os ícones da direita, sozinhos (1.24.4): usados também no cabeçalho dos outros módulos
+// (components/CabecalhoDoModulo.js) — lá só 🔔 e ⚙️ (o 👁 esconde valores, coisa de Finanças, e o
+// 📅 é a Agenda de Finanças).
+export function IconesDoCabecalho({ modulo = false }) {
+  return <CabecalhoUsuario apenasIcones modulo={modulo} />;
+}
+
+export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, destaque = false, apenasIcones = false, modulo = false }) {
   const navigation = useNavigation();
   const { profile } = useAuth();
   const { open: abrirMenuUsuario } = useUserMenu();
@@ -88,7 +95,7 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
   const estiloBotao = globalStyles.cabecalhoBotao;
   const corIcone = colors.textPrimary;
 
-  const icones = ICONES.map((item) =>
+  const icones = ICONES.filter((item) => !modulo || item.chave === 'avisos' || item.chave === 'config').map((item) =>
     item.chave === 'olho' ? (
       <ToggleVisibilidade key={item.chave} size={tamanho} style={estiloBotao} />
     ) : (
@@ -98,6 +105,8 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
       </TouchableOpacity>
     )
   );
+
+  if (apenasIcones) return <View style={{ flexDirection: 'row', alignItems: 'center' }}>{icones}</View>;
 
   if (destaque) {
     return (

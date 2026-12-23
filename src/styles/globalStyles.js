@@ -550,6 +550,13 @@ export const globalStyles = StyleSheet.create({
     marginLeft: 0,
     marginRight: 8
   },
+  // Voltar (‹) das telas de dentro, no cabeçalho da navegação (1.24.4)
+  botaoVoltar: {
+    width: 34,
+    height: 34,
+    marginLeft: 0,
+    marginRight: 10
+  },
   // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
   cabecalhoModuloNome: {
     flex: 1,

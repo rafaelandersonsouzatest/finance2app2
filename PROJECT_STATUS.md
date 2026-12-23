@@ -569,6 +569,10 @@ Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra
   tem "Concluir" no detalhe. Concluído = `concluidoEm` + `arquivadoEm` (sai da lista e dos avisos), lista própria
   Concluídos (resumo + "Fazer de novo"), separada dos Arquivados. Só hábitos com fim são concluídos (decisão do usuário).
   No formulário: "Somar" → "Adicionar"; variações atrás da chave "Tem variações?".
+- **1.24.4 (2026-12-23, NÃO publicada):** cabeçalho no padrão do app em todos os módulos (pedido do usuário):
+  `components/CabecalhoDoModulo.js` (`opcoesDoModulo`, `BotaoInicio` ‹⌂, `BotaoVoltar` ‹, `DireitaDoModulo` com
+  `IconesDoCabecalho modulo` = 🔔 ⚙️ do CabecalhoUsuario); `screenOptions` do MainStack: fundo da tela, sem linha, título à
+  esquerda, voltar quadrado em toda tela de dentro. "Limpeza e organização" virou "Limpeza" no topo (espaço).
 - **1.24.3 (PUBLICADA 2026-12-23 nos 3, `0fc93e1`, a testar):** começo retroativo — "Quando começou?" (SeletorData, sem limite prático: 40
   anos), na edição só para trás (`inicioOriginal`); no passado o formulário pede "Cumpri todos os dias" / "Vou marcar um
   por um" (`preencher`, na própria tela — sem aviso por cima de aviso); `registrosRetroativos` preenche com
