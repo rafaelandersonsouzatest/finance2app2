@@ -569,6 +569,11 @@ Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra
   tem "Concluir" no detalhe. Concluído = `concluidoEm` + `arquivadoEm` (sai da lista e dos avisos), lista própria
   Concluídos (resumo + "Fazer de novo"), separada dos Arquivados. Só hábitos com fim são concluídos (decisão do usuário).
   No formulário: "Somar" → "Adicionar"; variações atrás da chave "Tem variações?".
+- **1.24.3 (2026-12-23, NÃO publicada):** começo retroativo — "Quando começou?" (SeletorData, sem limite prático: 40
+  anos), na edição só para trás (`inicioOriginal`); no passado o formulário pede "Cumpri todos os dias" / "Vou marcar um
+  por um" (`preencher`, na própria tela — sem aviso por cima de aviso); `registrosRetroativos` preenche com
+  `registroCumprido` do tipo (pula marcados, pausas, folgas; X/semana = primeiros X dias); `dadosDaEdicao`. Setinhas da
+  semana voltam até o hábito mais antigo.
 - **1.24.2 (PUBLICADA 2026-12-23 nos 3, `1646658`, a testar):** estender (relógio segue depois da meta até "Terminei"; esqueceu 12 h além = vale o planejado; +2/+4/+8 h grava `meta` no registro), "Terminei em outro horário"/"Ajustar início" (`erroDoHorario`, início muda o dia do registro), tela grande `JejumScreen` (rota `Jejum`; abre ao tocar no jejum em andamento, pelo aviso "Jejum completo!" e pelo "Abrir o cronômetro" do detalhe). tipo `jejum` ("Jejum / Propósito", ficar um tempo sem algo) + modelo.
   `jejum: { modo: 'dia' | 'horas', horas | null }`. Dia inteiro: confirma (aviso no horário do lembrete, padrão 21:00,
   botões Consegui / Quebrei o jejum). Horas: "Comecei" guarda `inicio` (ms; conta pelo relógio, app fechado ok); com tempo

@@ -9,7 +9,7 @@ import {
   CATEGORIA_HABITO_META, LIMITE_LEMBRETES_HABITOS,
   duracaoDoJejum, estenderJejum, ajustarInicioJejum, erroDoHorario, passouDaMeta, textoRelogio, metaDoJejum,
   emAndamento, minutosDoJejum, jejumCumprido, jejumAtual, textoHoras, comecarJejum, terminarJejum, quebrarJejum, maiorJejum,
-  isoDe,
+  isoDe, dadosDaEdicao, precisaPerguntarRetroativo, registroCumprido, registrosRetroativos,
   ativos, textoDoFim, chegouAoFim, dadosDeConcluir, resumoDoConcluido, soArquivados, concluidos as listaConcluidos,
 } from '../habitos';
 import { LIMITE_LEMBRETES, LIMITE_LEMBRETES_CONTAS, LIMITE_LEMBRETES_VACINAS } from '../lembretes';
@@ -527,3 +527,54 @@ describe('jejum: estender e ajustar horários (1.24.2)', () => {
   });
 });
 
+describe('começo retroativo (1.24.3)', () => {
+  const base = { id: 'r', nome: 'Ler', tipo: 'simNao', inicio: '2026-12-01', frequencia: { tipo: 'todoDia', dias: [] }, registros: {} };
+  it('formulário: data de começo no passado sim, no futuro não; editando, só para trás', () => {
+    const f = { ...formularioDe(null, ['#000']), nome: 'Ler' };
+    expect(f.inicio).toBe(isoDe(new Date()));
+    expect(faltaNoFormulario({ ...f, inicio: '2020-01-01' })).toMatch(/cumpriu todos/);
+    expect(faltaNoFormulario({ ...f, inicio: '2020-01-01', preencher: false })).toBeNull();
+    expect(faltaNoFormulario({ ...f, tipo: 'parar', inicio: '2020-01-01' })).toBeNull();
+    expect(faltaNoFormulario({ ...f, inicio: '2999-01-01' })).toMatch(/futuro/);
+    const e = formularioDoHabito(base);
+    expect(e).toMatchObject({ inicio: '2026-12-01', inicioOriginal: '2026-12-01' });
+    expect(faltaNoFormulario({ ...e, inicio: '2026-11-01', preencher: true })).toBeNull();
+    expect(faltaNoFormulario({ ...e, inicio: '2026-12-05' })).toMatch(/só pode ir para antes/);
+  });
+  it('pergunta "Cumpri todos?" só quando a data foi para trás (e nunca no Parar)', () => {
+    expect(precisaPerguntarRetroativo({ tipo: 'simNao', inicio: '2026-11-01' }, HOJE)).toBe(true);
+    expect(precisaPerguntarRetroativo({ tipo: 'simNao', inicio: HOJE }, HOJE)).toBe(false);
+    expect(precisaPerguntarRetroativo({ tipo: 'parar', inicio: '2026-11-01' }, HOJE)).toBe(false);
+  });
+  it('dia cumprido de cada tipo', () => {
+    expect(registroCumprido({ tipo: 'quantidade', meta: 8 })).toEqual({ v: 8 });
+    expect(registroCumprido({ tipo: 'intensidade', niveis: ['Leve', 'Média', 'Forte'] })).toEqual({ nivel: 'Média' });
+    expect(registroCumprido({ tipo: 'jejum', jejum: { modo: 'horas', horas: 16 } })).toEqual({ feito: true, horas: 16 });
+    expect(registroCumprido({ tipo: 'jejum', jejum: { modo: 'dia' } })).toEqual({ feito: true });
+    expect(registroCumprido({ tipo: 'parar' })).toBeNull();
+  });
+  it('"Cumpri todos": preenche sem mexer no que já estava marcado, nas pausas e nas folgas; a chama conta', () => {
+    const h = { ...base, inicio: '2026-12-15', pausas: [{ de: '2026-12-17', ate: '2026-12-17', motivo: 'Viagem' }], registros: { '2026-12-16': { naoFez: true } } };
+    const r = registrosRetroativos(h, '2026-12-15', '2026-12-21');
+    expect(r['2026-12-15']).toEqual({ feito: true });
+    expect(r['2026-12-16']).toEqual({ naoFez: true });
+    expect(r['2026-12-17']).toBeUndefined();
+    expect(Object.keys(r)).toHaveLength(6);
+    const seg = { ...base, inicio: '2026-12-14', frequencia: { tipo: 'diasDaSemana', dias: [1] } };
+    expect(Object.keys(registrosRetroativos(seg, '2026-12-14', '2026-12-21'))).toEqual(['2026-12-14', '2026-12-21']);
+    const duas = { ...base, inicio: '2026-12-13', frequencia: { tipo: 'vezesPorSemana', vezes: 2 } };
+    expect(Object.keys(registrosRetroativos(duas, '2026-12-13', '2026-12-19'))).toEqual(['2026-12-13', '2026-12-14']);
+    const todos = { ...base, inicio: '2026-11-22', registros: registrosRetroativos({ ...base, inicio: '2026-11-22' }, '2026-11-22', '2026-12-21') };
+    expect(chamaDoHabito(todos, HOJE).atual).toBe(30);
+    expect(registrosRetroativos({ ...base, tipo: 'parar' }, '2026-11-01', '2026-11-05')).toEqual({});
+  });
+  it('editar: começo para trás grava o novo começo e preenche só os dias novos', () => {
+    const h = { ...base, registros: { '2026-12-02': { naoFez: true } } };
+    const form = { ...formularioDoHabito(h), inicio: '2026-11-28', preencher: true };
+    const d = dadosDaEdicao(h, form, HOJE);
+    expect(d.inicio).toBe('2026-11-28');
+    expect(Object.keys(d.registros).sort()).toEqual(['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-02']);
+    expect(dadosDaEdicao(h, { ...form, preencher: false }, HOJE).registros).toEqual(h.registros);
+    expect(dadosDaEdicao(h, formularioDoHabito(h), HOJE).inicio).toBeUndefined();
+  });
+});

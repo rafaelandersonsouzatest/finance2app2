@@ -18,7 +18,7 @@ import {
   isoDe, TIPOS, textoFrequencia, textoMeta, textoChama, chamaDoHabito, medalhas, percentualDoMes, variacoesDoMes,
   historico, textoDoRegistro, tituloDoDia, dataCurta, pausaAtualOuProxima, semPausaDeAgora, comPausa, comRegistro,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, textoArquivado, estaArquivado,
-  diasDePausaRestantes, PAUSA_DIAS_POR_ANO, maiorJejum, textoHoras, estaConcluido, textoDoFim, dadosDeConcluir, resumoDoConcluido,
+  diasDePausaRestantes, PAUSA_DIAS_POR_ANO, dadosDaEdicao, maiorJejum, textoHoras, estaConcluido, textoDoFim, dadosDeConcluir, resumoDoConcluido,
 } from '../utils/habitos';
 
 // Detalhe de um hábito (1.24.0): Chama atual e recorde, % do mês, medalhas dos
@@ -89,7 +89,7 @@ export default function HabitoScreen({ route, navigation }) {
   const fecharForm = () => setFormVisivel(false);
   const salvarForm = async (dados) => {
     fecharForm();
-    await tentar(atualizarHabito(h.id, habitoParaSalvar(dados, h.inicio)));
+    await tentar(atualizarHabito(h.id, dadosDaEdicao(h, dados, hoje)));
     if (dados.lembrete) pedirPermissaoSeNuncaPediu();
   };
 

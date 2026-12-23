@@ -25,7 +25,7 @@ import {
   diasPerfeitos, chamaDoHabito, textoChama, comRegistro, somar, alternarFeito, comPausa, habitoNovo,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, ordensDe,
   jejumAtual, comecarJejum, terminarJejum, quebrarJejum, metaDoJejum, passouDaMeta,
-  soArquivados, concluidos as filtrarConcluidos, chegouAoFim, dadosDeConcluir, resumoDoConcluido, textoDoFim,
+  registrosRetroativos, dadosDaEdicao, soArquivados, concluidos as filtrarConcluidos, chegouAoFim, dadosDeConcluir, resumoDoConcluido, textoDoFim,
 } from '../utils/habitos';
 
 // Módulo Hábitos (1.24.0) — tela principal. Abre na Semana (decisão do
@@ -66,6 +66,8 @@ export default function HabitosScreen({ navigation }) {
   const arquivados = soArquivados(habitos);
   const concluidosLista = filtrarConcluidos(habitos);
   const domingoDeHoje = domingoDe(hoje);
+  // As setinhas voltam até a semana do hábito mais antigo (o começo pode ser retroativo, 1.24.3).
+  const semanaMaisAntiga = domingoDe(habitos.reduce((m, h) => (h.inicio && h.inicio < m ? h.inicio : m), somarDiasISO(hoje, -7 * SEMANAS_PARA_TRAS)));
 
   const tentar = async (promessa) => {
     try {
@@ -131,8 +133,13 @@ export default function HabitosScreen({ navigation }) {
   const salvarForm = async (dados) => {
     const editando = form.habito;
     setForm((f) => ({ ...f, visivel: false }));
-    if (editando) await tentar(atualizarHabito(editando.id, habitoParaSalvar(dados, editando.inicio)));
-    else await tentar(criarHabito(habitoNovo(dados, hoje, proximaOrdem(habitos))));
+    if (editando) await tentar(atualizarHabito(editando.id, dadosDaEdicao(editando, dados, hoje)));
+    else {
+      // Começo no passado com "Cumpri todos os dias": preenche até ontem.
+      const novo = habitoNovo(dados, dados.inicio || hoje, proximaOrdem(habitos));
+      if (dados.preencher && novo.inicio < hoje) novo.registros = registrosRetroativos(novo, novo.inicio, somarDiasISO(hoje, -1));
+      await tentar(criarHabito(novo));
+    }
     if (dados.lembrete) pedirPermissaoSeNuncaPediu();
   };
   const retomarComForm = (arquivado, dados) => {
@@ -264,8 +271,8 @@ export default function HabitosScreen({ navigation }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                 <TouchableOpacity
                   onPress={() => setDomingo((d) => somarDiasISO(d, -7))}
-                  disabled={domingo <= somarDiasISO(domingoDeHoje, -7 * SEMANAS_PARA_TRAS)}
-                  style={[{ padding: 8 }, domingo <= somarDiasISO(domingoDeHoje, -7 * SEMANAS_PARA_TRAS) && globalStyles.remediosSetaInativa]}
+                  disabled={domingo <= semanaMaisAntiga}
+                  style={[{ padding: 8 }, domingo <= semanaMaisAntiga && globalStyles.remediosSetaInativa]}
                   accessibilityLabel="Semana anterior"
                 >
                   <MaterialCommunityIcons name="chevron-left" size={24} color={colors.textPrimary} />

@@ -6,13 +6,15 @@ import AreaFormulario from '../AreaFormulario';
 import AlertaModal from '../AlertaModal';
 import SeletorHora from '../SeletorHora';
 import EscolhaEmChips from '../EscolhaEmChips';
+import SeletorData from '../SeletorData';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
+import { normalizarParaISO } from '../../utils/formatarData';
 import { fundoCheio, fundoSuave, bordaCor, textoCor } from '../../styles/coresDoHabito';
 import {
   MODELOS, TIPOS, PERIODOS, ICONES, LETRAS_DIAS, DIAS_CURTOS,
   formularioDe, formularioDoHabito, faltaNoFormulario, arquivadoComMesmoNome, textoArquivado,
-  isoDe, somarDiasISO, dataCurta, diaDaSemanaISO, HORAS_DE_JEJUM,
+  isoDe, somarDiasISO, dataCurta, diaDaSemanaISO, HORAS_DE_JEJUM, precisaPerguntarRetroativo,
 } from '../../utils/habitos';
 
 // Criar/editar um hábito (1.24.0). Novo: primeiro os modelos prontos — escolher
@@ -408,6 +410,37 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
                     texto={`${f.vezes} ${f.vezes === 1 ? 'vez' : 'vezes'} por semana`}
                   />
                 )}
+              </>
+            )}
+
+            {/* 1.24.3: começo retroativo — no passado pergunta se os dias contam como cumpridos. */}
+            <Text style={globalStyles.label}>Quando começou?</Text>
+            <SeletorData
+              value={`${form.inicio.slice(8, 10)}-${form.inicio.slice(5, 7)}-${form.inicio.slice(0, 4)}`}
+              onChangeText={(v) => {
+                const iso = normalizarParaISO(v);
+                if (iso) setForm((f) => ({ ...f, inicio: iso }));
+              }}
+            />
+            <Text style={globalStyles.helperText}>
+              {habito ? 'Dá para mudar para antes, se você já fazia antes de cadastrar.' : 'Já faz há um tempo? Escolha a data em que começou.'}
+            </Text>
+            {precisaPerguntarRetroativo(form, form.inicioOriginal || isoDe(new Date())) && (
+              <>
+                <Text style={globalStyles.label}>E os dias desde {dataCurta(form.inicio)}?</Text>
+                <EscolhaEmChips
+                  opcoes={[
+                    { id: true, rotulo: 'Cumpri todos os dias' },
+                    { id: false, rotulo: 'Vou marcar um por um' },
+                  ]}
+                  marcado={(id) => form.preencher === id}
+                  aoTocar={(id) => mudar('preencher', id)}
+                />
+                <Text style={globalStyles.helperText}>
+                  {form.preencher === false
+                    ? 'Use as setinhas da semana para voltar e marcar cada dia.'
+                    : 'Os dias já marcados, as pausas e as folgas ficam como estão.'}
+                </Text>
               </>
             )}
 

@@ -132,6 +132,10 @@ export function formularioDe(modelo, paleta) {
     // Tem um fim? null | { tipo: 'data', dias: '21' } | { tipo: 'proposito', texto }
     fim: modelo?.fim || null,
     jejum: modelo?.jejum || { modo: 'dia', comTempo: true, horas: '16' },
+    // Quando começou (1.24.3): hoje ou antes (retroativo); editando, só para trás.
+    inicio: isoDe(new Date()),
+    inicioOriginal: null,
+    preencher: null, // começo no passado: true = "Cumpri todos os dias", false = "Vou marcar um por um"
   };
 }
 
@@ -158,6 +162,8 @@ export const formularioDoHabito = (h) => ({
   jejum: h.jejum
     ? { modo: h.jejum.modo, comTempo: h.jejum.modo === 'dia' || !!h.jejum.horas, horas: String(h.jejum.horas || 16) }
     : { modo: 'dia', comTempo: true, horas: '16' },
+  inicio: h.inicio,
+  inicioOriginal: h.inicio,
 });
 
 const precisaDeMeta = (tipo) => tipo === 'quantidade' || tipo === 'tempo';
@@ -165,6 +171,10 @@ const precisaDeMeta = (tipo) => tipo === 'quantidade' || tipo === 'tempo';
 // O que falta para salvar (null = pronto).
 export function faltaNoFormulario(form) {
   if (!form.nome.trim()) return 'Dê um nome ao hábito.';
+  if (form.inicio && form.inicio > isoDe(new Date())) return 'A data de começo não pode ser no futuro.';
+  if (form.inicio && form.inicioOriginal && form.inicio > form.inicioOriginal) return 'A data de começo só pode ir para antes.';
+  if (precisaPerguntarRetroativo(form, form.inicioOriginal || isoDe(new Date())) && typeof form.preencher !== 'boolean')
+    return 'Os dias desde o começo: cumpriu todos ou vai marcar um por um?';
   if (precisaDeMeta(form.tipo) && !(Number(form.meta) > 0)) return form.tipo === 'tempo' ? 'Quantos minutos por dia?' : 'Qual a meta por dia?';
   if (form.tipo === 'intensidade' && !form.niveis.filter((n) => n.trim()).length) return 'Deixe pelo menos um nível.';
   if (form.tipo !== 'parar' && form.frequencia.tipo === 'diasDaSemana' && !form.frequencia.dias.length) return 'Escolha os dias da semana.';
@@ -619,6 +629,51 @@ export function habitoDoZero(h, hoje, ordem) {
 const semAcento = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 export const arquivadoComMesmoNome = (habitos, nome) =>
   soArquivados(habitos).find((h) => semAcento(h.nome) === semAcento(nome)) || null;
+
+// ---------- Começo retroativo (1.24.3) ----------
+// "Quando começou?" no passado: a pessoa escolhe "Cumpri todos os dias" (preenche cada dia, do
+// começo até `ate`, com o dia cumprido do tipo; dias já marcados, pausas e folgas ficam como estão)
+// ou "Vou marcar um por um". "Parar" não precisa (o dia conta sozinho).
+export const precisaPerguntarRetroativo = (form, inicioAtual) => form.tipo !== 'parar' && !!form.inicio && form.inicio < inicioAtual;
+export function registroCumprido(h) {
+  switch (h.tipo) {
+    case 'quantidade':
+    case 'tempo':
+      return { v: h.meta || 1 };
+    case 'intensidade':
+      return { nivel: (h.niveis || NIVEIS_PADRAO)[Math.floor(((h.niveis || NIVEIS_PADRAO).length - 1) / 2)] };
+    case 'jejum':
+      return h.jejum?.modo === 'horas' ? { feito: true, horas: h.jejum.horas || 12 } : { feito: true };
+    case 'parar':
+      return null;
+    default:
+      return { feito: true };
+  }
+}
+export function registrosRetroativos(h, de, ate) {
+  const registros = { ...(h.registros || {}) };
+  const reg = registroCumprido(h);
+  if (!reg || de > ate) return registros;
+  const f = h.frequencia || { tipo: 'todoDia' };
+  for (let d = de; d <= ate; d = somarDiasISO(d, 1)) {
+    if (registros[d] || pausaEm(h, d)) continue;
+    if (f.tipo === 'diasDaSemana' && !(f.dias || []).includes(diaDaSemanaISO(d))) continue;
+    // X por semana: os primeiros X dias de cada semana.
+    if (f.tipo === 'vezesPorSemana' && diasDaSemanaISO(domingoDe(d)).filter((x) => x < d && registros[x] && cumpriu(h, registros[x])).length >= f.vezes) continue;
+    registros[d] = { ...reg };
+  }
+  return registros;
+}
+
+// O que gravar ao editar: os campos do formulário e, se a data de começo foi para trás, o novo
+// começo (com os dias novos preenchidos quando "Cumpri todos os dias").
+export function dadosDaEdicao(h, form, hoje) {
+  const inicio = form.inicio && form.inicio < h.inicio ? form.inicio : h.inicio;
+  const dados = habitoParaSalvar(form, inicio);
+  if (inicio === h.inicio) return dados;
+  const registros = form.preencher ? registrosRetroativos({ ...h, ...dados }, inicio, somarDiasISO(h.inicio < hoje ? h.inicio : hoje, -1)) : h.registros || {};
+  return { ...dados, inicio, registros };
+}
 
 // ---------- Fim e concluir (1.24.1) ----------
 // Só hábitos com fim ("Tem um fim?") são concluídos. Por data, o app pergunta "Concluiu?" quando

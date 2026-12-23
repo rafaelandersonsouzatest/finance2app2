@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.24.3',
+    data: '2026-12-23',
+    texto: 'Hábitos: dá para dizer quando você começou — no cadastro ou editando um hábito que já existe, escolha a data em "Quando começou?", mesmo que tenha sido há meses. Aí o app pergunta: "Cumpri todos os dias" marca de uma vez os dias desde o começo (os já marcados, as pausas e as folgas ficam como estão) e a chama já mostra o tempo certo; "Vou marcar um por um" deixa os dias abertos — as setinhas da semana voltam até o começo do hábito. Editando, a data só pode ir para antes.',
+  },
+  {
     versao: '1.24.2',
     data: '2026-12-23',
     texto: 'Hábitos: novo tipo "Jejum / Propósito", para ficar um tempo sem algo, e um modelo pronto. Pode ser o dia inteiro (sem açúcar, por exemplo) — no fim do dia o celular pergunta se você conseguiu, com os botões "Consegui" e "Quebrei o jejum" — ou algumas horas: toque em "Comecei" e o app conta, mesmo com ele fechado. Com tempo marcado (2 h, 16 h, 24 h, 48 h…), o card mostra quanto falta, o celular avisa quando completa e o dia conta sozinho; sem tempo marcado, toque em "Terminei" e o app guarda quanto durou (o detalhe mostra o maior jejum). Conseguiu ir além? O relógio segue depois da meta até você tocar em "Terminei", e dá para estender antes (+2, +4 ou +8 h). Tocando no jejum em andamento abre o cronômetro em tela grande, com o círculo que vai se enchendo; lá também dá para dizer que terminou ou começou em outro horário, se esqueceu de tocar na hora. Um jejum que passa da meia-noite conta no dia em que começou. No cadastro, o horário do dia (manhã, tarde, noite) agora fica atrás da chave "Tem um horário do dia?", e as variações ganharam exemplos.',
