@@ -69,9 +69,10 @@ export default function LimpezaScreen({ navigation }) {
 
   const erroAoSalvar = () => setErro('Não foi possível salvar. Confira a internet e tente de novo.');
 
-  const abrirComodo = (comodoId) => {
+  // O nome vai junto para o título já aparecer certo, sem "Cômodo" antes de carregar.
+  const abrirComodo = (comodo) => {
     vibrarLeve();
-    navigation.navigate('Comodo', { comodoId });
+    navigation.navigate('Comodo', { comodoId: comodo.id, nome: comodo.nome });
   };
 
   const marcarInteiro = (comodo, data) => {
@@ -155,7 +156,7 @@ export default function LimpezaScreen({ navigation }) {
   // Tarefa tocada na aba Hoje: abre onde ela está (o cômodo ou a aba Casa toda).
   const abrirOndeEsta = (comodo) => {
     if (comodo.id === CASA_TODA.id) setAba('casa');
-    else abrirComodo(comodo.id);
+    else abrirComodo(comodo);
   };
 
   // Agenda (aba Hoje): atrasadas, de hoje e dos próximos 7 dias.
@@ -172,7 +173,7 @@ export default function LimpezaScreen({ navigation }) {
     try {
       const id = await criarComodo(novoComodo(nome));
       setNovoVisivel(false);
-      navigation.navigate('Comodo', { comodoId: id });
+      navigation.navigate('Comodo', { comodoId: id, nome: nome.trim() });
     } catch (e) {
       console.error('Erro ao criar cômodo:', e);
       setNovoVisivel(false);
@@ -247,7 +248,7 @@ export default function LimpezaScreen({ navigation }) {
                   <TouchableOpacity
                     key={comodo.id}
                     style={globalStyles.moduleCard}
-                    onPress={() => abrirComodo(comodo.id)}
+                    onPress={() => abrirComodo(comodo)}
                     activeOpacity={0.8}
                   >
                     <MaterialCommunityIcons name={comodo.icone || 'home-outline'} size={28} color={colors.primary} />

@@ -12,6 +12,7 @@ import { useLembretes } from '../contexts/LembretesContext';
 import { getNomeExibicao } from '../utils/perfil';
 import AvatarRenderer from './AvatarRenderer';
 import ToggleVisibilidade from './ToggleVisibilidade';
+import SeloTestador from './SeloTestador';
 
 // Bolinha vermelha com o número de pendências, no canto do sino.
 function Contador({ total }) {
@@ -36,14 +37,11 @@ function Contador({ total }) {
 // dentro do TelaPadrao (ver SPRINT3_DISCOVERY.md seção 6).
 // Dados só de contextos globais (perfil, menu, pendências) — nenhum hook de
 // dados próprio (ARQUITETURA.md seção 19), fora o useAvisos (1.21.5, pequeno).
-// Os ícones da direita, sozinhos (1.24.4): usados também no cabeçalho dos outros módulos
-// (components/CabecalhoDoModulo.js) — lá só 🔔 e ⚙️ (o 👁 esconde valores, coisa de Finanças, e o
-// 📅 é a Agenda de Finanças).
-export function IconesDoCabecalho({ modulo = false }) {
-  return <CabecalhoUsuario apenasIcones modulo={modulo} />;
-}
-
-export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, destaque = false, apenasIcones = false, modulo = false }) {
+// Outros módulos (1.25.0, `modulo`): a mesma linha, montada pelo cabeçalho único
+// das telas (components/CabecalhoDoModulo.js) — só 🔔 e ⚙️ (o 👁 esconde valores,
+// coisa de Finanças, e o 📅 é a Agenda de Finanças), com os botões do módulo
+// (`acoes`) e o selo de recurso em teste (`recurso`) antes deles.
+export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, destaque = false, modulo = false, recurso = null, acoes = null }) {
   const navigation = useNavigation();
   const { profile } = useAuth();
   const { open: abrirMenuUsuario } = useUserMenu();
@@ -106,8 +104,6 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
     )
   );
 
-  if (apenasIcones) return <View style={{ flexDirection: 'row', alignItems: 'center' }}>{icones}</View>;
-
   if (destaque) {
     return (
       <View style={globalStyles.cabecalhoDestaque}>
@@ -150,6 +146,8 @@ export default function CabecalhoUsuario({ mostrarInicio = false, nomeModulo, de
         {nomeModulo || ''}
       </Text>
 
+      {!!recurso && <SeloTestador recurso={recurso} />}
+      {acoes}
       {icones}
     </View>
   );

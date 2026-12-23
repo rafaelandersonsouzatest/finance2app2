@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.25.0',
+    data: '2026-12-23',
+    texto: 'Visual: o topo de todas as telas agora é um só, no padrão dos grandes apps. Na tela principal de cada módulo: ‹⌂ para voltar ao início, o nome do módulo, os botões do módulo e os Avisos (🔔) e o Menu (⚙️) — igual a Finanças, e a bolinha com o número de avisos não aparece mais cortada. Nas telas de dentro: ‹ para voltar, o título e só os botões daquela tela (como editar e excluir), todos no mesmo botão quadrado. Uma lista do Mercado, um cômodo ou uma mala já abrem com o nome certo no topo, sem mostrar "Lista", "Cômodo" ou "Mala" antes de carregar.',
+  },
+  {
     versao: '1.24.4',
     data: '2026-12-23',
     texto: 'Visual: o topo das telas agora segue o mesmo padrão de Finanças em todos os módulos. Na tela principal do Mercado, da Limpeza, das Malas, da Saúde, da Gestação e dos Hábitos ficam o botão ‹⌂ para voltar ao início, o nome do módulo e, à direita, os botões do módulo com os Avisos (🔔, com o número de pendências) e o Menu (⚙️). Nas telas de dentro, o voltar ganhou o mesmo botão quadrado do app, com o título ao lado.',

@@ -13,6 +13,7 @@ import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 import NomeModal from '../components/NomeModal';
 import AlertaModal from '../components/AlertaModal';
 import SeloTestador from '../components/SeloTestador';
+import { BotoesDaTela } from '../components/CabecalhoDoModulo';
 
 // Uma mala do módulo Malas (2026-10-27): o que levar na viagem, por categoria,
 // com sugestões enquanto digita. Tocar no círculo marca "já está na mala";
@@ -36,18 +37,18 @@ export default function MalaScreen({ route, navigation }) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: mala?.nome || 'Mala',
+      title: mala?.nome || route.params?.nome || 'Mala',
       headerRight: () =>
         mala ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          <BotoesDaTela>
             <SeloTestador recurso="malas" />
-            <TouchableOpacity onPress={() => setRenomearVisivel(true)} accessibilityLabel="Renomear mala">
-              <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.textPrimary} />
+            <TouchableOpacity style={globalStyles.cabecalhoBotao} onPress={() => setRenomearVisivel(true)} accessibilityLabel="Renomear mala">
+              <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir mala">
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color={colors.textPrimary} />
+            <TouchableOpacity style={globalStyles.cabecalhoBotao} onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir mala">
+              <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-          </View>
+          </BotoesDaTela>
         ) : null,
     });
   }, [navigation, mala?.nome, !!mala]);

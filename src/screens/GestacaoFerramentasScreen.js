@@ -185,12 +185,12 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   const enxoval = listas.find((l) => l.id === gestacao?.enxovalId) || null;
   const abrirMala = async () => {
     vibrarLeve();
-    if (mala) return navigation.navigate('Mala', { malaId: mala.id });
+    if (mala) return navigation.navigate('Mala', { malaId: mala.id, nome: mala.nome });
     setOcupado(true);
     try {
       const id = await criarMala({ nome: 'Maternidade', itens: MALA_MATERNIDADE.map(([nome, cat]) => novoItemMala(nome, cat)) });
       await gravar({ malaId: id });
-      navigation.navigate('Mala', { malaId: id });
+      navigation.navigate('Mala', { malaId: id, nome: 'Maternidade' });
     } catch (e) {
       falhou(e);
     } finally {
@@ -199,13 +199,13 @@ export default function GestacaoFerramentasScreen({ navigation, route }) {
   };
   const abrirEnxoval = async () => {
     vibrarLeve();
-    if (enxoval) return navigation.navigate('ListaCompras', { listaId: enxoval.id });
+    if (enxoval) return navigation.navigate('ListaCompras', { listaId: enxoval.id, nome: enxoval.nome });
     setOcupado(true);
     try {
       const id = await criarLista('Enxoval do bebê');
       await atualizarLista(id, { itens: ENXOVAL.map((nome) => novoItem({ nome })) });
       await gravar({ enxovalId: id });
-      navigation.navigate('ListaCompras', { listaId: id });
+      navigation.navigate('ListaCompras', { listaId: id, nome: 'Enxoval do bebê' });
     } catch (e) {
       falhou(e);
     } finally {

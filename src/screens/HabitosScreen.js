@@ -11,7 +11,7 @@ import { useHabitos } from '../hooks/useHabitos';
 import { pedirPermissaoSeNuncaPediu } from '../services/notificacoes';
 import { compartilharSvgComoImagem } from '../services/compartilharImagem';
 import AlertaModal from '../components/AlertaModal';
-import { DireitaDoModulo } from '../components/CabecalhoDoModulo';
+import { BotoesDaTela } from '../components/CabecalhoDoModulo';
 import OrdemArrastavelModal from '../components/OrdemArrastavelModal';
 import CartaoHabito from '../components/habitos/CartaoHabito';
 import RodaDoMes from '../components/habitos/RodaDoMes';
@@ -82,9 +82,9 @@ export default function HabitosScreen({ navigation }) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      // Botões dos Hábitos + 🔔 ⚙️ do padrão do app (DireitaDoModulo).
+      // Botões dos Hábitos (o cabeçalho único põe o 🔔 ⚙️ depois deles).
       headerRight: () => (
-        <DireitaDoModulo>
+        <BotoesDaTela>
           <TouchableOpacity
             onPress={() => {
               vibrarLeve();
@@ -105,7 +105,7 @@ export default function HabitosScreen({ navigation }) {
           >
             <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />
           </TouchableOpacity>
-        </DireitaDoModulo>
+        </BotoesDaTela>
       ),
     });
   }, [navigation, modo]);

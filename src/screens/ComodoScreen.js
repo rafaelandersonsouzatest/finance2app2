@@ -23,6 +23,7 @@ import DataFeitoModal from '../components/limpeza/DataFeitoModal';
 import NomeModal from '../components/NomeModal';
 import AlertaModal from '../components/AlertaModal';
 import SeloTestador from '../components/SeloTestador';
+import { BotoesDaTela } from '../components/CabecalhoDoModulo';
 import AvisoDesfazer from '../components/AvisoDesfazer';
 
 // Um cômodo do módulo Limpeza e organização (2026-10-27): "Marcar cômodo
@@ -47,18 +48,18 @@ export default function ComodoScreen({ route, navigation }) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: comodo?.nome || 'Cômodo',
+      title: comodo?.nome || route.params?.nome || 'Cômodo',
       headerRight: () =>
         comodo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          <BotoesDaTela>
             <SeloTestador recurso="limpeza" />
-            <TouchableOpacity onPress={() => setRenomearVisivel(true)} accessibilityLabel="Renomear cômodo">
-              <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.textPrimary} />
+            <TouchableOpacity style={globalStyles.cabecalhoBotao} onPress={() => setRenomearVisivel(true)} accessibilityLabel="Renomear cômodo">
+              <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir cômodo">
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color={colors.textPrimary} />
+            <TouchableOpacity style={globalStyles.cabecalhoBotao} onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir cômodo">
+              <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-          </View>
+          </BotoesDaTela>
         ) : null,
     });
   }, [navigation, comodo?.nome, !!comodo]);

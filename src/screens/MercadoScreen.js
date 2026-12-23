@@ -37,9 +37,10 @@ export default function MercadoScreen({ navigation }) {
   // fechar (iPhone: hooks/useTrocaDeModal.js).
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
 
-  const abrirLista = (listaId) => {
+  // O nome vai junto para o título já aparecer certo, sem "Lista" antes de carregar.
+  const abrirLista = (lista) => {
     vibrarLeve();
-    navigation.navigate('ListaCompras', { listaId });
+    navigation.navigate('ListaCompras', { listaId: lista.id, nome: lista.nome });
   };
 
   const abrirCompra = (compra) => {
@@ -59,7 +60,7 @@ export default function MercadoScreen({ navigation }) {
     try {
       const id = await criarLista(nome);
       fecharNova();
-      navigation.navigate('ListaCompras', { listaId: id });
+      navigation.navigate('ListaCompras', { listaId: id, nome: nome.trim() });
     } catch (e) {
       console.error('Erro ao criar lista:', e);
       fecharNova();
@@ -89,7 +90,7 @@ export default function MercadoScreen({ navigation }) {
             const r = resumoLista(lista.itens);
             const faltam = r.totalItens;
             return (
-              <TouchableOpacity key={lista.id} style={globalStyles.listItem} onPress={() => abrirLista(lista.id)}>
+              <TouchableOpacity key={lista.id} style={globalStyles.listItem} onPress={() => abrirLista(lista)}>
                 <View style={globalStyles.listItemContent}>
                   <MaterialCommunityIcons
                     name="format-list-checks"

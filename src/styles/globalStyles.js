@@ -550,12 +550,17 @@ export const globalStyles = StyleSheet.create({
     marginLeft: 0,
     marginRight: 8
   },
-  // Voltar (‹) das telas de dentro, no cabeçalho da navegação (1.24.4)
+  // Voltar (‹) das telas de dentro: mesmo botão quadrado, no lugar do ‹⌂ (1.25.0)
   botaoVoltar: {
-    width: 34,
-    height: 34,
     marginLeft: 0,
-    marginRight: 10
+    marginRight: 8
+  },
+  // Cabeçalho único das telas da pilha (CabecalhoDoModulo.js, 1.25.0): mesmas
+  // margens do topo de Finanças (16 dos lados); o topo soma a faixa da hora.
+  cabecalhoTela: {
+    backgroundColor: colors.background,
+    paddingHorizontal: 16,
+    paddingBottom: 8
   },
   // Nome do módulo ao lado do ⌂ no topo das telas de um módulo ("⌂ Finanças")
   cabecalhoModuloNome: {

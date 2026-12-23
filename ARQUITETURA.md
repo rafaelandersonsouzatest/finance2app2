@@ -2251,12 +2251,17 @@ cartão animado na tela (`ComemoracaoMarco`), não janela. Compartilhar a roda: 
 (svg `toDataURL` → arquivo no cache com `expo-file-system` → `expo-sharing`). `LembretesContext` agenda os avisos e
 trata os botões (marca o dia do aviso; espera a lista carregar se o app estava fechado).
 
-## 27. Cabeçalho das telas (1.24.4)
+## 27. Cabeçalho das telas (1.25.0)
 
-Finanças e a tela inicial desenham o próprio cabeçalho (`CabecalhoUsuario`, dentro da tela). Os outros módulos usam o
-cabeçalho da navegação, no mesmo visual: `screenOptions` do `MainStack` (fundo `colors.background`, sem linha, título à
-esquerda, `BotaoVoltar` quadrado) e, na tela principal de cada módulo, `opcoesDoModulo(titulo, recurso, acoes)` de
-`components/CabecalhoDoModulo.js` (‹⌂ + botões do módulo + 🔔 ⚙️ via `IconesDoCabecalho modulo`). Tela que troca os botões
-da direita com `setOptions` embrulha os dela em `<DireitaDoModulo>` para não perder 🔔 ⚙️. Módulo novo: registrar com
-`opcoesDoModulo`.
+Um cabeçalho só, com dois tipos (padrão dos apps grandes, decisão do usuário em 2026-12-23):
+- **principal** (tela principal de um módulo e Finanças): `CabecalhoUsuario mostrarInicio` — ‹⌂ + nome + botões do
+  módulo + 🔔 ⚙️ (Finanças também tem 👁 📅). Finanças e a tela inicial o desenham dentro da tela (`TelaPadrao`,
+  `InicioScreen`).
+- **interna** (telas de dentro): ‹ (`BotaoVoltar`) + título + os botões daquela tela (no máximo 2–3), sem 🔔 ⚙️.
+
+Nas telas do `MainStack` ele entra pela opção `header` (`CabecalhoDaTela`, `components/CabecalhoDoModulo.js`), desenhado
+por nós e não pelo cabeçalho nativo, que cortava a bolinha do 🔔 (1.24.4). Ele fica fora da rolagem e já soma a faixa
+da hora (`useSafeAreaInsets`), então as telas não cuidam disso. Tela principal de módulo novo: registrar com
+`opcoesDoModulo(titulo, recurso, acoes)`. Tela interna: só `title`; botões da tela por `setOptions({ headerRight })`,
+dentro de `<BotoesDaTela>` e no botão quadrado `globalStyles.cabecalhoBotao` (ícone 16).
 

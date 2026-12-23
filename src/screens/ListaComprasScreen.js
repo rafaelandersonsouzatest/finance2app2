@@ -51,6 +51,7 @@ import JanelaModal from '../components/JanelaModal';
 import AreaFormulario from '../components/AreaFormulario';
 import AlertaModal from '../components/AlertaModal';
 import SeloTestador from '../components/SeloTestador';
+import { BotoesDaTela } from '../components/CabecalhoDoModulo';
 
 // Uma lista de compras do Mercado (2026-10-26): adicionar itens com
 // autocompletar, marcar o que já está no carrinho, total na hora, comparação
@@ -158,24 +159,25 @@ export default function ListaComprasScreen({ route, navigation }) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: lista?.nome || 'Lista',
+      title: lista?.nome || route.params?.nome || 'Lista',
       headerRight: () =>
         lista ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          <BotoesDaTela>
             <SeloTestador recurso="mercado" />
             <TouchableOpacity
+              style={globalStyles.cabecalhoBotao}
               onPress={() => {
                 setNovoNome(lista.nome);
                 setRenomearVisivel(true);
               }}
               accessibilityLabel="Renomear lista"
             >
-              <MaterialCommunityIcons name="pencil-outline" size={22} color={colors.textPrimary} />
+              <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir lista">
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color={colors.textPrimary} />
+            <TouchableOpacity style={globalStyles.cabecalhoBotao} onPress={() => setConfirmarExclusao(true)} accessibilityLabel="Excluir lista">
+              <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.textPrimary} />
             </TouchableOpacity>
-          </View>
+          </BotoesDaTela>
         ) : null,
     });
   }, [navigation, lista?.nome, !!lista]);

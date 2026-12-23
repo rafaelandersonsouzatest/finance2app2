@@ -22,9 +22,10 @@ export default function MalasScreen({ navigation }) {
   // O aviso de erro só abre depois que a janela terminou de fechar (iPhone).
   const { abrirDepoisDeFechar, aoTerminarDeFechar } = useTrocaDeModal();
 
-  const abrirMala = (malaId) => {
+  // O nome vai junto para o título já aparecer certo, sem "Mala" antes de carregar.
+  const abrirMala = (mala) => {
     vibrarLeve();
-    navigation.navigate('Mala', { malaId });
+    navigation.navigate('Mala', { malaId: mala.id, nome: mala.nome });
   };
 
   const criar = async (nome) => {
@@ -32,7 +33,7 @@ export default function MalasScreen({ navigation }) {
     try {
       const id = await criarMala({ nome, itens: [] });
       setNovaVisivel(false);
-      navigation.navigate('Mala', { malaId: id });
+      navigation.navigate('Mala', { malaId: id, nome: nome.trim() });
     } catch (e) {
       console.error('Erro ao criar mala:', e);
       setNovaVisivel(false);
@@ -62,7 +63,7 @@ export default function MalasScreen({ navigation }) {
             const r = resumoMala(mala.itens);
             const pronta = r.total > 0 && r.naMala === r.total;
             return (
-              <TouchableOpacity key={mala.id} style={globalStyles.listItem} onPress={() => abrirMala(mala.id)}>
+              <TouchableOpacity key={mala.id} style={globalStyles.listItem} onPress={() => abrirMala(mala)}>
                 <View style={globalStyles.listItemContent}>
                   <MaterialCommunityIcons
                     name={pronta ? 'bag-checked' : 'bag-suitcase-outline'}

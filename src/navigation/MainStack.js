@@ -46,7 +46,7 @@ import GestacaoUltrassonsScreen from '../screens/GestacaoUltrassonsScreen';
 import GestacaoGestanteScreen from '../screens/GestacaoGestanteScreen';
 import GestacaoFerramentasScreen from '../screens/GestacaoFerramentasScreen';
 import GestacaoGuiaScreen from '../screens/GestacaoGuiaScreen';
-import { BotaoVoltar, opcoesDoModulo } from '../components/CabecalhoDoModulo';
+import { CabecalhoDaTela, opcoesDoModulo } from '../components/CabecalhoDoModulo';
 import { colors } from '../styles/colors';
 import { TelaProtegida } from '../components/ProtecaoDeErro';
 
@@ -57,17 +57,13 @@ export default function MainStack() {
     <Stack.Navigator
       // Cada tela com a sua rede de proteção contra erros (ProtecaoDeErro.js).
       screenLayout={(props) => <TelaProtegida {...props} />}
-      // Cabeçalho no padrão do app (1.24.4): fundo da tela, sem linha, título à
-      // esquerda e o voltar no botão quadrado (components/CabecalhoDoModulo.js).
-      // As telas principais dos módulos usam opcoesDoModulo (‹⌂ + 🔔 ⚙️).
-      screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: colors.background },
-        headerShadowVisible: false,
-        headerTintColor: colors.textPrimary,
-        headerTitleAlign: 'left',
-        headerTitleStyle: { fontWeight: '600', fontSize: 17 },
-        headerLeft: () => (navigation.canGoBack() ? <BotaoVoltar /> : null),
-      })}
+      // Cabeçalho único do app (1.25.0, components/CabecalhoDoModulo.js): tipo
+      // "principal" nas telas principais dos módulos (opcoesDoModulo: ‹⌂ + nome +
+      // botões do módulo + 🔔 ⚙️, igual a Finanças) e "interna" nas outras (‹ +
+      // título + botões da tela). Desenhado por nós, não pelo cabeçalho nativo.
+      screenOptions={{
+        header: (props) => <CabecalhoDaTela {...props} />,
+      }}
     >
       {/* Tela inicial com os módulos (1ª da pilha = onde o app abre).
           "Tabs" é o módulo Finanças — o nome ficou para não quebrar os
@@ -101,7 +97,8 @@ export default function MainStack() {
         component={MercadoScreen}
         options={opcoesDoModulo('Mercado', 'mercado')}
       />
-      <Stack.Screen name="ListaCompras" component={ListaComprasScreen} options={{ title: 'Lista' }} />
+      {/* O nome vem junto ao abrir: o título já aparece certo antes de a lista carregar. */}
+      <Stack.Screen name="ListaCompras" component={ListaComprasScreen} options={({ route }) => ({ title: route.params?.nome || 'Lista' })} />
       {/* Módulo Limpeza e organização (2026-10-27): cômodos e tarefas. */}
       <Stack.Screen
         name="Limpeza"
@@ -122,7 +119,7 @@ export default function MainStack() {
           ))
         }
       />
-      <Stack.Screen name="Comodo" component={ComodoScreen} options={{ title: 'Cômodo' }} />
+      <Stack.Screen name="Comodo" component={ComodoScreen} options={({ route }) => ({ title: route.params?.nome || 'Cômodo' })} />
       <Stack.Screen name="AgendaLimpeza" component={AgendaLimpezaScreen} options={{ title: 'Calendário da limpeza' }} />
       {/* Módulo Malas (2026-10-27): o que levar em cada viagem. */}
       <Stack.Screen
@@ -130,7 +127,7 @@ export default function MainStack() {
         component={MalasScreen}
         options={opcoesDoModulo('Malas', 'malas')}
       />
-      <Stack.Screen name="Mala" component={MalaScreen} options={{ title: 'Mala' }} />
+      <Stack.Screen name="Mala" component={MalaScreen} options={({ route }) => ({ title: route.params?.nome || 'Mala' })} />
       {/* Módulo Hábitos (1.24.0): semana, roda do mês e detalhe de cada hábito. */}
       <Stack.Screen name="Habitos" component={HabitosScreen} options={opcoesDoModulo('Hábitos')} />
       <Stack.Screen name="Habito" component={HabitoScreen} options={({ route }) => ({ title: route.params?.nome || 'Hábito' })} />
@@ -155,12 +152,13 @@ export default function MainStack() {
           ))
         }
       />
-      <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: 'Saúde' }} />
+      {/* Título vazio até a pessoa carregar (a tela põe o nome): nada de "Saúde" de relance (1.25.0). */}
+      <Stack.Screen name="MembroSaude" component={MembroSaudeScreen} options={{ title: '' }} />
       <Stack.Screen name="AgendaSaude" component={AgendaSaudeScreen} options={{ title: 'Calendário da saúde' }} />
       <Stack.Screen name="MostrarFicha" component={MostrarFichaScreen} options={{ title: 'Ficha de saúde' }} />
-      <Stack.Screen name="MedidasSaude" component={MedidasSaudeScreen} options={{ title: 'Medidas' }} />
+      <Stack.Screen name="MedidasSaude" component={MedidasSaudeScreen} options={{ title: '' }} />
       {/* Marcos do desenvolvimento da Caderneta da Criança (1.20.15) — abre pela Ficha */}
-      <Stack.Screen name="DesenvolvimentoSaude" component={DesenvolvimentoScreen} options={{ title: 'Desenvolvimento' }} />
+      <Stack.Screen name="DesenvolvimentoSaude" component={DesenvolvimentoScreen} options={{ title: '' }} />
       <Stack.Screen name="ConfigurarSaude" component={ConfigurarSaudeScreen} options={{ title: 'Configurar módulo Saúde' }} />
       {/* Módulo Gestação (1.20.0): semana a semana, pré-natal, ultrassons, a gestante, ferramentas e dúvidas. */}
       <Stack.Screen

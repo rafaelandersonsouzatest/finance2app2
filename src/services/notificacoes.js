@@ -10,10 +10,23 @@
 // Na web não há notificação local: tudo vira "não faz nada".
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { assinaturaDosLembretes } from '../utils/lembretes';
 
-const DISPONIVEL = Platform.OS !== 'web';
+// Expo Go no Android (1.25.0): ele não traz uma parte nativa que o
+// `expo-notifications` exige ao carregar (ExpoTopicSubscriptionModule) e o app
+// fechava com tela vermelha ao abrir. Lá a biblioteca nem é carregada e os
+// avisos ficam "indisponíveis" — no APK e no iPhone (Expo Go também) segue igual.
+const EXPO_GO_ANDROID = Platform.OS === 'android' && Constants.executionEnvironment === 'storeClient';
+let Notifications = null;
+if (Platform.OS !== 'web' && !EXPO_GO_ANDROID) {
+  try {
+    Notifications = require('expo-notifications');
+  } catch (e) {
+    console.warn('Notificações indisponíveis:', e?.message);
+  }
+}
+const DISPONIVEL = !!Notifications;
 const CHAVE_LIGADOS = 'lembretes.ligados';
 const CANAL = 'lembretes';
 

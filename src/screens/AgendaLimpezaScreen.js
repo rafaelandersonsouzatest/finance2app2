@@ -148,7 +148,7 @@ export default function AgendaLimpezaScreen({ navigation }) {
   const abrirOndeEsta = (comodo) => {
     vibrarLeve();
     if (comodo.id === CASA_TODA.id) navigation.goBack();
-    else navigation.navigate('Comodo', { comodoId: comodo.id });
+    else navigation.navigate('Comodo', { comodoId: comodo.id, nome: comodo.nome });
   };
 
   const tituloDia = new Date(`${diaSelecionado}T00:00:00`).toLocaleDateString('pt-BR', {
