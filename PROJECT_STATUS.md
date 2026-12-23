@@ -569,7 +569,7 @@ Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra
   tem "Concluir" no detalhe. Concluído = `concluidoEm` + `arquivadoEm` (sai da lista e dos avisos), lista própria
   Concluídos (resumo + "Fazer de novo"), separada dos Arquivados. Só hábitos com fim são concluídos (decisão do usuário).
   No formulário: "Somar" → "Adicionar"; variações atrás da chave "Tem variações?".
-- **1.24.4 (2026-12-23, NÃO publicada):** cabeçalho no padrão do app em todos os módulos (pedido do usuário):
+- **1.24.4 (PUBLICADA 2026-12-23 nos 3, `bd3d5a4`, a testar):** cabeçalho no padrão do app em todos os módulos (pedido do usuário):
   `components/CabecalhoDoModulo.js` (`opcoesDoModulo`, `BotaoInicio` ‹⌂, `BotaoVoltar` ‹, `DireitaDoModulo` com
   `IconesDoCabecalho modulo` = 🔔 ⚙️ do CabecalhoUsuario); `screenOptions` do MainStack: fundo da tela, sem linha, título à
   esquerda, voltar quadrado em toda tela de dentro. "Limpeza e organização" virou "Limpeza" no topo (espaço).
