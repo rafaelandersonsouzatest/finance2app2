@@ -569,7 +569,7 @@ Semana. Coleção `users/{uid}/habitos` (regra genérica de subcoleções; entra
   tem "Concluir" no detalhe. Concluído = `concluidoEm` + `arquivadoEm` (sai da lista e dos avisos), lista própria
   Concluídos (resumo + "Fazer de novo"), separada dos Arquivados. Só hábitos com fim são concluídos (decisão do usuário).
   No formulário: "Somar" → "Adicionar"; variações atrás da chave "Tem variações?".
-- **1.24.2 (2026-12-23):** estender (relógio segue depois da meta até "Terminei"; esqueceu 12 h além = vale o planejado; +2/+4/+8 h grava `meta` no registro), "Terminei em outro horário"/"Ajustar início" (`erroDoHorario`, início muda o dia do registro), tela grande `JejumScreen` (rota `Jejum`; abre ao tocar no jejum em andamento, pelo aviso "Jejum completo!" e pelo "Abrir o cronômetro" do detalhe). tipo `jejum` ("Jejum / Propósito", ficar um tempo sem algo) + modelo.
+- **1.24.2 (PUBLICADA 2026-12-23 nos 3, `1646658`, a testar):** estender (relógio segue depois da meta até "Terminei"; esqueceu 12 h além = vale o planejado; +2/+4/+8 h grava `meta` no registro), "Terminei em outro horário"/"Ajustar início" (`erroDoHorario`, início muda o dia do registro), tela grande `JejumScreen` (rota `Jejum`; abre ao tocar no jejum em andamento, pelo aviso "Jejum completo!" e pelo "Abrir o cronômetro" do detalhe). tipo `jejum` ("Jejum / Propósito", ficar um tempo sem algo) + modelo.
   `jejum: { modo: 'dia' | 'horas', horas | null }`. Dia inteiro: confirma (aviso no horário do lembrete, padrão 21:00,
   botões Consegui / Quebrei o jejum). Horas: "Comecei" guarda `inicio` (ms; conta pelo relógio, app fechado ok); com tempo
   marcado conta sozinho ao completar + aviso "Jejum completo!" (prioridade nos 10 avisos) e "Quebrei"; sem tempo,
