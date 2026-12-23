@@ -12,7 +12,7 @@ import { fundoCheio, fundoSuave, bordaCor, textoCor } from '../../styles/coresDo
 import {
   MODELOS, TIPOS, PERIODOS, ICONES, LETRAS_DIAS, DIAS_CURTOS,
   formularioDe, formularioDoHabito, faltaNoFormulario, arquivadoComMesmoNome, textoArquivado,
-  isoDe, somarDiasISO, dataCurta, diaDaSemanaISO,
+  isoDe, somarDiasISO, dataCurta, diaDaSemanaISO, HORAS_DE_JEJUM,
 } from '../../utils/habitos';
 
 // Criar/editar um hábito (1.24.0). Novo: primeiro os modelos prontos — escolher
@@ -96,21 +96,35 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
   const [mesmoNome, setMesmoNome] = useState(null); // hábito arquivado com o mesmo nome
   // Variações ficam escondidas até a pessoa ligar a chave (sem campo vazio à toa).
   const [comVariacoes, setComVariacoes] = useState(false);
+  // "Tem um horário do dia?" (1.24.2): desligado = Qualquer hora.
+  const [comPeriodo, setComPeriodo] = useState(false);
 
   useEffect(() => {
     if (!visivel) return;
     setEtapa(habito ? 'form' : 'modelos');
     setForm(habito ? formularioDoHabito(habito) : formularioDe(null, PALETA));
     setComVariacoes(!!habito?.variacoes?.length);
+    setComPeriodo(!!habito && (habito.periodo || 'qualquer') !== 'qualquer');
     setConfirmar(null);
     setMesmoNome(null);
   }, [visivel]);
 
   const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
+  // Jejum: já vem com "Até acontecer algo" e, no dia inteiro, a pergunta das 21:00.
+  const escolherTipo = (tipo) =>
+    setForm((f) => ({
+      ...f,
+      tipo,
+      ...(tipo === 'jejum' && f.tipo !== 'jejum'
+        ? { fim: f.fim || { tipo: 'proposito', texto: '' }, lembrete: f.lembrete || (f.jejum.modo === 'dia' ? { hora: '21:00' } : null) }
+        : {}),
+    }));
+  const mudarJejum = (dados) => setForm((f) => ({ ...f, jejum: { ...f.jejum, ...dados } }));
   const mudarFrequencia = (dados) => setForm((f) => ({ ...f, frequencia: { ...f.frequencia, ...dados } }));
   const escolherModelo = (m) => {
     setForm(formularioDe(m, PALETA));
     setComVariacoes(!!m.variacoes?.length);
+    setComPeriodo((m.periodo || 'qualquer') !== 'qualquer');
     setEtapa('form');
   };
   const falta = faltaNoFormulario(form);
@@ -179,7 +193,7 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
               style={globalStyles.input}
               value={form.nome}
               onChangeText={(v) => mudar('nome', v)}
-              placeholder="Ex.: Ler, Academia, Beber água"
+              placeholder={form.tipo === 'jejum' ? 'Ex.: Sem açúcar, Jejum de 16 h' : 'Ex.: Ler, Academia, Beber água'}
               placeholderTextColor={colors.textSecondary}
             />
 
@@ -218,7 +232,7 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
                   <TouchableOpacity
                     key={t.id}
                     style={[globalStyles.habitoTipo, { width: '48%', padding: 10 }, marcado && globalStyles.mercadoChipAtivo]}
-                    onPress={() => mudar('tipo', t.id)}
+                    onPress={() => escolherTipo(t.id)}
                   >
                     <Text style={marcado ? globalStyles.modalOptionTextSelected : globalStyles.listItemTitle}>{t.nome}</Text>
                     <Text style={globalStyles.listItemSubtitle}>{t.exemplo}</Text>
@@ -270,11 +284,72 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
               </>
             )}
 
+            {form.tipo === 'jejum' && (
+              <>
+                <Text style={globalStyles.label}>Quanto tempo sem?</Text>
+                <EscolhaEmChips
+                  opcoes={[
+                    { id: 'dia', rotulo: 'Dia inteiro' },
+                    { id: 'horas', rotulo: 'Algumas horas' },
+                  ]}
+                  marcado={(id) => form.jejum.modo === id}
+                  aoTocar={(id) => mudarJejum({ modo: id })}
+                />
+                {form.jejum.modo === 'dia' ? (
+                  <Text style={globalStyles.helperText}>Todo dia, no horário do lembrete, o app pergunta se você conseguiu.</Text>
+                ) : (
+                  <>
+                    <EscolhaEmChips
+                      opcoes={[
+                        { id: true, rotulo: 'Com tempo marcado' },
+                        { id: false, rotulo: 'Sem tempo marcado' },
+                      ]}
+                      marcado={(id) => form.jejum.comTempo === id}
+                      aoTocar={(id) => mudarJejum({ comTempo: id })}
+                    />
+                    {form.jejum.comTempo ? (
+                      <>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                          {HORAS_DE_JEJUM.map((n) => {
+                            const marcado = form.jejum.horas === String(n);
+                            return (
+                              <TouchableOpacity
+                                key={n}
+                                style={[globalStyles.mercadoChip, { paddingHorizontal: 14, paddingVertical: 8 }, marcado && globalStyles.mercadoChipAtivo]}
+                                onPress={() => mudarJejum({ horas: String(n) })}
+                              >
+                                <Text style={marcado ? globalStyles.modalOptionTextSelected : globalStyles.modalOptionText}>{n} h</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <TextInput
+                            style={[globalStyles.input, { width: 90 }]}
+                            value={form.jejum.horas}
+                            onChangeText={(v) => mudarJejum({ horas: v.replace(/\D/g, '').slice(0, 3) })}
+                            keyboardType="number-pad"
+                            placeholder="16"
+                            placeholderTextColor={colors.textSecondary}
+                          />
+                          <Text style={globalStyles.listItemSubtitle}>horas</Text>
+                        </View>
+                        <Text style={globalStyles.helperText}>Toque em "Comecei" e o app conta; quando completar, o celular avisa e o dia conta sozinho.</Text>
+                      </>
+                    ) : (
+                      <Text style={globalStyles.helperText}>Toque em "Comecei" e, quando parar, em "Terminei": o app guarda quanto durou.</Text>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
             {form.tipo !== 'parar' && (
               <>
+                {form.tipo !== 'jejum' && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
                   <Text style={[globalStyles.listItemTitle, { flex: 1 }]}>
-                    {form.tipo === 'intensidade' ? 'Tem tipos de treino? (Treino A, B…)' : 'Tem variações? (Treino A, B…)'}
+                    {form.tipo === 'intensidade' ? 'Tem tipos de treino?' : 'Tem variações?'}
                   </Text>
                   <Switch
                     value={comVariacoes}
@@ -286,10 +361,14 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
                     thumbColor={colors.textOnColor}
                   />
                 </View>
-                {comVariacoes && (
+                )}
+                {comVariacoes && form.tipo !== 'jejum' && (
                   <>
-                    <Text style={[globalStyles.helperText, { marginTop: 4, marginBottom: 8 }]}>Você escolhe uma ao marcar o dia.</Text>
-                    <ListaDeNomes nomes={form.variacoes} aoMudar={(v) => mudar('variacoes', v)} placeholder="Ex.: Treino A" />
+                    <Text style={[globalStyles.helperText, { marginTop: 4 }]}>Você escolhe uma ao marcar o dia.</Text>
+                    <Text style={[globalStyles.habitoExemplo, { marginBottom: 8 }]}>
+                      Exemplos: Treino A e Treino B (academia) · Livro e Revista (leitura) · Rua e Esteira (caminhada)
+                    </Text>
+                    <ListaDeNomes nomes={form.variacoes} aoMudar={(v) => mudar('variacoes', v)} placeholder="Escreva uma variação" />
                   </>
                 )}
 
@@ -389,16 +468,40 @@ export default function HabitoFormModal({ visivel, habito = null, habitos = [], 
               </>
             )}
 
-            <Text style={globalStyles.label}>Período do dia</Text>
-            <EscolhaEmChips opcoes={PERIODOS.map((p) => ({ id: p.id, rotulo: p.nome }))} marcado={(id) => form.periodo === id} aoTocar={(id) => mudar('periodo', id)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={globalStyles.listItemTitle}>Tem um horário do dia?</Text>
+                <Text style={globalStyles.helperText}>Manhã, tarde ou noite — a lista fica agrupada assim.</Text>
+              </View>
+              <Switch
+                value={comPeriodo}
+                onValueChange={(v) => {
+                  setComPeriodo(v);
+                  mudar('periodo', v ? 'manha' : 'qualquer');
+                }}
+                trackColor={{ false: colors.surface, true: colors.primary }}
+                thumbColor={colors.textOnColor}
+              />
+            </View>
+            {comPeriodo && (
+              <EscolhaEmChips
+                opcoes={PERIODOS.filter((p) => p.id !== 'qualquer').map((p) => ({ id: p.id, rotulo: p.nome }))}
+                marcado={(id) => form.periodo === id}
+                aoTocar={(id) => mudar('periodo', id)}
+              />
+            )}
 
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={globalStyles.listItemTitle}>Lembrete no celular</Text>
                 <Text style={globalStyles.helperText}>
-                  {f.tipo === 'vezesPorSemana' && form.tipo !== 'parar'
-                    ? 'Só nos dias que faltam para completar a semana.'
-                    : 'Não avisa no dia que já estiver feito.'}
+                  {form.tipo === 'jejum'
+                    ? form.jejum.modo === 'dia'
+                      ? 'Pergunta se você conseguiu, com "Consegui" e "Quebrei o jejum".'
+                      : 'Avisa a hora de começar, com o botão "Comecei".'
+                    : f.tipo === 'vezesPorSemana' && form.tipo !== 'parar'
+                      ? 'Só nos dias que faltam para completar a semana.'
+                      : 'Não avisa no dia que já estiver feito.'}
                 </Text>
               </View>
               <Switch

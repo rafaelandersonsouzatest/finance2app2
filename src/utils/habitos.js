@@ -4,7 +4,8 @@
 //
 // Um documento por hábito em users/{uid}/habitos/{id}:
 //   nome, icone, cor (da paleta habitPalette (arquivo de cores do app) — é dado, escolhido pela pessoa)
-//   tipo: 'simNao' | 'quantidade' | 'tempo' | 'intensidade' | 'parar'
+//   tipo: 'simNao' | 'quantidade' | 'tempo' | 'intensidade' | 'parar' | 'jejum' (1.24.2: ficar um tempo sem algo)
+//   jejum (só no tipo jejum): { modo: 'dia' | 'horas', horas: 16 | null (null = sem tempo marcado) }
 //   meta (quantidade: ex. 8; tempo: minutos), unidade (quantidade: 'copos')
 //   niveis ['Leve','Média','Forte'] e anotarTempo (intensidade), variacoes ['Treino A', …] (opcional)
 //   frequencia { tipo: 'todoDia' | 'diasDaSemana' | 'vezesPorSemana', dias: [0..6] (0 = domingo), vezes }
@@ -16,6 +17,8 @@
 //   pausas [{ de, ate, motivo }]; marcosVistos ['7d', '4s', …]
 //   registros { 'aaaa-mm-dd': { feito } | { v } | { nivel, variacao, min, nota } | { escorregou, nota } | { naoFez } }
 //     (`v` = quantidade ou minutos; `nota` em qualquer um)
+//     jejum: dia inteiro { feito } | { quebrou }; horas { inicio, fim?, quebrou? } (ms; conta no dia em que
+//     começou, decisão do usuário) ou, marcado depois, { feito, horas }
 //
 // Decisões do usuário (2026-12-22): só do usuário principal; para todos;
 // "Chama" é o nome da sequência; abre na Semana; lembrete do "X vezes por
@@ -71,7 +74,9 @@ export const TIPOS = [
   { id: 'tempo', nome: 'Tempo', exemplo: 'Ex.: 20 min' },
   { id: 'intensidade', nome: 'Intensidade', exemplo: 'Leve, média, forte' },
   { id: 'parar', nome: 'Parar', exemplo: 'Ex.: sem refrigerante' },
+  { id: 'jejum', nome: 'Jejum / Propósito', exemplo: 'Ficar um tempo sem algo' },
 ];
+export const HORAS_DE_JEJUM = [2, 12, 16, 24, 48];
 export const PERIODOS = [
   { id: 'manha', nome: 'Manhã', icone: 'weather-sunset-up' },
   { id: 'tarde', nome: 'Tarde', icone: 'weather-sunny' },
@@ -104,12 +109,15 @@ export const MODELOS = [
   { id: 'frutas', nome: 'Comer frutas', icone: 'food-apple-outline', cor: 3, tipo: 'quantidade', meta: 3, unidade: 'porções', periodo: 'qualquer' },
   { id: 'refri', nome: 'Sem refrigerante', icone: 'cup-off-outline', cor: 5, tipo: 'parar', periodo: 'qualquer' },
   { id: 'fumar', nome: 'Parar de fumar', icone: 'smoking-off', cor: 7, tipo: 'parar', periodo: 'qualquer' },
+  // Jejum: o nome fica para a pessoa ("Sem açúcar"); já vem com propósito e a pergunta às 21:00.
+  { id: 'jejum', nome: 'Jejum / Propósito', nomeNoFormulario: '', icone: 'food-off-outline', cor: 2, tipo: 'jejum', periodo: 'qualquer',
+    jejum: { modo: 'dia', comTempo: true, horas: '16' }, fim: { tipo: 'proposito', texto: '' }, lembrete: { hora: '21:00' } },
 ];
 
 // Formulário vazio (ou de um modelo). `paleta`: habitPalette (arquivo de cores do app).
 export function formularioDe(modelo, paleta) {
   return {
-    nome: modelo?.nome || '',
+    nome: modelo?.nomeNoFormulario ?? modelo?.nome ?? '',
     icone: modelo?.icone || 'check-circle-outline',
     cor: paleta[modelo?.cor ?? 0] || paleta[0],
     tipo: modelo?.tipo || 'simNao',
@@ -120,9 +128,10 @@ export function formularioDe(modelo, paleta) {
     anotarTempo: !!modelo?.anotarTempo,
     frequencia: modelo?.frequencia || { tipo: 'todoDia', dias: [], vezes: 3 },
     periodo: modelo?.periodo || 'qualquer',
-    lembrete: null,
+    lembrete: modelo?.lembrete || null,
     // Tem um fim? null | { tipo: 'data', dias: '21' } | { tipo: 'proposito', texto }
-    fim: null,
+    fim: modelo?.fim || null,
+    jejum: modelo?.jejum || { modo: 'dia', comTempo: true, horas: '16' },
   };
 }
 
@@ -146,6 +155,9 @@ export const formularioDoHabito = (h) => ({
     : h.fim.tipo === 'data'
       ? { tipo: 'data', dias: String(diasEntre(h.inicio, h.fim.ate)) }
       : { tipo: 'proposito', texto: h.fim.texto || '' },
+  jejum: h.jejum
+    ? { modo: h.jejum.modo, comTempo: h.jejum.modo === 'dia' || !!h.jejum.horas, horas: String(h.jejum.horas || 16) }
+    : { modo: 'dia', comTempo: true, horas: '16' },
 });
 
 const precisaDeMeta = (tipo) => tipo === 'quantidade' || tipo === 'tempo';
@@ -156,6 +168,7 @@ export function faltaNoFormulario(form) {
   if (precisaDeMeta(form.tipo) && !(Number(form.meta) > 0)) return form.tipo === 'tempo' ? 'Quantos minutos por dia?' : 'Qual a meta por dia?';
   if (form.tipo === 'intensidade' && !form.niveis.filter((n) => n.trim()).length) return 'Deixe pelo menos um nível.';
   if (form.tipo !== 'parar' && form.frequencia.tipo === 'diasDaSemana' && !form.frequencia.dias.length) return 'Escolha os dias da semana.';
+  if (form.tipo === 'jejum' && form.jejum.modo === 'horas' && form.jejum.comTempo && !(Number(form.jejum.horas) > 0)) return 'Quantas horas de jejum?';
   if (form.fim?.tipo === 'data' && !(Number(form.fim.dias) > 0)) return 'Por quantos dias?';
   if (form.fim?.tipo === 'proposito' && !form.fim.texto?.trim()) return 'Até quando? (ex.: receber a resposta)';
   return null;
@@ -178,7 +191,8 @@ export function habitoParaSalvar(form, inicio) {
     unidade: tipo === 'quantidade' ? form.unidade.trim() || 'vezes' : tipo === 'tempo' ? 'min' : null,
     niveis: tipo === 'intensidade' ? form.niveis.map((n) => n.trim()).filter(Boolean) : null,
     anotarTempo: tipo === 'intensidade' ? !!form.anotarTempo : false,
-    variacoes: tipo === 'parar' ? [] : form.variacoes.map((v) => v.trim()).filter(Boolean),
+    variacoes: tipo === 'parar' || tipo === 'jejum' ? [] : form.variacoes.map((v) => v.trim()).filter(Boolean),
+    jejum: tipo === 'jejum' ? { modo: form.jejum.modo, horas: form.jejum.modo === 'horas' && form.jejum.comTempo ? Number(form.jejum.horas) : null } : null,
     frequencia:
       tipo === 'parar'
         ? { tipo: 'todoDia', dias: [], vezes: 7 }
@@ -222,7 +236,13 @@ export function textoFrequencia(h) {
 export const textoChama = (n, unidade) =>
   unidade === 'semanas' ? `${n} ${n === 1 ? 'semana' : 'semanas'}` : `${n} ${n === 1 ? 'dia' : 'dias'}`;
 export const textoMeta = (h) =>
-  h.tipo === 'tempo' ? `${h.meta} min` : h.tipo === 'quantidade' ? `${h.meta} ${h.unidade || ''}`.trim() : '';
+  h.tipo === 'tempo'
+    ? `${h.meta} min`
+    : h.tipo === 'quantidade'
+      ? `${h.meta} ${h.unidade || ''}`.trim()
+      : h.tipo === 'jejum'
+        ? h.jejum?.modo === 'dia' ? 'dia inteiro' : h.jejum?.horas ? `${h.jejum.horas} h` : 'sem tempo marcado'
+        : '';
 export const estaArquivado = (h) => !!h.arquivadoEm;
 export const estaConcluido = (h) => !!h.concluidoEm;
 // Arquivados de verdade (os concluídos têm a lista deles).
@@ -234,6 +254,84 @@ export const textoArquivado = (h) => `até ${mesCurto(h.arquivadoEm)}`;
 export const pausaEm = (h, iso) => (h.pausas || []).find((p) => p.de <= iso && iso <= p.ate) || null;
 const foraDoArEm = (h, iso) => (h.foraDoAr || []).some((p) => p.de <= iso && iso <= p.ate) || (!!h.arquivadoEm && iso >= h.arquivadoEm);
 
+// ---------- Jejum (1.24.2) ----------
+// Dia inteiro: a pessoa confirma ("Consegui" / "Quebrei o jejum"). Horas: "Comecei" guarda a hora
+// (o relógio conta mesmo com o app fechado); com tempo marcado o dia conta sozinho quando completa,
+// sem tempo marcado conta ao tocar em "Terminei". Conta no dia em que começou.
+// Estender (pedido do usuário): o relógio SEGUE depois da meta até "Terminei" (vale o tempo real) e,
+// antes da meta, dá para aumentá-la só deste jejum (`meta` no registro, em horas). Esqueceu o
+// "Terminei"? Passadas 12 h além da meta, vale o tempo planejado. "Terminei em outro horário" e
+// "Ajustar início" corrigem a hora de quem esqueceu de tocar na hora certa.
+export const SEGUE_ALEM_DA_META_HORAS = 12;
+export const metaDoJejum = (h, reg) => (h.jejum?.modo === 'horas' ? reg?.meta ?? h.jejum.horas ?? null : null);
+export const emAndamento = (reg) => !!reg?.inicio && !reg.fim && !reg.quebrou;
+export const minutosDoJejum = (reg, agoraMs) =>
+  reg?.inicio ? Math.max(0, Math.floor(((reg.fim ?? agoraMs) - reg.inicio) / 60000)) : reg?.horas ? reg.horas * 60 : 0;
+export const passouDaMeta = (h, reg, agoraMs) => {
+  const m = metaDoJejum(h, reg);
+  return !!m && !!reg?.inicio && minutosDoJejum(reg, agoraMs) >= m * 60;
+};
+const esquecido = (h, reg, agoraMs) => {
+  const m = metaDoJejum(h, reg);
+  return !!m && emAndamento(reg) && minutosDoJejum(reg, agoraMs) > (m + SEGUE_ALEM_DA_META_HORAS) * 60;
+};
+// Quanto durou (minutos) — o esquecido vale o tempo planejado.
+export const duracaoDoJejum = (h, reg, agoraMs) => (esquecido(h, reg, agoraMs) ? metaDoJejum(h, reg) * 60 : minutosDoJejum(reg, agoraMs));
+export function jejumCumprido(h, reg, agoraMs) {
+  if (!reg || reg.quebrou) return false;
+  if (reg.feito) return true;
+  if (h.jejum?.modo !== 'horas' || !reg.inicio) return false;
+  return metaDoJejum(h, reg) ? passouDaMeta(h, reg, agoraMs) : !!reg.fim;
+}
+// O jejum que está correndo agora (pode ter começado ontem; segue depois da meta): { dia, reg } ou null.
+export function jejumAtual(h, agoraMs) {
+  if (h.tipo !== 'jejum' || h.jejum?.modo !== 'horas') return null;
+  const dias = Object.keys(h.registros || {}).sort().reverse().slice(0, 4);
+  const dia = dias.find((d) => emAndamento(h.registros[d]) && !esquecido(h, h.registros[d], agoraMs));
+  return dia ? { dia, reg: h.registros[dia] } : null;
+}
+// "45 min", "3h20", "16 h"
+export function textoHoras(min) {
+  if (min < 60) return `${min} min`;
+  const m = min % 60;
+  return m ? `${Math.floor(min / 60)}h${String(m).padStart(2, '0')}` : `${min / 60} h`;
+}
+// Relógio da tela grande: "12:34:05"
+export function textoRelogio(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const dois = (n) => String(n).padStart(2, '0');
+  return `${Math.floor(t / 3600)}:${dois(Math.floor((t % 3600) / 60))}:${dois(t % 60)}`;
+}
+export const comecarJejum = (h, agoraMs) => comRegistro(h, isoDe(new Date(agoraMs)), { inicio: agoraMs });
+export const terminarJejum = (h, dia, fimMs) => comRegistro(h, dia, { ...h.registros?.[dia], fim: fimMs });
+export const quebrarJejum = (h, dia, agoraMs) =>
+  comRegistro(h, dia, h.jejum?.modo === 'horas' && h.registros?.[dia]?.inicio ? { ...h.registros[dia], fim: agoraMs, quebrou: true } : { nota: h.registros?.[dia]?.nota, quebrou: true });
+export const estenderJejum = (h, dia, horasMais) => {
+  const reg = h.registros?.[dia] || {};
+  return comRegistro(h, dia, { ...reg, meta: (metaDoJejum(h, reg) || 0) + horasMais });
+};
+// Ajustar a hora do começo: o jejum passa para o dia da nova hora (conta no dia em que começou).
+export function ajustarInicioJejum(h, dia, inicioMs) {
+  const novoDia = isoDe(new Date(inicioMs));
+  const registros = comRegistro(h, dia, null);
+  return comRegistro({ registros }, novoDia, { ...h.registros?.[dia], inicio: inicioMs });
+}
+// Erro ao escolher outra hora para o começo ou o fim (null = pode).
+export function erroDoHorario(h, dia, qual, ms, agoraMs) {
+  const reg = h.registros?.[dia] || {};
+  if (ms > agoraMs) return qual === 'inicio' ? 'Não dá para começar no futuro.' : 'Não dá para terminar no futuro.';
+  if (qual === 'fim' && ms <= reg.inicio) return 'O fim tem que ser depois do começo.';
+  if (qual === 'inicio') {
+    if (reg.fim && ms >= reg.fim) return 'O começo tem que ser antes do fim.';
+    const novoDia = isoDe(new Date(ms));
+    if (novoDia !== dia && h.registros?.[novoDia]) return 'Nesse dia já tem um jejum marcado.';
+  }
+  return null;
+}
+// O maior jejum de horas já feito (minutos), para o detalhe.
+export const maiorJejum = (h, agoraMs) =>
+  Object.values(h.registros || {}).reduce((m, reg) => (jejumCumprido(h, reg, agoraMs) ? Math.max(m, duracaoDoJejum(h, reg, agoraMs)) : m), 0);
+
 export function cumpriu(h, reg) {
   if (!reg || reg.naoFez) return false;
   switch (h.tipo) {
@@ -244,6 +342,8 @@ export function cumpriu(h, reg) {
       return !!reg.nivel || !!reg.feito;
     case 'parar':
       return !reg.escorregou;
+    case 'jejum':
+      return jejumCumprido(h, reg, Date.now());
     default:
       return !!reg.feito;
   }
@@ -274,7 +374,9 @@ export function estadoDoDia(h, iso, hoje) {
     if (reg?.escorregou) return 'escorregou';
     return pausaEm(h, iso) ? 'pausa' : 'feito';
   }
+  if (h.tipo === 'jejum' && reg?.quebrou) return 'escorregou';
   if (cumpriu(h, reg)) return 'feito';
+  if (h.tipo === 'jejum' && emAndamento(reg)) return 'pendente'; // começou e ainda corre (até depois da meia-noite)
   if (pausaEm(h, iso)) return 'pausa';
   if (parte(h, reg)) return 'parcial';
   if (reg?.naoFez) return 'faltou';
@@ -393,7 +495,13 @@ export function ultimoRegistro(h, hoje) {
   return d ? { dia: d, reg: h.registros[d] } : null;
 }
 export const textoDoRegistro = (h, reg) =>
-  [reg.variacao, reg.nivel, reg.min ? `${reg.min} min` : null, h.tipo !== 'intensidade' && reg.v ? `${reg.v} ${h.unidade || ''}`.trim() : null]
+  h.tipo === 'jejum'
+    ? reg.quebrou
+      ? `Quebrou o jejum${reg.inicio ? ` (${textoHoras(minutosDoJejum(reg, Date.now()))})` : ''}`
+      : h.jejum?.modo === 'horas' && (reg.inicio || reg.horas)
+        ? `${jejumAtual({ ...h, registros: { x: reg } }, Date.now()) ? 'Em jejum há ' : 'Jejum de '}${textoHoras(duracaoDoJejum(h, reg, Date.now()))}`
+        : reg.feito ? 'Conseguiu' : ''
+    : [reg.variacao, reg.nivel, reg.min ? `${reg.min} min` : null, h.tipo !== 'intensidade' && reg.v ? `${reg.v} ${h.unidade || ''}`.trim() : null]
     .filter(Boolean)
     .join(' · ');
 
@@ -406,6 +514,19 @@ export function subtituloDoCard(h, hoje) {
   if (h.tipo === 'parar') {
     const { atual } = chamaDoHabito(h, hoje);
     return `Parar · ${atual} ${atual === 1 ? 'dia' : 'dias'} sem`;
+  }
+  if (h.tipo === 'jejum') {
+    const agora = Date.now();
+    const correndo = jejumAtual(h, agora);
+    if (correndo) {
+      const min = minutosDoJejum(correndo.reg, agora);
+      const meta = metaDoJejum(h, correndo.reg);
+      if (!meta) return `Em jejum há ${textoHoras(min)}`;
+      return min >= meta * 60 ? `${meta} h feito · seguindo há ${textoHoras(min)}` : `Em jejum · faltam ${textoHoras(Math.max(1, meta * 60 - min))}`;
+    }
+    if (reg?.quebrou) return 'Quebrou o jejum hoje';
+    if (cumpriu(h, reg)) return h.jejum?.modo === 'horas' ? `Jejum de ${textoHoras(duracaoDoJejum(h, reg, agora) || (h.jejum.horas || 0) * 60)} feito hoje` : 'Conseguiu hoje';
+    return [h.jejum?.modo === 'horas' ? (h.jejum.horas ? `Jejum de ${h.jejum.horas} h` : 'Jejum livre') : 'Dia inteiro', textoFrequencia(h)].join(' · ');
   }
   if (h.tipo === 'quantidade') t = `${reg?.v || 0} de ${h.meta} ${h.unidade || ''} hoje`.replace('  ', ' ');
   else if (h.tipo === 'tempo') t = `${reg?.v || 0} de ${h.meta} min hoje`;
@@ -487,11 +608,11 @@ export function dadosDeRetomar(h, hoje) {
 // "Começar do zero" / "Fazer de novo": um hábito novo com a mesma configuração; o antigo fica
 // guardado. Com fim por data, a mesma duração a partir de hoje.
 export function habitoDoZero(h, hoje, ordem) {
-  const { nome, icone, cor, tipo, meta, unidade, niveis, anotarTempo, variacoes, frequencia, periodo, lembrete } = h;
+  const { nome, icone, cor, tipo, meta, unidade, niveis, anotarTempo, variacoes, frequencia, periodo, lembrete, jejum } = h;
   const fim = !h.fim ? null : h.fim.tipo === 'data' ? { tipo: 'data', ate: somarDiasISO(hoje, diasEntre(h.inicio, h.fim.ate) - 1) } : { ...h.fim };
   return {
     nome, icone, cor, tipo, meta: meta ?? null, unidade: unidade ?? null, niveis: niveis ?? null, anotarTempo: !!anotarTempo,
-    variacoes: variacoes || [], frequencia, periodo: periodo || 'qualquer', lembrete: lembrete || null, fim,
+    variacoes: variacoes || [], frequencia, periodo: periodo || 'qualquer', lembrete: lembrete || null, fim, jejum: jejum || null,
     inicio: hoje, ordem, arquivadoEm: null, foraDoAr: [], pausas: [], marcosVistos: [], registros: {},
   };
 }
@@ -608,6 +729,8 @@ export const LIMITE_LEMBRETES_HABITOS = 10;
 export const CATEGORIA_HABITO_FEITO = 'habitoFeito'; // botão "Feito"
 export const CATEGORIA_HABITO_MAIS = 'habitoMais'; // botão "+1"
 export const CATEGORIA_HABITO_META = 'habitoMeta'; // botão "Fiz a meta"
+export const CATEGORIA_JEJUM_DIA = 'habitoJejumDia'; // "Consegui" / "Quebrei o jejum"
+export const CATEGORIA_JEJUM_COMECAR = 'habitoComecei'; // "Comecei"
 export const RESUMO_HABITOS_PADRAO = { ligado: true, hora: '21:00' };
 const horaValida = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h || '');
 export function configHabitosDaConta(salvo) {
@@ -626,7 +749,8 @@ const quandoDe = (iso, hora) => {
 function aindaVale(h, iso, hoje) {
   if (estaArquivado(h) || (h.inicio && iso < h.inicio) || pausaEm(h, iso)) return false;
   if (h.tipo === 'parar') return true;
-  if (cumpriu(h, h.registros?.[iso]) || h.registros?.[iso]?.naoFez) return false;
+  const reg = h.registros?.[iso];
+  if (cumpriu(h, reg) || reg?.naoFez || reg?.quebrou || (h.tipo === 'jejum' && reg?.inicio)) return false;
   if (h.frequencia?.tipo === 'vezesPorSemana') return feitosNaSemana(h, iso, hoje) < h.frequencia.vezes;
   return ehDiaDoHabito(h, iso);
 }
@@ -643,6 +767,10 @@ function textoDoLembrete(h, hoje) {
       return { titulo: h.nome, corpo: atual > 0 ? `Chama de ${textoChama(atual, unidade)} sem escorregar. Continue assim!` : 'Hoje é um bom dia para recomeçar.', categoria: null };
     case 'intensidade':
       return { titulo: `Hora de: ${h.nome}`, corpo: chama || 'Toque para marcar como foi.', categoria: null };
+    case 'jejum':
+      return h.jejum?.modo === 'horas'
+        ? { titulo: `Hora de começar: ${h.nome}`, corpo: h.jejum.horas ? `Jejum de ${h.jejum.horas} h. Toque em "Comecei" quando começar.` : 'Toque em "Comecei" quando começar.', categoria: CATEGORIA_JEJUM_COMECAR }
+        : { titulo: h.nome, corpo: ['Conseguiu hoje?', chama].filter(Boolean).join(' '), categoria: CATEGORIA_JEJUM_DIA };
     default:
       return { titulo: `Hora de: ${h.nome}`, corpo: chama || 'Toque em "Feito" quando terminar.', categoria: CATEGORIA_HABITO_FEITO };
   }
@@ -674,7 +802,8 @@ export function lembretesDeHabitos(habitos, agora, config = RESUMO_HABITOS_PADRA
     }
     if (config.ligado && k <= 1) {
       const quando = quandoDe(iso, config.hora);
-      const faltam = lista.filter((h) => h.tipo !== 'parar' && aindaVale(h, iso, hoje));
+      // Fora: "parar" (não se marca) e jejum de dia inteiro com a pergunta própria.
+      const faltam = lista.filter((h) => h.tipo !== 'parar' && !(h.tipo === 'jejum' && h.jejum?.modo === 'dia' && h.lembrete) && aindaVale(h, iso, hoje));
       if (quando > agora && faltam.length) {
         avisos.push({
           id: `${PREFIXO_HABITOS}resumo-${iso}`,
@@ -686,12 +815,30 @@ export function lembretesDeHabitos(habitos, agora, config = RESUMO_HABITOS_PADRA
       }
     }
   }
-  return avisos.sort((a, b) => a.quando - b.quando).slice(0, LIMITE_LEMBRETES_HABITOS);
+  // "Jejum completo!" de quem está em jejum com tempo marcado: vem antes dos outros (não pode ficar de fora).
+  const completos = [];
+  for (const h of lista) {
+    const correndo = jejumAtual(h, agora.getTime());
+    const meta = correndo && metaDoJejum(h, correndo.reg);
+    if (!meta || passouDaMeta(h, correndo.reg, agora.getTime())) continue;
+    const quando = new Date(correndo.reg.inicio + meta * 3600000);
+    completos.push({
+      id: `${PREFIXO_HABITOS}jejum-${h.id}-${correndo.reg.inicio}-${meta}`,
+      quando,
+      titulo: 'Jejum completo!',
+      corpo: `${h.nome}: ${meta} h. Parabéns! Quer seguir? O relógio continua até você tocar em "Terminei".`,
+      dados: { modulo: 'habitos', habitoId: h.id, dia: correndo.dia, tela: 'jejum' },
+    });
+  }
+  return [...completos, ...avisos.sort((a, b) => a.quando - b.quando)].slice(0, LIMITE_LEMBRETES_HABITOS).sort((a, b) => a.quando - b.quando);
 }
 // Botão do aviso → registros novos (null = nada a fazer).
-export function registrosDoBotao(h, iso, botao) {
+export function registrosDoBotao(h, iso, botao, agoraMs = Date.now()) {
   if (botao === 'feito') return h.registros?.[iso]?.feito ? null : comRegistro(h, iso, { ...(h.registros?.[iso] || {}), naoFez: undefined, feito: true });
   if (botao === 'mais') return somar(h, iso, 1);
+  if (botao === 'consegui') return comRegistro(h, iso, { nota: h.registros?.[iso]?.nota, feito: true });
+  if (botao === 'quebrei') return quebrarJejum(h, iso, agoraMs);
+  if (botao === 'comecei') return jejumAtual(h, agoraMs) || h.registros?.[isoDe(new Date(agoraMs))] ? null : comecarJejum(h, agoraMs);
   if (botao === 'meta') {
     const v = Math.max(h.meta || 0, h.registros?.[iso]?.v || 0);
     return comRegistro(h, iso, { ...(h.registros?.[iso] || {}), naoFez: undefined, v });

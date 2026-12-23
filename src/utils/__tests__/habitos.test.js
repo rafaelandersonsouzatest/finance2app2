@@ -7,6 +7,9 @@ import {
   habitoParaSalvar, faltaNoFormulario, formularioDe, formularioDoHabito, habitoNovo, textoFrequencia, MODELOS,
   caminhoDoPedaco, posicaoDoNumero, raioDoAnel, PREFIXO_HABITOS, CATEGORIA_HABITO_FEITO, CATEGORIA_HABITO_MAIS,
   CATEGORIA_HABITO_META, LIMITE_LEMBRETES_HABITOS,
+  duracaoDoJejum, estenderJejum, ajustarInicioJejum, erroDoHorario, passouDaMeta, textoRelogio, metaDoJejum,
+  emAndamento, minutosDoJejum, jejumCumprido, jejumAtual, textoHoras, comecarJejum, terminarJejum, quebrarJejum, maiorJejum,
+  isoDe,
   ativos, textoDoFim, chegouAoFim, dadosDeConcluir, resumoDoConcluido, soArquivados, concluidos as listaConcluidos,
 } from '../habitos';
 import { LIMITE_LEMBRETES, LIMITE_LEMBRETES_CONTAS, LIMITE_LEMBRETES_VACINAS } from '../lembretes';
@@ -394,6 +397,133 @@ describe('fim e concluir (1.24.1)', () => {
   it('fazer de novo: mesma duração a partir de hoje', () => {
     const h = { ...base, fim: { tipo: 'data', ate: '2026-12-21' }, frequencia: { tipo: 'todoDia' } };
     expect(habitoDoZero(h, HOJE, 1).fim).toEqual({ tipo: 'data', ate: '2027-01-11' });
+  });
+});
+
+describe('jejum / propósito (1.24.2)', () => {
+  const ms = (iso, hh, mm = 0) => { const d = new Date(`${iso}T00:00:00`); d.setHours(hh, mm, 0, 0); return d.getTime(); };
+  const base = { id: 'jj', nome: 'Sem comer', tipo: 'jejum', inicio: '2026-12-01', frequencia: { tipo: 'todoDia', dias: [] }, registros: {} };
+  const dia = { ...base, nome: 'Sem açúcar', jejum: { modo: 'dia', horas: null } };
+  const h16 = { ...base, jejum: { modo: 'horas', horas: 16 } };
+  const livre = { ...base, jejum: { modo: 'horas', horas: null } };
+
+  it('textos de horas', () => {
+    expect(textoHoras(45)).toBe('45 min');
+    expect(textoHoras(200)).toBe('3h20');
+    expect(textoHoras(960)).toBe('16 h');
+  });
+  it('dia inteiro: só conta confirmando; quebrou = vermelho e zera a chama', () => {
+    expect(estadoDoDia(dia, '2026-12-21', HOJE)).toBe('faltou');
+    const r = { ...dia, registros: { '2026-12-20': { feito: true }, '2026-12-21': { quebrou: true } } };
+    expect(estadoDoDia(r, '2026-12-20', HOJE)).toBe('feito');
+    expect(estadoDoDia(r, '2026-12-21', HOJE)).toBe('escorregou');
+    const ok = { ...dia, inicio: '2026-12-20', registros: { '2026-12-20': { feito: true }, '2026-12-21': { feito: true } } };
+    expect(chamaDoHabito(ok, HOJE).atual).toBe(2);
+  });
+  it('com tempo marcado: conta sozinho quando completa; antes disso está em andamento', () => {
+    const comecou = { inicio: ms('2026-12-21', 20) };
+    expect(jejumCumprido(h16, comecou, ms(HOJE, 11))).toBe(false);
+    expect(jejumCumprido(h16, comecou, ms(HOJE, 12))).toBe(true);
+    expect(emAndamento(comecou)).toBe(true);
+    expect(jejumAtual({ ...h16, registros: { '2026-12-21': comecou } }, ms(HOJE, 11))).toEqual({ dia: '2026-12-21', reg: comecou });
+    // Depois da meta segue contando (até "Terminei"); esqueceu 12 h além da meta = vale o planejado.
+    expect(jejumAtual({ ...h16, registros: { '2026-12-21': comecou } }, ms(HOJE, 13))).toEqual({ dia: '2026-12-21', reg: comecou });
+    expect(jejumAtual({ ...h16, registros: { '2026-12-21': comecou } }, ms('2026-12-23', 1))).toBeNull();
+    expect(duracaoDoJejum(h16, comecou, ms('2026-12-23', 1))).toBe(960);
+    expect(duracaoDoJejum(h16, comecou, ms(HOJE, 14))).toBe(1080);
+  });
+  it('passou da meia-noite: conta no dia em que começou, e esse dia não é falta enquanto corre', () => {
+    const r = comecarJejum(h16, ms('2026-12-21', 20));
+    expect(Object.keys(r)).toEqual(['2026-12-21']);
+    expect(estadoDoDia({ ...h16, registros: { '2026-12-21': { inicio: Date.now() - 3600000 } } }, '2026-12-21', HOJE)).toBe('pendente');
+  });
+  it('sem tempo marcado: conta ao terminar e guarda quanto durou', () => {
+    const r = { ...livre, registros: { [HOJE]: { inicio: ms(HOJE, 8) } } };
+    expect(jejumCumprido(livre, r.registros[HOJE], ms(HOJE, 20))).toBe(false);
+    const fim = terminarJejum(r, HOJE, ms(HOJE, 20));
+    expect(fim[HOJE]).toEqual({ inicio: ms(HOJE, 8), fim: ms(HOJE, 20) });
+    expect(jejumCumprido(livre, fim[HOJE], ms(HOJE, 21))).toBe(true);
+    expect(minutosDoJejum(fim[HOJE], 0)).toBe(720);
+    expect(maiorJejum({ ...livre, registros: { ...fim, '2026-12-20': { feito: true, horas: 5 } } }, ms(HOJE, 21))).toBe(720);
+  });
+  it('quebrar: horas guarda até quando foi; dia inteiro só marca', () => {
+    const r = { ...h16, registros: { [HOJE]: { inicio: ms(HOJE, 8) } } };
+    expect(quebrarJejum(r, HOJE, ms(HOJE, 10))[HOJE]).toEqual({ inicio: ms(HOJE, 8), fim: ms(HOJE, 10), quebrou: true });
+    expect(quebrarJejum(dia, HOJE, 0)[HOJE]).toEqual({ quebrou: true });
+  });
+  it('botões do aviso: Consegui, Quebrei, Comecei (não começa dois no mesmo dia)', () => {
+    expect(registrosDoBotao(dia, HOJE, 'consegui')[HOJE]).toEqual({ feito: true });
+    expect(registrosDoBotao(dia, HOJE, 'quebrei')[HOJE]).toEqual({ quebrou: true });
+    const agora = ms(HOJE, 20);
+    expect(registrosDoBotao(h16, HOJE, 'comecei', agora)[HOJE]).toEqual({ inicio: agora });
+    expect(registrosDoBotao({ ...h16, registros: { [HOJE]: { inicio: agora } } }, HOJE, 'comecei', agora + 1000)).toBeNull();
+  });
+  it('avisos: dia inteiro pergunta "Conseguiu hoje?"; horas avisa a hora de começar e o "Jejum completo!"', () => {
+    const agora = new Date(`${HOJE}T10:00:00`);
+    const comLembrete = { ...dia, lembrete: { hora: '21:00' } };
+    const a1 = lembretesDeHabitos([comLembrete], agora, { ligado: true, hora: '21:00' });
+    expect(a1[0]).toMatchObject({ titulo: 'Sem açúcar', categoria: 'habitoJejumDia' });
+    expect(a1.some((a) => a.id.includes('resumo'))).toBe(false);
+    const correndo = { ...h16, lembrete: { hora: '20:00' }, registros: { [HOJE]: { inicio: ms(HOJE, 8) } } };
+    const a2 = lembretesDeHabitos([correndo], agora, { ligado: false, hora: '21:00' });
+    expect(a2[0]).toMatchObject({ titulo: 'Jejum completo!' });
+    expect(a2[0].quando.getTime()).toBe(ms(HOJE, 24));
+    expect(a2.some((a) => a.categoria === 'habitoComecei' && a.dados.dia === HOJE)).toBe(false);
+    expect(a2.some((a) => a.categoria === 'habitoComecei' && a.dados.dia === '2026-12-23')).toBe(true);
+  });
+  it('formulário do jejum: horas só com tempo marcado; modelo vem pronto sem nome', () => {
+    const f = { ...formularioDe(null, ['#000']), nome: 'Jejum', tipo: 'jejum', jejum: { modo: 'horas', comTempo: true, horas: '' } };
+    expect(faltaNoFormulario(f)).toBe('Quantas horas de jejum?');
+    expect(habitoParaSalvar({ ...f, jejum: { modo: 'horas', comTempo: true, horas: '16' } }, HOJE).jejum).toEqual({ modo: 'horas', horas: 16 });
+    expect(habitoParaSalvar({ ...f, jejum: { modo: 'horas', comTempo: false, horas: '16' } }, HOJE).jejum).toEqual({ modo: 'horas', horas: null });
+    expect(habitoParaSalvar({ ...f, tipo: 'simNao' }, HOJE).jejum).toBeNull();
+    const m = formularioDe(MODELOS.find((x) => x.id === 'jejum'), ['#0', '#1', '#2']);
+    expect(m).toMatchObject({ nome: '', tipo: 'jejum', fim: { tipo: 'proposito' }, lembrete: { hora: '21:00' } });
+    expect(formularioDoHabito({ ...h16, frequencia: { tipo: 'todoDia' } }).jejum).toEqual({ modo: 'horas', comTempo: true, horas: '16' });
+  });
+  it('card do jejum', () => {
+    expect(subtituloDoCard(dia, HOJE)).toBe('Dia inteiro · Todo dia');
+    expect(subtituloDoCard({ ...dia, registros: { [HOJE]: { feito: true } } }, HOJE)).toBe('Conseguiu hoje');
+    const agora = Date.now();
+    expect(subtituloDoCard({ ...livre, registros: { [isoDe(new Date(agora))]: { inicio: agora - 125 * 60000 } } }, HOJE)).toBe('Em jejum há 2h05');
+  });
+});
+
+describe('jejum: estender e ajustar horários (1.24.2)', () => {
+  const ms = (iso, hh, mm = 0) => { const d = new Date(`${iso}T00:00:00`); d.setHours(hh, mm, 0, 0); return d.getTime(); };
+  const h16 = { id: 'j', nome: 'Jejum', tipo: 'jejum', inicio: '2026-12-01', frequencia: { tipo: 'todoDia' }, jejum: { modo: 'horas', horas: 16 }, registros: {} };
+  it('relógio da tela grande', () => {
+    expect(textoRelogio((12 * 3600 + 34 * 60 + 5) * 1000)).toBe('12:34:05');
+    expect(textoRelogio(-5)).toBe('0:00:00');
+  });
+  it('estender a meta só deste jejum: o "completo" passa para a nova meta e o aviso muda', () => {
+    const r = { ...h16, registros: { [HOJE]: { inicio: ms(HOJE, 0) } } };
+    const e = estenderJejum(r, HOJE, 2);
+    expect(e[HOJE].meta).toBe(18);
+    const h18 = { ...r, registros: e };
+    expect(metaDoJejum(h18, e[HOJE])).toBe(18);
+    expect(passouDaMeta(h18, e[HOJE], ms(HOJE, 17))).toBe(false);
+    expect(jejumCumprido(h18, e[HOJE], ms(HOJE, 18))).toBe(true);
+    expect(estenderJejum(h18, HOJE, 4)[HOJE].meta).toBe(22);
+    const avisos = lembretesDeHabitos([h18], new Date(ms(HOJE, 10)), { ligado: false, hora: '21:00' });
+    expect(avisos[0].quando.getTime()).toBe(ms(HOJE, 18));
+    expect(avisos[0].dados.tela).toBe('jejum');
+  });
+  it('terminar em outro horário e ajustar o início (muda de dia se começou ontem)', () => {
+    const r = { ...h16, registros: { [HOJE]: { inicio: ms(HOJE, 8) } } };
+    expect(erroDoHorario(r, HOJE, 'fim', ms(HOJE, 7), ms(HOJE, 12))).toBe('O fim tem que ser depois do começo.');
+    expect(erroDoHorario(r, HOJE, 'fim', ms(HOJE, 13), ms(HOJE, 12))).toBe('Não dá para terminar no futuro.');
+    expect(erroDoHorario(r, HOJE, 'fim', ms(HOJE, 11), ms(HOJE, 12))).toBeNull();
+    const ajustado = ajustarInicioJejum(r, HOJE, ms('2026-12-21', 20));
+    expect(ajustado).toEqual({ '2026-12-21': { inicio: ms('2026-12-21', 20) } });
+    const ocupado = { ...h16, registros: { ...r.registros, '2026-12-21': { feito: true } } };
+    expect(erroDoHorario(ocupado, HOJE, 'inicio', ms('2026-12-21', 20), ms(HOJE, 12))).toBe('Nesse dia já tem um jejum marcado.');
+    expect(erroDoHorario(r, HOJE, 'inicio', ms(HOJE, 13), ms(HOJE, 12))).toBe('Não dá para começar no futuro.');
+  });
+  it('card: meta batida segue contando', () => {
+    const agora = Date.now();
+    const r = { ...h16, registros: { [isoDe(new Date(agora))]: { inicio: agora - 17 * 3600000 } } };
+    expect(subtituloDoCard(r, HOJE)).toBe('16 h feito · seguindo há 17 h');
   });
 });
 

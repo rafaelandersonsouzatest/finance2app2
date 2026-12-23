@@ -32,7 +32,7 @@ import {
 import { ufDoMembro } from '../utils/vacinas';
 import { useAuth } from '../auth/useAuth';
 import { normalizarParaISO } from '../utils/formatarData';
-import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META } from '../services/notificacoes';
+import { ouvirMudancas, ouvirToques, lembrarDeNovo, ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META, ACAO_CONSEGUI, ACAO_QUEBREI, ACAO_COMECEI } from '../services/notificacoes';
 import { navigationRef } from '../navigation/navigationRef';
 
 // Lembretes do app (1.22.0; contexto desde a 1.22.1). Montado uma vez no
@@ -220,16 +220,18 @@ export function LembretesProvider({ children }) {
           return;
         }
         if (dados.modulo === 'habitos') {
-          const botao = { [ACAO_FEITO]: 'feito', [ACAO_MAIS]: 'mais', [ACAO_META]: 'meta' }[acao];
+          const botao = { [ACAO_FEITO]: 'feito', [ACAO_MAIS]: 'mais', [ACAO_META]: 'meta', [ACAO_CONSEGUI]: 'consegui', [ACAO_QUEBREI]: 'quebrei', [ACAO_COMECEI]: 'comecei' }[acao];
           if (botao && dados.habitoId) {
             // A lista pode ainda estar carregando (app fechado): tenta por ~5 s.
             const tentar = (n) => !marcarHabitoRef.current(dados, botao) && n > 0 && setTimeout(() => tentar(n - 1), 200);
             tentar(25);
           }
           abrirQuandoPronto(() =>
-            dados.habitoId && !botao
-              ? navigationRef.navigate('Habito', { habitoId: dados.habitoId })
-              : navigationRef.navigate('Habitos')
+            dados.habitoId && (dados.tela === 'jejum' || botao === 'comecei')
+              ? navigationRef.navigate('Jejum', { habitoId: dados.habitoId })
+              : dados.habitoId && !botao
+                ? navigationRef.navigate('Habito', { habitoId: dados.habitoId })
+                : navigationRef.navigate('Habitos')
           );
           return;
         }

@@ -7,12 +7,13 @@ import EscolhaEmChips from '../EscolhaEmChips';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { fundoSuave, fundoCheio, bordaCor, textoCor } from '../../styles/coresDoHabito';
-import { tituloDoDia, textoMeta } from '../../utils/habitos';
+import { tituloDoDia, textoMeta, minutosDoJejum, textoHoras, emAndamento } from '../../utils/habitos';
 
 // Marcar um dia de um hábito (1.24.0) — hoje ou um dia que passou. Muda com o tipo:
 //   sim/não: Feito / Não fiz;  quantidade e tempo: − valor + (e "Meta");
 //   intensidade: tipo de treino, nível e, se o hábito pede, os minutos;
-//   parar: Não escorreguei / Escorreguei.  Em todos, uma anotação opcional.
+//   parar: Não escorreguei / Escorreguei;  jejum: Consegui / Quebrei o jejum (horas: quantas horas,
+//   e o que o cronômetro marcou).  Em todos, uma anotação opcional.
 // `aoSalvar(registro)`: o registro do dia, ou null para limpar o dia.
 function Passo({ valor, passo, aoMudar, texto }) {
   return (
@@ -68,7 +69,7 @@ export default function MarcarHabitoModal({ visivel, habito, dia, hoje, aoSalvar
             </View>
             <View style={{ flex: 1 }}>
               <Text style={globalStyles.modalTitle} numberOfLines={1}>{h.nome}</Text>
-              <Text style={globalStyles.listItemSubtitle}>{tituloDoDia(dia, hoje)}{h.meta ? ` · meta ${textoMeta(h)}` : ''}</Text>
+              <Text style={globalStyles.listItemSubtitle}>{tituloDoDia(dia, hoje)}{h.meta || h.tipo === 'jejum' ? ` · ${h.tipo === 'jejum' ? '' : 'meta '}${textoMeta(h)}` : ''}</Text>
             </View>
           </View>
           <TouchableOpacity onPress={aoFechar}>
@@ -181,6 +182,47 @@ export default function MarcarHabitoModal({ visivel, habito, dia, hoje, aoSalvar
                 aoTocar={(id) => setReg((r) => ({ nota: r.nota, escorregou: id || undefined }))}
               />
               {!!reg.escorregou && <Text style={globalStyles.helperText}>A chama recomeça do zero, mas a % do mês continua contando. Acontece — amanhã é outro dia.</Text>}
+            </>
+          )}
+
+          {h.tipo === 'jejum' && (
+            <>
+              {h.jejum?.modo === 'horas' && !!reg.inicio && (
+                <Text style={[globalStyles.helperText, { marginTop: 8 }]}>
+                  {emAndamento(reg) ? 'Em jejum há ' : 'Cronômetro: '}
+                  {textoHoras(minutosDoJejum(reg, Date.now()))}
+                </Text>
+              )}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+                <TouchableOpacity
+                  style={[globalStyles.habitoOpcaoGrande, { flex: 1, padding: 14 }, !!reg.feito && !reg.quebrou && fundoCheio(h.cor), !!reg.feito && !reg.quebrou && bordaCor(h.cor)]}
+                  onPress={() =>
+                    setReg((r) => ({
+                      ...(h.jejum?.modo === 'horas' && r.inicio ? { inicio: r.inicio, fim: r.fim } : {}),
+                      nota: r.nota,
+                      feito: true,
+                      horas: h.jejum?.modo === 'horas' && !r.inicio ? r.horas || h.jejum.horas || 12 : undefined,
+                    }))
+                  }
+                >
+                  <MaterialCommunityIcons name="check-bold" size={22} color={reg.feito && !reg.quebrou ? colors.background : colors.textPrimary} />
+                  <Text style={reg.feito && !reg.quebrou ? globalStyles.habitoOpcaoGrandeTextoEscuro : globalStyles.habitoOpcaoGrandeTexto}>Consegui</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[globalStyles.habitoOpcaoGrande, { flex: 1, padding: 14 }, !!reg.quebrou && globalStyles.mercadoChipAtivo]}
+                  onPress={() => setReg((r) => ({ ...(r.inicio ? { inicio: r.inicio, fim: r.fim || Date.now() } : {}), nota: r.nota, quebrou: true }))}
+                >
+                  <MaterialCommunityIcons name="close" size={22} color={colors.habitSlip} />
+                  <Text style={globalStyles.habitoOpcaoGrandeTexto}>Quebrei o jejum</Text>
+                </TouchableOpacity>
+              </View>
+              {h.jejum?.modo === 'horas' && !!reg.feito && !reg.inicio && (
+                <>
+                  <Text style={globalStyles.label}>Quantas horas?</Text>
+                  <Passo valor={reg.horas || 0} passo={1} aoMudar={(v) => mudar({ horas: v || 1 })} texto={`${reg.horas || 0} h`} />
+                </>
+              )}
+              {!!reg.quebrou && <Text style={globalStyles.helperText}>A chama recomeça do zero, mas a % do mês continua contando. Acontece — amanhã é outro dia.</Text>}
             </>
           )}
 

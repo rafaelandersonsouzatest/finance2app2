@@ -1,25 +1,56 @@
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
-import { fundoCheio, fundoSuave, bordaCor } from '../../styles/coresDoHabito';
-import { chamaDoHabito, cumpriu, pausaEm, subtituloDoCard, textoDoFim } from '../../utils/habitos';
+import { fundoCheio, fundoSuave, bordaCor, textoCor } from '../../styles/coresDoHabito';
+import { chamaDoHabito, cumpriu, pausaEm, subtituloDoCard, textoDoFim, jejumAtual, metaDoJejum, passouDaMeta } from '../../utils/habitos';
 import SemanaDoHabito from './SemanaDoHabito';
 
 // Card de um hábito na tela Hábitos (1.24.0): ícone, nome, a linha do dia,
 // a Chama e o botão rápido — muda com o tipo:
 //   sim/não → ✓ (marca/desmarca hoje); quantidade → + (soma 1);
 //   tempo e intensidade → ✓ (abre a marcação, que pede minutos/nível);
-//   parar → "Escorreguei". Em pausa, sem botão.
+//   parar → "Escorreguei"; jejum de dia inteiro → ✓ (Consegui); jejum de horas →
+//   "Comecei", e em andamento "Quebrei" (antes da meta) ou "Terminei" (sem tempo, ou depois da meta —
+//   o relógio segue). Em pausa, sem botão.
 // Embaixo, a semana (SemanaDoHabito). Tocar no card abre o detalhe.
 export default function CartaoHabito({ habito, domingo, hoje, aoAbrir, aoTocarDia, aoAcaoRapida }) {
   const h = habito;
   const { atual, unidade } = chamaDoHabito(h, hoje);
   const feitoHoje = cumpriu(h, h.registros?.[hoje]);
   const pausado = !!pausaEm(h, hoje);
+  // Jejum em andamento: a linha "faltam 3h20" se atualiza a cada 30 s.
+  const [, setTique] = useState(0);
+  const correndo = jejumAtual(h, Date.now());
+  useEffect(() => {
+    if (!correndo) return undefined;
+    const t = setInterval(() => setTique((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, [!!correndo]);
+  const jejumDeHoras = h.tipo === 'jejum' && h.jejum?.modo === 'horas';
+  const reg = h.registros?.[hoje];
 
   let botao = null;
-  if (!pausado && h.tipo === 'parar') {
+  if (!pausado && jejumDeHoras && (correndo || (!feitoHoje && !reg?.quebrou))) {
+    const quebrar = !!correndo && !!metaDoJejum(h, correndo.reg) && !passouDaMeta(h, correndo.reg, Date.now());
+    const rotulo = !correndo ? 'Comecei' : quebrar ? 'Quebrei' : 'Terminei';
+    botao = (
+      <TouchableOpacity
+        style={[quebrar ? globalStyles.habitoBotaoEscorreguei : globalStyles.habitoBotaoPilula, !quebrar && bordaCor(h.cor)]}
+        onPress={() => aoAcaoRapida(h)}
+        accessibilityLabel={`${rotulo}: ${h.nome}`}
+      >
+        <Text style={quebrar ? globalStyles.habitoBotaoEscorregueiTexto : [globalStyles.habitoBotaoPilulaTexto, textoCor(h.cor)]}>{rotulo}</Text>
+      </TouchableOpacity>
+    );
+  } else if (!pausado && jejumDeHoras) {
+    botao = (
+      <View style={[globalStyles.habitoBotaoRedondo, feitoHoje && fundoCheio(h.cor), feitoHoje && bordaCor(h.cor)]}>
+        <MaterialCommunityIcons name={feitoHoje ? 'check-bold' : 'close'} size={20} color={feitoHoje ? colors.background : colors.habitSlip} />
+      </View>
+    );
+  } else if (!pausado && h.tipo === 'parar') {
     botao = (
       <TouchableOpacity style={globalStyles.habitoBotaoEscorreguei} onPress={() => aoAcaoRapida(h)}>
         <Text style={globalStyles.habitoBotaoEscorregueiTexto}>Escorreguei</Text>

@@ -2885,6 +2885,35 @@ export const globalStyles = StyleSheet.create({
     fontSize: 12,
     fontStyle: 'italic'
   },
+  // Exemplos das variações (menor, cinza, itálico) — 1.24.2
+  habitoExemplo: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontStyle: 'italic'
+  },
+  // Botão "Comecei" / "Terminei" do jejum (a cor da borda e do texto vem do hábito)
+  habitoBotaoPilula: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    height: 36,
+    justifyContent: 'center'
+  },
+  habitoBotaoPilulaTexto: {
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  // Cronômetro do jejum (tela grande, 1.24.2)
+  jejumRelogio: {
+    color: colors.textPrimary,
+    fontSize: 44,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
+  },
+  jejumRotulo: {
+    color: colors.textSecondary,
+    fontSize: 14
+  },
   // Cartão "Chegou ao fim — concluiu?" no topo da tela
   habitoChegouAoFim: {
     borderWidth: 1,

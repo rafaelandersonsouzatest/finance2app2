@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.24.2',
+    data: '2026-12-23',
+    texto: 'Hábitos: novo tipo "Jejum / Propósito", para ficar um tempo sem algo, e um modelo pronto. Pode ser o dia inteiro (sem açúcar, por exemplo) — no fim do dia o celular pergunta se você conseguiu, com os botões "Consegui" e "Quebrei o jejum" — ou algumas horas: toque em "Comecei" e o app conta, mesmo com ele fechado. Com tempo marcado (2 h, 16 h, 24 h, 48 h…), o card mostra quanto falta, o celular avisa quando completa e o dia conta sozinho; sem tempo marcado, toque em "Terminei" e o app guarda quanto durou (o detalhe mostra o maior jejum). Conseguiu ir além? O relógio segue depois da meta até você tocar em "Terminei", e dá para estender antes (+2, +4 ou +8 h). Tocando no jejum em andamento abre o cronômetro em tela grande, com o círculo que vai se enchendo; lá também dá para dizer que terminou ou começou em outro horário, se esqueceu de tocar na hora. Um jejum que passa da meia-noite conta no dia em que começou. No cadastro, o horário do dia (manhã, tarde, noite) agora fica atrás da chave "Tem um horário do dia?", e as variações ganharam exemplos.',
+  },
+  {
     versao: '1.24.1',
     data: '2026-12-23',
     texto: 'Hábitos: agora um hábito pode ter um fim — por alguns dias (um desafio de 21 dias) ou até acontecer algo (um jejum até receber uma resposta). O card mostra "Dia 5 de 21" ou o seu propósito. Quando os dias acabam, o app pergunta se você concluiu ou se quer estender; no propósito, é só abrir o hábito e tocar em "Concluir". Os concluídos ficam numa lista própria, com o resumo ("21 dias sem escorregar") e o botão "Fazer de novo". E no cadastro: o botão "Somar" virou "Adicionar", e as variações (Treino A, B…) só aparecem se você ligar a chave.',

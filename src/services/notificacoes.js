@@ -118,6 +118,10 @@ export const ACAO_PAGUEI = 'paguei'; // 1.23.7: aviso de UMA conta
 export const ACAO_FEITO = 'feito';
 export const ACAO_MAIS = 'mais';
 export const ACAO_META = 'meta';
+// 1.24.2: jejum — "Consegui" / "Quebrei o jejum" (dia inteiro) e "Comecei" (horas).
+export const ACAO_CONSEGUI = 'consegui';
+export const ACAO_QUEBREI = 'quebrei';
+export const ACAO_COMECEI = 'comecei';
 let categoriasProntas = false;
 async function prepararCategorias() {
   if (categoriasProntas) return;
@@ -138,6 +142,13 @@ async function prepararCategorias() {
   ]) {
     await Notifications.setNotificationCategoryAsync(id, [{ identifier: acao, buttonTitle: titulo, options: { opensAppToForeground: true } }]);
   }
+  await Notifications.setNotificationCategoryAsync('habitoJejumDia', [
+    { identifier: ACAO_CONSEGUI, buttonTitle: 'Consegui', options: { opensAppToForeground: true } },
+    { identifier: ACAO_QUEBREI, buttonTitle: 'Quebrei o jejum', options: { opensAppToForeground: true } },
+  ]);
+  await Notifications.setNotificationCategoryAsync('habitoComecei', [
+    { identifier: ACAO_COMECEI, buttonTitle: 'Comecei', options: { opensAppToForeground: true } },
+  ]);
   categoriasProntas = true;
 }
 
@@ -233,7 +244,7 @@ export function ouvirToques(funcao) {
   const tratar = (resposta) => {
     if (!resposta) return;
     const acao = resposta.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? null : resposta.actionIdentifier;
-    if (acao && ![ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META].includes(acao)) return;
+    if (acao && ![ACAO_TOMEI, ACAO_ADIAR, ACAO_PAGUEI, ACAO_FEITO, ACAO_MAIS, ACAO_META, ACAO_CONSEGUI, ACAO_QUEBREI, ACAO_COMECEI].includes(acao)) return;
     try {
       Notifications.clearLastNotificationResponse();
     } catch {

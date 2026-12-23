@@ -18,7 +18,7 @@ import {
   isoDe, TIPOS, textoFrequencia, textoMeta, textoChama, chamaDoHabito, medalhas, percentualDoMes, variacoesDoMes,
   historico, textoDoRegistro, tituloDoDia, dataCurta, pausaAtualOuProxima, semPausaDeAgora, comPausa, comRegistro,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, textoArquivado, estaArquivado,
-  diasDePausaRestantes, PAUSA_DIAS_POR_ANO, estaConcluido, textoDoFim, dadosDeConcluir, resumoDoConcluido,
+  diasDePausaRestantes, PAUSA_DIAS_POR_ANO, maiorJejum, textoHoras, estaConcluido, textoDoFim, dadosDeConcluir, resumoDoConcluido,
 } from '../utils/habitos';
 
 // Detalhe de um hábito (1.24.0): Chama atual e recorde, % do mês, medalhas dos
@@ -82,7 +82,7 @@ export default function HabitoScreen({ route, navigation }) {
   const maxVariacao = Math.max(1, ...variacoes.map((v) => v.n));
   const concluido = estaConcluido(h);
   const arquivado = estaArquivado(h) && !concluido;
-  const linhaDeCima = [TIPOS.find((t) => t.id === h.tipo)?.nome, h.meta ? `meta ${textoMeta(h)}` : null, h.tipo !== 'parar' ? textoFrequencia(h) : null, h.lembrete ? `lembrete às ${h.lembrete.hora}` : null]
+  const linhaDeCima = [TIPOS.find((t) => t.id === h.tipo)?.nome, h.meta ? `meta ${textoMeta(h)}` : h.tipo === 'jejum' ? textoMeta(h) : null, h.tipo !== 'parar' ? textoFrequencia(h) : null, h.lembrete ? `lembrete às ${h.lembrete.hora}` : null]
     .filter(Boolean)
     .join(' · ');
 
@@ -181,6 +181,17 @@ export default function HabitoScreen({ route, navigation }) {
           <Estatistica valor={textoChama(melhor, unidade)} rotulo="recorde" />
           <Estatistica valor={pct === null ? '—' : `${pct}%`} rotulo="este mês" />
         </View>
+        {h.tipo === 'jejum' && h.jejum?.modo === 'horas' && !estaArquivado(h) && (
+          <TouchableOpacity style={[globalStyles.botaoContorno, { paddingVertical: 12, marginBottom: 12 }]} onPress={() => navigation.navigate('Jejum', { habitoId: h.id })}>
+            <MaterialCommunityIcons name="timer-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+            <Text style={globalStyles.botaoContornoTexto}>Abrir o cronômetro</Text>
+          </TouchableOpacity>
+        )}
+        {h.tipo === 'jejum' && h.jejum?.modo === 'horas' && maiorJejum(h, Date.now()) > 0 && (
+          <Text style={[globalStyles.helperText, { marginTop: -4, marginBottom: 12, marginHorizontal: 4 }]}>
+            Maior jejum: {textoHoras(maiorJejum(h, Date.now()))}
+          </Text>
+        )}
 
         <View style={[globalStyles.card, { padding: 14 }]}>
           <Text style={[globalStyles.listItemTitle, { marginBottom: 10 }]}>Marcos</Text>
@@ -232,7 +243,7 @@ export default function HabitoScreen({ route, navigation }) {
           <Text style={[globalStyles.listItemTitle, { marginBottom: 10 }]}>Últimos meses</Text>
           <MapaDoHabito habito={h} hoje={hoje} />
           <Text style={[globalStyles.helperText, { marginTop: 8 }]}>
-            {h.tipo === 'intensidade' ? 'Mais forte = treino mais intenso.' : h.tipo === 'parar' ? 'Cada quadradinho é um dia sem escorregar; vermelho = escorregou.' : 'Mais forte = mais perto da meta.'}
+            {h.tipo === 'jejum' ? 'Cheio = conseguiu; vermelho = quebrou o jejum.' : h.tipo === 'intensidade' ? 'Mais forte = treino mais intenso.' : h.tipo === 'parar' ? 'Cada quadradinho é um dia sem escorregar; vermelho = escorregou.' : 'Mais forte = mais perto da meta.'}
           </Text>
         </View>
 
@@ -274,7 +285,7 @@ export default function HabitoScreen({ route, navigation }) {
               />
               <View style={{ flex: 1 }}>
                 <Text style={globalStyles.listItemTitle}>
-                  {estado === 'escorregou' ? 'Escorregou' : reg.naoFez ? 'Não fez' : textoDoRegistro(h, reg) || (estado === 'feito' ? 'Feito' : '—')}
+                  {estado === 'escorregou' && h.tipo !== 'jejum' ? 'Escorregou' : reg.naoFez ? 'Não fez' : textoDoRegistro(h, reg) || (estado === 'feito' ? 'Feito' : '—')}
                 </Text>
                 {!!reg.nota && <Text style={globalStyles.listItemSubtitle}>{reg.nota}</Text>}
               </View>

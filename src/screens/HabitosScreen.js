@@ -24,6 +24,7 @@ import {
   ativos, resumoDeHoje, gruposPorPeriodo, marcoNovo, percentualDoMes, percentualGeralDoMes,
   diasPerfeitos, chamaDoHabito, textoChama, comRegistro, somar, alternarFeito, comPausa, habitoNovo,
   habitoParaSalvar, dadosDeArquivar, dadosDeRetomar, habitoDoZero, proximaOrdem, ordensDe,
+  jejumAtual, comecarJejum, terminarJejum, quebrarJejum, metaDoJejum, passouDaMeta,
   soArquivados, concluidos as filtrarConcluidos, chegouAoFim, dadosDeConcluir, resumoDoConcluido, textoDoFim,
 } from '../utils/habitos';
 
@@ -109,7 +110,13 @@ export default function HabitosScreen({ navigation }) {
   const abrirDia = (h, dia) => setMarcando({ visivel: true, id: h.id, dia });
   const acaoRapida = (h) => {
     vibrarLeve();
-    if (h.tipo === 'simNao') gravarRegistros(h, alternarFeito(h, hoje));
+    if (h.tipo === 'jejum' && h.jejum?.modo === 'horas') {
+      const correndo = jejumAtual(h, Date.now());
+      if (!correndo) gravarRegistros(h, comecarJejum(h, Date.now()));
+      else if (metaDoJejum(h, correndo.reg) && !passouDaMeta(h, correndo.reg, Date.now())) setEscorregar(h);
+      else gravarRegistros(h, terminarJejum(h, correndo.dia, Date.now()));
+      if (!correndo && h.jejum.horas) pedirPermissaoSeNuncaPediu(); // o aviso "Jejum completo!"
+    } else if (h.tipo === 'simNao' || h.tipo === 'jejum') gravarRegistros(h, alternarFeito(h, hoje));
     else if (h.tipo === 'quantidade') gravarRegistros(h, somar(h, hoje, 1));
     else if (h.tipo === 'parar') setEscorregar(h);
     else abrirDia(h, hoje);
@@ -294,7 +301,7 @@ export default function HabitosScreen({ navigation }) {
                     habito={h}
                     domingo={domingo}
                     hoje={hoje}
-                    aoAbrir={(x) => navigation.navigate('Habito', { habitoId: x.id, nome: x.nome })}
+                    aoAbrir={(x) => navigation.navigate(jejumAtual(x, Date.now()) ? 'Jejum' : 'Habito', { habitoId: x.id, nome: x.nome })}
                     aoTocarDia={abrirDia}
                     aoAcaoRapida={acaoRapida}
                   />
@@ -464,19 +471,20 @@ export default function HabitosScreen({ navigation }) {
       <AlertaModal
         visible={!!escorregar}
         onClose={() => setEscorregar(null)}
-        titulo="Escorregou hoje?"
+        titulo={escorregar?.tipo === 'jejum' ? 'Quebrou o jejum?' : 'Escorregou hoje?'}
         mensagem={escorregar ? `A chama de ${escorregar.nome} recomeça do zero, mas a % do mês continua contando. Acontece — amanhã é outro dia.` : ''}
         icone="fire-off"
         corIcone={colors.habitSlip}
         botoes={[
           { texto: 'Cancelar', onPress: () => setEscorregar(null) },
           {
-            texto: 'Escorreguei',
+            texto: escorregar?.tipo === 'jejum' ? 'Quebrei o jejum' : 'Escorreguei',
             style: 'destructive',
             onPress: () => {
               const h = escorregar;
               setEscorregar(null);
-              gravarRegistros(h, comRegistro(h, hoje, { ...(h.registros?.[hoje] || {}), escorregou: true }));
+              if (h.tipo === 'jejum') gravarRegistros(h, quebrarJejum(h, jejumAtual(h, Date.now())?.dia || hoje, Date.now()));
+              else gravarRegistros(h, comRegistro(h, hoje, { ...(h.registros?.[hoje] || {}), escorregou: true }));
             },
           },
         ]}
