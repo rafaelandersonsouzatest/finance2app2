@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.25.2',
+    data: '2026-12-23',
+    texto: 'Visual: no Mercado, nas Malas e na Saúde, os títulos das seções ("Minhas listas", "Últimas compras", "Minhas malas", "Família", "Próximos dias") ficaram centralizados e mais perto do topo.',
+  },
+  {
     versao: '1.25.1',
     data: '2026-12-23',
     texto: 'Visual: no Mercado, nas Malas e na Saúde, o espaço grande entre o topo e "Minhas listas", "Minhas malas" e "Família" ficou do mesmo tamanho das outras telas. Por dentro: a família agora é carregada uma vez só, quando o app abre — as telas da Saúde e da Gestação já abrem com o nome da pessoa e ficam mais rápidas.',

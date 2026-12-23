@@ -150,7 +150,7 @@ export default function SaudeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 2, paddingBottom: 32 }}>
         {faltam.length > 0 && (
           <TouchableOpacity
             style={[globalStyles.mercadoOpcao, { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 16 }]}
@@ -166,8 +166,8 @@ export default function SaudeScreen({ navigation }) {
             <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
-        {/* 1º título da tela: sem a margem de cima das seções do meio (1.25.1) */}
-        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 0 }]}>Família</Text>
+        {/* 1º título da tela: sem a margem de cima das seções do meio (1.25.1); títulos centralizados (1.25.2, teste do usuário) */}
+        <Text style={[globalStyles.inicioSecaoTitulo, globalStyles.textCenter, { marginTop: 0 }]}>Família</Text>
         <View style={globalStyles.moduleGrid}>
           {membros.map((membro) => (
             <TouchableOpacity
@@ -226,7 +226,7 @@ export default function SaudeScreen({ navigation }) {
           </View>
         </TouchableOpacity>
 
-        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 16 }]}>Próximos {DIAS_PROXIMOS} dias</Text>
+        <Text style={[globalStyles.inicioSecaoTitulo, globalStyles.textCenter, { marginTop: 16 }]}>Próximos {DIAS_PROXIMOS} dias</Text>
         {loading || carregandoMembros ? (
           <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
         ) : proximos.length === 0 ? (

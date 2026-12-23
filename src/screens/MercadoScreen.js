@@ -72,9 +72,9 @@ export default function MercadoScreen({ navigation }) {
 
   return (
     <SafeAreaView style={globalStyles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        {/* 1º título da tela: sem a margem de cima das seções do meio (1.25.1) */}
-        <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 0 }]}>Minhas listas</Text>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 2, paddingBottom: 32 }}>
+        {/* 1º título da tela: sem a margem de cima das seções do meio (1.25.1); títulos centralizados (1.25.2, teste do usuário) */}
+        <Text style={[globalStyles.inicioSecaoTitulo, globalStyles.textCenter, { marginTop: 0 }]}>Minhas listas</Text>
 
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginVertical: 24 }} />
@@ -126,7 +126,7 @@ export default function MercadoScreen({ navigation }) {
 
         {compras.length > 0 && (
           <>
-            <Text style={[globalStyles.inicioSecaoTitulo, { marginTop: 28 }]}>Últimas compras</Text>
+            <Text style={[globalStyles.inicioSecaoTitulo, globalStyles.textCenter, { marginTop: 28 }]}>Últimas compras</Text>
             {compras.slice(0, COMPRAS_RECENTES).map((compra) => (
               <TouchableOpacity key={compra.id} style={globalStyles.listItem} onPress={() => abrirCompra(compra)}>
                 <View style={globalStyles.listItemContent}>
