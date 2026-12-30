@@ -9,6 +9,9 @@ import CarteiraEmpilhada from '../components/carteira/CarteiraEmpilhada';
 import { globalStyles } from '../styles/globalStyles';
 import { colors } from '../styles/colors';
 import ModernTabs from '../components/ModernTabs';
+import { useMembros } from '../hooks/useMembros';
+import { agruparPorPessoa, membroDoItem } from '../utils/porPessoa';
+import CabecalhoPessoa from '../components/CabecalhoPessoa';
 
 // =========================================================
 // 🔹 Componente de apresentação pura para os gastos do mês (`cartoes`,
@@ -31,6 +34,9 @@ export default function CartoesScreen({
   vincularParcelasAoCartao,
 }) {
   const { cartoesCadastrados } = useCarteira();
+  // 1.25.3: rostinho de quem comprou (membro) e a aba "Por pessoa". A lista
+  // de membros vem do guardião único (useMembros lê do MembrosProvider).
+  const { membros } = useMembros();
 
   const [abaInterna, setAbaInterna] = useState('mes');
 
@@ -64,6 +70,24 @@ export default function CartoesScreen({
     return Object.values(grupos);
   }, [sortedCartoes, cartoesCadastrados]);
 
+  // "Quem comprou" é obrigatório no cartão; sem nome só em compra muito antiga.
+  const porPessoa = useMemo(
+    () => agruparPorPessoa(sortedCartoes, membros, { rotuloSemNome: 'Sem nome' }),
+    [sortedCartoes, membros]
+  );
+  const cardDaCompra = (item) => (
+    <GastoCartaoCard
+      key={item.id}
+      transacao={item}
+      membro={membroDoItem(item, membros)}
+      corCartao={item.corCartao || colors.byInstitution.Default}
+      onPressItem={() => onPressItem?.(item)}
+      onToggleStatus={() => onToggleStatus?.(item.id, item.pago)}
+      onAdiantar={() => onAdiantarParcelas?.(item)}
+      onDelete={() => onDeleteItem?.(item)}
+    />
+  );
+
   // Carteira empilhada: na frente, o cartão MAIS USADO no mês (mais compras;
   // empate → maior fatura) — decisão do usuário, 2026-10-23.
   const itensCarteira = agrupadoPorCartao.map((grupo) => ({
@@ -92,6 +116,7 @@ export default function CartoesScreen({
         tabs={[
           { key: 'mes', label: 'Gastos do mês', icon: 'calendar-month-outline' },
           { key: 'cartoes', label: 'Por Cartão', icon: 'credit-card-multiple-outline' },
+          { key: 'pessoa', label: 'Por pessoa', icon: 'account-multiple-outline' },
         ]}
         activeTab={abaInterna}
         setActiveTab={setAbaInterna}
@@ -114,17 +139,7 @@ export default function CartoesScreen({
               </Text>
             </View>
           ) : (
-            sortedCartoes.map((item) => (
-              <GastoCartaoCard
-                key={item.id}
-                transacao={item}
-                corCartao={item.corCartao || colors.byInstitution.Default}
-                onPressItem={() => onPressItem?.(item)}
-                onToggleStatus={() => onToggleStatus?.(item.id, item.pago)}
-                onAdiantar={() => onAdiantarParcelas?.(item)}
-                onDelete={() => onDeleteItem?.(item)}
-              />
-            ))
+            sortedCartoes.map(cardDaCompra)
           )}
         </ScrollView>
 
@@ -158,11 +173,33 @@ export default function CartoesScreen({
                   gastos={grupo.gastos}
                   onPressItem={onPressItem}
                   onAdiantarParcelas={onAdiantarParcelas}
+                  membros={membros}
                   buscarParcelasDoCartao={buscarParcelasDoCartao}
                   vincularParcelasAoCartao={vincularParcelasAoCartao}
                 />
               )}
             />
+          )}
+        </ScrollView>
+
+        {/* 🔹 Aba: Por pessoa (1.25.3) — quanto cada um gastou no cartão */}
+        <ScrollView
+          tabKey="pessoa"
+          style={{ flex: 1, paddingHorizontal: 12, paddingBottom: 24 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {porPessoa.length === 0 ? (
+            <View style={globalStyles.emptyContainer}>
+              <MaterialCommunityIcons name="account-multiple-outline" size={48} color={colors.textEmptySecondary} />
+              <Text style={globalStyles.noDataText}>Nenhuma compra encontrada neste mês.</Text>
+            </View>
+          ) : (
+            porPessoa.map((g) => (
+              <View key={g.chave}>
+                <CabecalhoPessoa grupo={g} singular="compra" plural="compras" />
+                {g.itens.map(cardDaCompra)}
+              </View>
+            ))
           )}
         </ScrollView>
       </ModernTabs>

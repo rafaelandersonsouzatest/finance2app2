@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.25.3',
+    data: '2026-12-30',
+    texto: 'Finanças: dá para ver de quem é cada lançamento sem abrir. Nas Entradas, o rostinho do membro aparece no lugar do ícone, e o botão "Por data / Por pessoa" mostra as entradas separadas por pessoa, com o total de cada uma (o app lembra a sua escolha). No Cartão, o rostinho aparece em quem é membro (quem pegou o cartão emprestado continua como antes) e há uma aba nova, "Por pessoa". No Resumo, o quadro Cartões agora vem separado por pessoa, com o total de cada um e o que ainda está aguardando — fica fácil saber de quem cobrar.',
+  },
+  {
     versao: '1.25.2',
     data: '2026-12-23',
     texto: 'Visual: no Mercado, nas Malas e na Saúde, os títulos das seções ("Minhas listas", "Últimas compras", "Minhas malas", "Família", "Próximos dias") ficaram centralizados e mais perto do topo.',

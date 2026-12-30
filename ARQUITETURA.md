@@ -2267,3 +2267,12 @@ da hora (`useSafeAreaInsets`), então as telas não cuidam disso. Tela principal
 `opcoesDoModulo(titulo, recurso, acoes)`. Tela interna: só `title`; botões da tela por `setOptions({ headerRight })`,
 dentro de `<BotoesDaTela>` e no botão quadrado `globalStyles.cabecalhoBotao` (ícone 16).
 
+## 28. Por pessoa (1.25.3)
+
+`utils/porPessoa.js` decide de quem é um lançamento (`membroDoItem`: `membroId`, senão o nome guardado igual ao de um
+membro; outro nome = pessoa de fora; nenhum = bloco do fim) e separa em blocos (`agruparPorPessoa`: membros na ordem da
+família, de fora em ordem alfabética, sem nome por último; total e aguardando de cada um). `components/CabecalhoPessoa.js`
+desenha o rosto (`RostoDaPessoa`), a linha de cada bloco (`CabecalhoPessoa`) e o botão "Por data / Por pessoa"
+(`AlternarPorPessoa`). Usado nas Entradas (`TelaPadrao` com `renderIconeItem` e `grupos`), no Cartão (aba "Por pessoa",
+rostinho no `GastoCartaoCard` e no `CartaoCard`) e no Resumo (`SecaoCartoes`, sempre por pessoa). Membros sempre do
+guardião único (`useMembros`).

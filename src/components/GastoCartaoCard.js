@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../styles/colors';
 import { globalStyles } from '../styles/globalStyles';
 import { vibrarLeve, vibrarSucesso } from '../utils/haptics';
+import { RostoDaPessoa } from './CabecalhoPessoa';
 
 // Visual todo no globalStyles (gastoCartao*, 2026-10-21 — antes era um
 // StyleSheet próprio). Só a cor do cartão fica direto: é dado (vem do
@@ -16,6 +17,9 @@ const GastoCartaoCard = ({
   onToggleStatus,
   onAdiantar,
   onPressItem,
+  // 1.25.3: o membro de quem comprou (CartoesScreen resolve) — mostra o
+  // rostinho; quem não é membro (cartão emprestado) continua com o bonequinho.
+  membro = null,
 }) => {
   const parcelas = transacao.totalParcelas || 1;
   const progressoParcelas = parcelas ? ((transacao.parcelaAtual || 0) / parcelas) * 100 : 0;
@@ -50,8 +54,12 @@ const GastoCartaoCard = ({
 
         <View style={[globalStyles.rowBetween, globalStyles.alignCenter, { marginBottom: 12 }]}>
           <View style={[globalStyles.row, globalStyles.alignCenter, globalStyles.flex1]}>
-            <MaterialCommunityIcons name="face-man" size={16} color={colors.textSecondary} />
-              <Text style={[globalStyles.gastoCartaoPessoa, { marginLeft: 6 }]}>
+            {membro ? (
+              <RostoDaPessoa membro={membro} tamanho={22} />
+            ) : (
+              <MaterialCommunityIcons name="face-man" size={16} color={colors.textSecondary} />
+            )}
+              <Text style={[globalStyles.gastoCartaoPessoa, { marginLeft: membro ? 8 : 6 }]}>
                 {transacao.pessoa && typeof transacao.pessoa === 'object'
                   ? transacao.pessoa?.nome
                   : transacao.pessoa}

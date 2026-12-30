@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import TelaPadrao from '../components/TelaPadrao';
 import ModalCriacao from '../components/ModalCriacao';
@@ -11,6 +11,13 @@ import { colors } from '../styles/colors';
 import { useGerarFixos } from '../hooks/useGerarFixos';
 import ModalGerarPendentes from '../components/ModalGerarPendentes';
 import { useAtalhoCriacao } from '../hooks/useAtalhoCriacao';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMembros } from '../hooks/useMembros';
+import { agruparPorPessoa, membroDoItem } from '../utils/porPessoa';
+import CabecalhoPessoa, { RostoDaPessoa, AlternarPorPessoa } from '../components/CabecalhoPessoa';
+
+// "Por data / Por pessoa" (1.25.3): a escolha fica guardada neste celular.
+const CHAVE_VISAO = 'financas.entradas.visao';
 
 export default function EntradasScreen() {
   // O estado do alerta agora precisa da prop 'botoes' para o caso de exclusão
@@ -37,6 +44,37 @@ export default function EntradasScreen() {
   const [itemHistorico, setItemHistorico] = useState(null);
 
   const entradasFiltradas = useMemo(() => entradas || [], [entradas]);
+
+  // 1.25.3: rostinho do membro no lugar do ícone da categoria (a categoria
+  // continua escrita no card) e a visão "Por pessoa", em blocos por membro.
+  const { membros } = useMembros();
+  const [visao, setVisao] = useState('data');
+  useEffect(() => {
+    AsyncStorage.getItem(CHAVE_VISAO)
+      .then((v) => v === 'pessoa' && setVisao('pessoa'))
+      .catch(() => {});
+  }, []);
+  const mudarVisao = (v) => {
+    setVisao(v);
+    AsyncStorage.setItem(CHAVE_VISAO, v).catch(() => {});
+  };
+  const grupos = useMemo(() => {
+    if (visao !== 'pessoa') return null;
+    return agruparPorPessoa(entradasFiltradas, membros, { rotuloSemNome: 'Sem cadastro' }).map((g) => ({
+      chave: g.chave,
+      itens: g.itens,
+      cabecalho: <CabecalhoPessoa grupo={g} singular="entrada" plural="entradas" />,
+    }));
+  }, [visao, entradasFiltradas, membros]);
+  // Sem membro ligado (entrada antiga ou de fora): o ícone da categoria, como antes.
+  const renderIconeItem = (item) => {
+    const membro = membroDoItem(item, membros);
+    return membro ? (
+      <View style={{ marginRight: 12 }}>
+        <RostoDaPessoa membro={membro} tamanho={36} />
+      </View>
+    ) : null;
+  };
 
   const total = useMemo(() => {
     return entradasFiltradas
@@ -155,7 +193,11 @@ export default function EntradasScreen() {
         loading={loading}
         fabActions={actions}
         onHistoryPress={handleAbrirHistorico}
-      />
+        renderIconeItem={renderIconeItem}
+        grupos={grupos}
+      >
+        {entradasFiltradas.length > 0 && <AlternarPorPessoa valor={visao} aoMudar={mudarVisao} />}
+      </TelaPadrao>
 
       <ModalHistoricoParcelas
         visible={historicoModalVisivel}

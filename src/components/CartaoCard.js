@@ -21,6 +21,8 @@ import FormularioCartaoModal from './carteira/FormularioCartaoModal';
 import AlertaModal from './AlertaModal';
 import CartaoVisual from './CartaoVisual';
 import { useVisibility } from '../contexts/VisibilityContext';
+import { RostoDaPessoa } from './CabecalhoPessoa';
+import { membroDoItem } from '../utils/porPessoa';
 import { useTrocaDeModal } from '../hooks/useTrocaDeModal';
 
 function Indicador({ label, valor, estiloValor }) {
@@ -33,7 +35,7 @@ function Indicador({ label, valor, estiloValor }) {
 }
 
 // Uma parcela do mês neste cartão (lista "Compras deste mês").
-function ItemParcelaDoMes({ item, onPress, onAdiantar }) {
+function ItemParcelaDoMes({ item, onPress, onAdiantar, membro = null }) {
   const { formatValue } = useVisibility();
   const nomeComprador = typeof item.pessoa === 'object' ? item.pessoa?.nome : item.pessoa;
   const nomeCategoria = typeof item.categoria === 'object' ? item.categoria?.nome : item.categoria;
@@ -54,6 +56,12 @@ function ItemParcelaDoMes({ item, onPress, onAdiantar }) {
         <Text style={globalStyles.listItemAmount}>{formatValue(Number(item.valor || 0))}</Text>
       </View>
       <View style={[globalStyles.rowBetween, globalStyles.alignCenter]}>
+        {/* 1.25.3: rostinho pequeno de quem comprou, só para membros */}
+        {!!membro && (
+          <View style={{ marginRight: 6 }}>
+            <RostoDaPessoa membro={membro} tamanho={18} />
+          </View>
+        )}
         <Text style={[globalStyles.textSecondary, { flex: 1, marginRight: 8 }]} numberOfLines={1}>
           {(item.totalParcelas || 1) > 1 ? `Parcela ${item.parcelaAtual}/${item.totalParcelas} · ` : ''}
           {nomeComprador || 'Sem comprador'} · {nomeCategoria || 'Sem categoria'}
@@ -95,6 +103,7 @@ export default function CartaoCard({
   gastos = [],
   onPressItem,
   onAdiantarParcelas,
+  membros = [],
   buscarParcelasDoCartao,
   vincularParcelasAoCartao,
   // Carteira empilhada: `selecionado` = cartão da frente (borda de destaque);
@@ -285,6 +294,7 @@ export default function CartaoCard({
                   <ItemParcelaDoMes
                     key={item.id}
                     item={item}
+                    membro={membroDoItem(item, membros)}
                     // Ao fechar os detalhes (ou a edição) da compra, a SaidasScreen
                     // reabre esta janela (`aoVoltar`, pedido do usuário).
                     onPress={() => trocarPara(() => onPressItem?.(item, { aoVoltar: abrirJanela }))}

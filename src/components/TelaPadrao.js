@@ -75,6 +75,8 @@ export default function TelaPadrao({
   fabActions = [],
   disableDefaultList = false,
   loading = false,
+  renderIconeItem,
+  grupos = null,
 }) {
     const fabPosition = useFabPosition();
 
@@ -292,6 +294,106 @@ export default function TelaPadrao({
     return null;
   };
 
+  // Um item da lista padrão. 1.25.3: `renderIconeItem` troca o ícone da
+  // categoria (Entradas: o rostinho do membro) e `grupos` desenha a lista em
+  // blocos ({ chave, cabecalho, itens } — Entradas "Por pessoa").
+  const renderItemPadrao = (item) => (
+    <TouchableOpacity
+      key={item.id}
+      style={globalStyles.listItem}
+      onPress={() => {
+        vibrarLeve();
+        if (tipo === 'investimento') {
+          onPressItem?.(item);
+        } else {
+          handleAbrirDetalhes(item);
+        }
+      }}
+    >
+      <View style={globalStyles.listItemContent}>
+        {renderIconeItem?.(item) || (
+          <MaterialCommunityIcons
+            name={getIconePorCategoria(item.categoria || item.instituicao)}
+            size={24}
+            color={colors.textPrimary}
+            style={globalStyles.listItemIcon}
+          />
+        )}
+        <View style={globalStyles.listItemInfo}>
+          <View style={globalStyles.rowBetween}>
+            <Text style={globalStyles.listItemTitle}>
+              {item.nome || item.descricao || 'Sem título'}
+            </Text>
+            {tipo === 'investimento' && (
+              <Text
+                style={[
+                  globalStyles.listItemAmount,
+                  { marginBottom: 0 },
+                ]}
+              >
+                {formatValue(item.valorAtual)}
+              </Text>
+            )}
+          </View>
+          {renderResumoItem(tipo, item)}
+          {tipo !== 'investimento' && (
+            <Text
+              style={[
+                globalStyles.listItemStatus,
+                item.adiantada ? globalStyles.textEarlyPayment : item.pago ? globalStyles.textPositive : globalStyles.textPending,
+              ]}
+            >
+              {tipo === 'entrada'
+                ? item.pago
+                  ? '✓ Recebido'
+                  : '⏳ Aguardando'
+                : tipo === 'emprestimo'
+                ? item.adiantada
+                  ? '🚀 Antecipada'
+                  : item.pago
+                  ? '✓ Paga'
+                  : '⏳ Aguardando'
+                : item.pago
+                ? '✓ Paga'
+                : '⏳ Aguardando'}
+            </Text>
+          )}
+        </View>
+      </View>
+      {tipo !== 'investimento' && (
+        <View style={globalStyles.listItemActions}>
+          <Text style={globalStyles.listItemAmount}>
+            {formatValue(item.valor ?? 0)}
+          </Text>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 8 }}>
+            {typeof onAdiantarParcelas === 'function' && tipo === 'emprestimo' && (
+              <TouchableOpacity
+                style={[globalStyles.iconButton, globalStyles.iconButtonWarning, { marginRight: 8 }]}
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  vibrarLeve();
+                  onAdiantarParcelas(item);
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="rocket-launch-outline"
+                  size={18}
+                  color={colors.pending}
+                />
+              </TouchableOpacity>
+            )}
+
+            <BotaoStatusPagamento
+              pago={item.pago}
+              onPress={() => onToggleStatus(item.id)}
+            />
+          </View>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+
   if (loading) {
     return (
       <SafeAreaView style={[globalStyles.container, globalStyles.loadingContainer]}>
@@ -404,100 +506,14 @@ const renderHeader = () => (
         {/* Lista de itens padrão */}
         {!disableDefaultList && (
         dados.length > 0 ? (
-          dados.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={globalStyles.listItem}
-              onPress={() => {
-                vibrarLeve();
-                if (tipo === 'investimento') {
-                  onPressItem?.(item);
-                } else {
-                  handleAbrirDetalhes(item);
-                }
-              }}
-            >
-              <View style={globalStyles.listItemContent}>
-                <MaterialCommunityIcons
-                  name={getIconePorCategoria(item.categoria || item.instituicao)}
-                  size={24}
-                  color={colors.textPrimary}
-                  style={globalStyles.listItemIcon}
-                />
-                <View style={globalStyles.listItemInfo}>
-                  <View style={globalStyles.rowBetween}>
-                    <Text style={globalStyles.listItemTitle}>
-                      {item.nome || item.descricao || 'Sem título'}
-                    </Text>
-                    {tipo === 'investimento' && (
-                      <Text
-                        style={[
-                          globalStyles.listItemAmount,
-                          { marginBottom: 0 },
-                        ]}
-                      >
-                        {formatValue(item.valorAtual)}
-                      </Text>
-                    )}
-                  </View>
-                  {renderResumoItem(tipo, item)}
-                  {tipo !== 'investimento' && (
-                    <Text
-                      style={[
-                        globalStyles.listItemStatus,
-                        item.adiantada ? globalStyles.textEarlyPayment : item.pago ? globalStyles.textPositive : globalStyles.textPending,
-                      ]}
-                    >
-                      {tipo === 'entrada'
-                        ? item.pago
-                          ? '✓ Recebido'
-                          : '⏳ Aguardando'
-                        : tipo === 'emprestimo'
-                        ? item.adiantada
-                          ? '🚀 Antecipada'
-                          : item.pago
-                          ? '✓ Paga'
-                          : '⏳ Aguardando'
-                        : item.pago
-                        ? '✓ Paga'
-                        : '⏳ Aguardando'}
-                    </Text>
-                  )}
+          grupos
+            ? grupos.map((grupo) => (
+                <View key={grupo.chave}>
+                  {grupo.cabecalho}
+                  {grupo.itens.map(renderItemPadrao)}
                 </View>
-              </View>
-              {tipo !== 'investimento' && (
-                <View style={globalStyles.listItemActions}>
-                  <Text style={globalStyles.listItemAmount}>
-                    {formatValue(item.valor ?? 0)}
-                  </Text>
-
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 8 }}>
-                    {typeof onAdiantarParcelas === 'function' && tipo === 'emprestimo' && (
-                      <TouchableOpacity
-                        style={[globalStyles.iconButton, globalStyles.iconButtonWarning, { marginRight: 8 }]}
-                        onPress={(e) => {
-                          e.stopPropagation?.();
-                          vibrarLeve();
-                          onAdiantarParcelas(item);
-                        }}
-                      >
-                        <MaterialCommunityIcons
-                          name="rocket-launch-outline"
-                          size={18}
-                          color={colors.pending}
-                        />
-                      </TouchableOpacity>
-                    )}
-
-                    <BotaoStatusPagamento
-                      pago={item.pago}
-                      onPress={() => onToggleStatus(item.id)}
-                    />
-                  </View>
-                </View>
-              )}
-            </TouchableOpacity>
-          ))
+              ))
+            : dados.map(renderItemPadrao)
         ) : (
           <View style={globalStyles.emptyContainer}>
             <MaterialCommunityIcons name="receipt" size={48} color={colors.textEmptySecondary} />

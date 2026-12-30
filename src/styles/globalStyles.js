@@ -744,6 +744,61 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 5. Listas e itens ──────────────────────────────────────────────
+  // Por pessoa (1.25.3, CabecalhoPessoa.js): rosto de quem não é membro,
+  // linha de cima de cada bloco e o botão "Por data / Por pessoa"
+  rostoSemCadastro: {
+    borderRadius: 999,
+    backgroundColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  cabecalhoPessoaNome: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600'
+  },
+  cabecalhoPessoaInfo: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 1
+  },
+  cabecalhoPessoaTotal: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    marginLeft: 8
+  },
+  alternarVisao: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 4,
+    marginBottom: 12,
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12
+  },
+  alternarVisaoBotao: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 38,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: 'transparent'
+  },
+  alternarVisaoBotaoAtivo: {
+    backgroundColor: colors.primary + '1F',
+    borderColor: colors.primary
+  },
+  alternarVisaoTexto: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  alternarVisaoTextoAtivo: {
+    color: colors.primary
+  },
   // Card de compra no cartão (GastoCartaoCard). A faixa à esquerda, o nome e a
   // barra de parcelas usam a cor do cartão, que é dado (vem do cadastro).
   gastoCartaoCard: {
