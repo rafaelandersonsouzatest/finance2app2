@@ -38,6 +38,7 @@ import {
   secaoDoNome,
   reaisParaCentavos,
   buscarEmFontes,
+  produtoParaBaseCompartilhada,
 } from '../utils/mercado';
 import { buscarProdutoOpenFoodFacts } from '../utils/openFoodFacts';
 import { useCurrencyInput } from '../hooks/useCurrencyInput';
@@ -241,15 +242,23 @@ export default function ListaComprasScreen({ route, navigation }) {
   };
 
   // Salvar: atualiza o item, ou acrescenta (item novo, vindo do leitor).
-  const salvarItem = (editado) => {
+  // `vinculo` ({ produtoDaBusca, origem }): um código foi vinculado agora —
+  // pelo ícone dentro do item ou pelo leitor do topo.
+  const salvarItem = (editado, vinculo = null) => {
     setItemVisivel(false);
     // Item com código de barras: guarda no catálogo pessoal (fica mesmo que o
-    // item seja apagado) e, se nenhuma base conhecia o código e a pessoa
-    // digitou o nome, também no compartilhado.
+    // item seja apagado). Se o código foi vinculado agora, tenta também o
+    // compartilhado com o nome mais completo conhecido (1.25.4) — menos quando
+    // o produto veio de lá mesmo (já está cadastrado).
     if (editado.codigoBarras) {
-      const compartilhar = editado.id === idCodigoNovo.current;
-      if (compartilhar) idCodigoNovo.current = null;
-      guardarCodigo(editado, { compartilhar });
+      const doLeitor = buscaDoLeitor.current?.itemId === editado.id ? buscaDoLeitor.current : null;
+      if (doLeitor) buscaDoLeitor.current = null;
+      const vinculoAgora = vinculo || doLeitor;
+      const compartilhado =
+        vinculoAgora && vinculoAgora.origem !== 'compartilhado'
+          ? produtoParaBaseCompartilhada(editado, vinculoAgora.produtoDaBusca)
+          : null;
+      guardarCodigo(editado, { compartilhado });
     }
     if (itens.some((i) => i.id === editado.id)) {
       salvarItens(itens.map((i) => (i.id === editado.id ? editado : i)));
@@ -270,12 +279,34 @@ export default function ListaComprasScreen({ route, navigation }) {
   // (digitado por usuários; por isso depois da Open Food Facts). Abre o item
   // já preenchido para conferir quantidade e preço. A busca corre enquanto a
   // câmera fecha.
-  // `idCodigoNovo`: item de um código que nenhuma base conhecia — ao salvar
-  // com o nome digitado, ele entra no catálogo compartilhado.
-  const idCodigoNovo = useRef(null);
+  // `buscaDoLeitor`: item aberto pelo leitor do topo e o que a busca trouxe
+  // ({ itemId, produtoDaBusca, origem }) — ao salvar, vira o vínculo (catálogos).
+  const buscaDoLeitor = useRef(null);
   // Item cujo produto veio do catálogo compartilhado: { itemId, codigo, nome }
   // — a janela do item mostra "Produto errado? Nos avise!".
   const [doCompartilhado, setDoCompartilhado] = useState(null);
+  // Procura o código nas fontes (sem a lista atual) → { achado, dasCompras }.
+  const buscarProduto = async (codigo) => {
+    const dasCompras = produtoPorCodigo(codigo, [], compras);
+    const achado = await buscarEmFontes(codigo, [
+      { origem: 'pessoal', buscar: buscarCodigoPessoal },
+      { origem: 'compras', buscar: async () => dasCompras },
+      { origem: 'openFoodFacts', buscar: buscarProdutoOpenFoodFacts },
+      { origem: 'compartilhado', buscar: buscarCodigoCompartilhado },
+    ]);
+    return { achado, dasCompras };
+  };
+
+  // Ícone de escanear DENTRO do item (1.25.4): a janela do item mostra a
+  // resposta. Código em OUTRO item desta lista → repetido.
+  const buscarCodigoDoItem = async (codigo, item) => {
+    const outro = itens.find((i) => i.codigoBarras === codigo && i.id !== item?.id);
+    if (outro) return { tipo: 'repetido', nomeOutro: outro.nome };
+    const { achado } = await buscarProduto(codigo);
+    if (!achado) return { tipo: 'novo' };
+    return { tipo: 'achado', produto: achado.produto, origem: achado.origem };
+  };
+
   const lerCodigo = (codigo) => {
     vibrarLeve();
     setLeitorVisivel(false);
@@ -287,13 +318,7 @@ export default function ListaComprasScreen({ route, navigation }) {
         return { item, aviso: 'Este produto já está na lista.' };
       }
       // Já comprado antes: o último preço pago vem junto, como estimativa.
-      const dasCompras = produtoPorCodigo(codigo, [], compras);
-      const achado = await buscarEmFontes(codigo, [
-        { origem: 'pessoal', buscar: buscarCodigoPessoal },
-        { origem: 'compras', buscar: async () => dasCompras },
-        { origem: 'openFoodFacts', buscar: buscarProdutoOpenFoodFacts },
-        { origem: 'compartilhado', buscar: buscarCodigoCompartilhado },
-      ]);
+      const { achado, dasCompras } = await buscarProduto(codigo);
       if (achado) {
         const daPessoa = achado.origem === 'pessoal' || achado.origem === 'compras';
         const item = novoItem({
@@ -304,13 +329,14 @@ export default function ListaComprasScreen({ route, navigation }) {
         if (achado.origem === 'compartilhado') {
           setDoCompartilhado({ itemId: item.id, codigo, nome: achado.produto.nome });
         }
+        buscaDoLeitor.current = { itemId: item.id, produtoDaBusca: achado.produto, origem: achado.origem };
         return { item, aviso: daPessoa ? null : 'Confira o nome, a quantidade e o preço.' };
       }
       const item = { ...novoItem({ nome: '', codigoBarras: codigo }), nome: '' };
-      idCodigoNovo.current = item.id;
+      buscaDoLeitor.current = { itemId: item.id, produtoDaBusca: null, origem: null };
       return {
         item,
-        aviso: 'Produto não encontrado. Digite o nome: da próxima vez o app reconhece este código.',
+        aviso: 'Produto não encontrado. Digite o nome completo (marca, tipo e tamanho): da próxima vez o app reconhece este código.',
       };
     })();
     abrirDepoisDeFechar(() =>
@@ -689,6 +715,7 @@ export default function ListaComprasScreen({ route, navigation }) {
         historico={itemEmEdicao ? historicoDoItem(itemEmEdicao) : []}
         aoSalvar={salvarItem}
         aoExcluir={excluirItem}
+        aoBuscarCodigo={buscarCodigoDoItem}
         aoFechar={() => setItemVisivel(false)}
         aoAvisarProdutoErrado={
           doCompartilhado && itemEmEdicao?.id === doCompartilhado.itemId

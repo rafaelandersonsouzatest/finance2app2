@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import JanelaModal from '../JanelaModal';
 import AreaFormulario from '../AreaFormulario';
+import { CameraDeCodigo } from './LeitorCodigoModal';
+import { SECOES_MERCADO } from '../../config/catalogoMercado';
 import { globalStyles } from '../../styles/globalStyles';
 import { colors } from '../../styles/colors';
 import { useCurrencyInput } from '../../hooks/useCurrencyInput';
@@ -18,6 +20,8 @@ import {
   totalItemCentavos,
   compararPreco,
   precoDoTotal,
+  codigoBateComItem,
+  camposAoVincular,
 } from '../../utils/mercado';
 
 // Editar um item da lista de compras (Mercado): nome, tamanho, quantidade,
@@ -32,6 +36,16 @@ const HISTORICO_VISIVEL = 3;
 const dataCurta = (iso) => formatarDataParaExibicao(iso).slice(0, 5).replace('-', '/');
 const reais = (centavos) => formatarBRL(centavosParaReais(centavos));
 
+// 1.25.4: o ícone ao lado do nome escaneia o código do produto (cinza sem
+// código, verde com ✓ quando já vinculado; tocar troca). A câmera e a resposta
+// aparecem DENTRO desta janela (nunca outra por cima: iPhone). `aoBuscarCodigo
+// (codigo, item)` vem da tela → { tipo: 'repetido', nomeOutro } | { tipo:
+// 'achado', produto, origem } | { tipo: 'novo' }. O vínculo só vale ao Salvar:
+// `aoSalvar(item, vinculo)`, com vinculo = { produtoDaBusca, origem } quando
+// um código foi vinculado agora (a tela guarda nos catálogos).
+const nomeDaSecao = (id) => SECOES_MERCADO.find((x) => x.id === id)?.nome || '';
+const detalheDoProduto = (p) => [p?.tamanho, nomeDaSecao(p?.secao)].filter(Boolean).join(' · ');
+
 // `aviso`: dica no topo (ex.: produto lido pelo código e não encontrado).
 // `aoAvisarProdutoErrado(nomeDigitado)`: só quando o produto veio do catálogo
 // compartilhado — mostra "Produto errado? Nos avise!".
@@ -44,6 +58,7 @@ export default function ItemCompraModal({
   aoExcluir,
   aoFechar,
   aoAvisarProdutoErrado,
+  aoBuscarCodigo,
 }) {
   const [nome, setNome] = useState('');
   const [tamanho, setTamanho] = useState('');
@@ -55,12 +70,23 @@ export default function ItemCompraModal({
   const { texto: valorTexto, handleChange: mudarValor, setTexto: setValorTexto } = useCurrencyInput(0, setValorReais);
   // O agradecimento aparece no lugar do link (sem abrir outra janela por cima).
   const [avisoEnviado, setAvisoEnviado] = useState(false);
+  // Código de barras: o do item e o vínculo feito agora (vale ao Salvar).
+  const [codigoBarras, setCodigoBarras] = useState(null);
+  const [vinculo, setVinculo] = useState(null);
+  const [secao, setSecao] = useState(null);
+  // null (formulário) | 'camera' | 'buscando' | { tipo, codigo, produto, bate }
+  const [etapa, setEtapa] = useState(null);
+  const [nomeNovo, setNomeNovo] = useState('');
 
   // Preenche ao abrir com os dados do item tocado.
   useEffect(() => {
     if (!visivel || !item) return;
     setNome(item.nome || '');
     setAvisoEnviado(false);
+    setCodigoBarras(item.codigoBarras || null);
+    setVinculo(null);
+    setSecao(item.secao || null);
+    setEtapa(null);
     setTamanho(item.tamanho || '');
     setUnidade(item.unidade || 'un');
     setQuantidade(formatarQuantidade(item.quantidade || 1));
@@ -103,6 +129,8 @@ export default function ItemCompraModal({
     if (!nome.trim()) return;
     aoSalvar({
       ...item,
+      codigoBarras: codigoBarras || null,
+      secao: secao || item.secao || 'outros',
       nome: nome.trim(),
       tamanho: tamanho.trim(),
       unidade,
@@ -110,8 +138,150 @@ export default function ItemCompraModal({
       precoCentavos,
       // null (não undefined): o Firestore recusa campo undefined.
       totalInformadoCentavos: Number.isFinite(totalInformadoCentavos) ? totalInformadoCentavos : null,
-    });
+    }, vinculo);
   };
+
+  // ---------- Código de barras ----------
+  const lerCodigo = async (codigo) => {
+    setEtapa('buscando');
+    try {
+      const r = (await aoBuscarCodigo?.(codigo, item)) || { tipo: 'novo' };
+      if (r.tipo === 'achado') {
+        setEtapa({ ...r, codigo, bate: codigoBateComItem(nome, r.produto?.nome) });
+      } else {
+        if (r.tipo === 'novo') setNomeNovo(nome);
+        setEtapa({ ...r, codigo });
+      }
+    } catch (e) {
+      console.warn('Busca do código falhou:', e?.message);
+      setNomeNovo(nome);
+      setEtapa({ tipo: 'novo', codigo });
+    }
+  };
+
+  // Vincula o código lido; `usarNomeDaBusca`: troca o nome pelo do produto lido.
+  const vincular = ({ usarNomeDaBusca = false, nomeDigitado } = {}) => {
+    const produto = etapa?.produto || null;
+    const campos = camposAoVincular({ nome, tamanho }, produto, usarNomeDaBusca);
+    setNome(nomeDigitado !== undefined ? nomeDigitado.trim() || nome : campos.nome);
+    setTamanho(campos.tamanho);
+    if (usarNomeDaBusca && produto?.secao && (!secao || secao === 'outros')) setSecao(produto.secao);
+    setCodigoBarras(etapa.codigo);
+    setVinculo({ produtoDaBusca: produto, origem: etapa.origem || null });
+    setEtapa(null);
+  };
+
+  const botao = (rotulo, aoTocar, tipo = 'primario') => {
+    let estilo = globalStyles.botaoTextoLargo;
+    let texto = globalStyles.cancelButtonText;
+    if (tipo === 'primario') {
+      estilo = globalStyles.botaoPrimarioLargo;
+      texto = globalStyles.saveButtonText;
+    } else if (tipo === 'secundario') {
+      estilo = globalStyles.botaoSecundarioLargo;
+      texto = globalStyles.botaoSecundarioLargoTexto;
+    }
+    return (
+      <TouchableOpacity style={estilo} onPress={aoTocar} accessibilityRole="button">
+        <Text style={texto}>{rotulo}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  const caixaLida = (estiloCaixa, estiloTitulo, corDoIcone, icone, titulo, texto) => (
+    <View style={[globalStyles.codigoLidoCaixa, estiloCaixa]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <MaterialCommunityIcons name={icone} size={20} color={corDoIcone} />
+        <Text style={[globalStyles.codigoLidoTitulo, estiloTitulo]}>{titulo}</Text>
+      </View>
+      <Text style={[globalStyles.codigoLidoTexto, { marginTop: 8 }]}>{texto}</Text>
+    </View>
+  );
+
+  const produtoLido = (p) => (
+    <View style={[globalStyles.produtoLidoCaixa, { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 }]}>
+      <MaterialCommunityIcons name="barcode" size={26} color={colors.textSecondary} />
+      <View style={{ flex: 1 }}>
+        <Text style={globalStyles.produtoLidoNome}>{p?.nome}</Text>
+        {!!detalheDoProduto(p) && <Text style={[globalStyles.produtoLidoDetalhe, { marginTop: 2 }]}>{detalheDoProduto(p)}</Text>}
+      </View>
+    </View>
+  );
+
+  const nomeDoItem = <Text style={globalStyles.codigoLidoDestaque}>{nome.trim() || 'item'}</Text>;
+
+  let telaDoCodigo = null;
+  if (etapa === 'camera') {
+    telaDoCodigo = (
+      <View>
+        <CameraDeCodigo ativo={visivel} aoLer={lerCodigo} altura={300} />
+        <Text style={[globalStyles.textSecondary, globalStyles.textCenter, { marginTop: 12 }]}>
+          {nome.trim() ? <>Aponte para o código de barras do {nomeDoItem}</> : 'Aponte para o código de barras do produto'}
+        </Text>
+        {botao('Cancelar', () => setEtapa(null), 'texto')}
+      </View>
+    );
+  } else if (etapa === 'buscando') {
+    telaDoCodigo = (
+      <View style={{ paddingVertical: 40, alignItems: 'center', gap: 12 }}>
+        <ActivityIndicator color={colors.primary} />
+        <Text style={globalStyles.textSecondary}>Procurando o produto…</Text>
+      </View>
+    );
+  } else if (etapa?.tipo === 'repetido') {
+    telaDoCodigo = (
+      <View>
+        {caixaLida(globalStyles.codigoLidoCaixaNaoBate, globalStyles.codigoLidoTituloNaoBate, colors.pending, 'alert-outline', 'Código repetido',
+          <>Este código já está no item <Text style={globalStyles.codigoLidoDestaque}>{etapa.nomeOutro}</Text> desta lista.</>)}
+        {botao('Escanear de novo', () => setEtapa('camera'))}
+        {botao('Cancelar', () => setEtapa(null), 'texto')}
+      </View>
+    );
+  } else if (etapa?.tipo === 'achado' && etapa.bate) {
+    telaDoCodigo = (
+      <View>
+        {caixaLida(globalStyles.codigoLidoCaixaBateu, globalStyles.codigoLidoTituloBateu, colors.success, 'check-circle-outline', 'Encontramos este produto',
+          <>É o mesmo do item {nomeDoItem}?</>)}
+        {produtoLido(etapa.produto)}
+        {botao('Vincular e usar este nome', () => vincular({ usarNomeDaBusca: true }))}
+        {!!nome.trim() && botao(`Vincular e manter “${nome.trim()}”`, () => vincular(), 'secundario')}
+        {botao('Não é este produto', () => setEtapa(null), 'texto')}
+      </View>
+    );
+  } else if (etapa?.tipo === 'achado') {
+    telaDoCodigo = (
+      <View>
+        {caixaLida(globalStyles.codigoLidoCaixaNaoBate, globalStyles.codigoLidoTituloNaoBate, colors.pending, 'alert-outline', 'Parece outro produto',
+          <>Você escaneou um produto diferente do item {nomeDoItem}:</>)}
+        {produtoLido(etapa.produto)}
+        {botao('Escanear de novo', () => setEtapa('camera'))}
+        {botao('Vincular mesmo assim', () => vincular(), 'secundario')}
+        {botao('Cancelar', () => setEtapa(null), 'texto')}
+      </View>
+    );
+  } else if (etapa?.tipo === 'novo') {
+    telaDoCodigo = (
+      <View>
+        {caixaLida(globalStyles.codigoLidoCaixaNovo, globalStyles.codigoLidoTituloNovo, colors.primary, 'star-four-points-outline', 'Produto novo na base',
+          'Ninguém cadastrou este código ainda. Complete o nome para ajudar quem escanear depois.')}
+        <Text style={[globalStyles.label, { marginTop: 12 }]}>Nome completo</Text>
+        <TextInput
+          style={globalStyles.input}
+          value={nomeNovo}
+          onChangeText={setNomeNovo}
+          placeholder="Ex: Leite Integral Italac 1 L"
+          placeholderTextColor={colors.textSecondary}
+        />
+        <Text style={[globalStyles.helperText, { marginTop: 6 }]}>Marca, tipo e tamanho. Ex.: Leite Integral Italac 1 L</Text>
+        {botao('Vincular', () => vincular({ nomeDigitado: nomeNovo }))}
+        {botao('Cancelar', () => setEtapa(null), 'texto')}
+      </View>
+    );
+  }
+
+  let tituloDaJanela = 'Item';
+  if (etapa === 'camera') tituloDaJanela = 'Escanear código';
+  else if (etapa) tituloDaJanela = 'Código lido';
 
   let resultado = '—';
   if (valorCentavos !== null) {
@@ -128,7 +298,7 @@ export default function ItemCompraModal({
     <JanelaModal visivel={visivel} aoFechar={aoFechar}>
       <View style={globalStyles.modalContainer}>
         <View style={globalStyles.modalHeader}>
-          <Text style={globalStyles.modalTitle}>Item</Text>
+          <Text style={globalStyles.modalTitle}>{tituloDaJanela}</Text>
           <TouchableOpacity onPress={aoFechar}>
             <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -136,6 +306,7 @@ export default function ItemCompraModal({
 
         <AreaFormulario
           rodape={
+            telaDoCodigo ? null : (
             <View style={globalStyles.buttonRow}>
               <TouchableOpacity style={globalStyles.deleteButton} onPress={() => aoExcluir(item.id)}>
                 <Text style={globalStyles.deleteButtonText}>Excluir</Text>
@@ -149,8 +320,12 @@ export default function ItemCompraModal({
                 </TouchableOpacity>
               </View>
             </View>
+            )
           }
         >
+          {telaDoCodigo}
+          {!telaDoCodigo && (
+          <>
           {!!aviso && <Text style={[globalStyles.helperText, { marginBottom: 10 }]}>{aviso}</Text>}
           {!!aoAvisarProdutoErrado &&
             (avisoEnviado ? (
@@ -170,13 +345,39 @@ export default function ItemCompraModal({
               </TouchableOpacity>
             ))}
           <Text style={globalStyles.label}>Produto</Text>
-          <TextInput
-            style={globalStyles.input}
-            value={nome}
-            onChangeText={setNome}
-            placeholder="Ex: Arroz"
-            placeholderTextColor={colors.textSecondary}
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TextInput
+              style={[globalStyles.input, { flex: 1 }]}
+              value={nome}
+              onChangeText={setNome}
+              placeholder="Ex: Arroz"
+              placeholderTextColor={colors.textSecondary}
+            />
+            {!!aoBuscarCodigo && (
+              <TouchableOpacity
+                style={[
+                  globalStyles.botaoCodigoItem,
+                  codigoBarras && globalStyles.botaoCodigoItemVinculado,
+                  { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
+                ]}
+                onPress={() => setEtapa('camera')}
+                accessibilityRole="button"
+                accessibilityLabel={codigoBarras ? 'Código de barras vinculado. Tocar para trocar' : 'Escanear código de barras'}
+              >
+                <MaterialCommunityIcons name="barcode-scan" size={24} color={codigoBarras ? colors.success : colors.textSecondary} />
+                {!!codigoBarras && (
+                  <View
+                    style={[
+                      globalStyles.seloCodigoVinculado,
+                      { position: 'absolute', right: -6, top: -6, width: 20, height: 20, justifyContent: 'center', alignItems: 'center' },
+                    ]}
+                  >
+                    <MaterialCommunityIcons name="check-bold" size={12} color={colors.background} />
+                  </View>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
 
           <Text style={[globalStyles.label, { marginTop: 12 }]}>Tamanho ou peso da embalagem (opcional)</Text>
           <TextInput
@@ -285,6 +486,8 @@ export default function ItemCompraModal({
                 </Text>
               )}
             </View>
+          )}
+          </>
           )}
         </AreaFormulario>
       </View>

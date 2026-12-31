@@ -20,6 +20,11 @@
 // (APK/loja). Ver PROJECT_STATUS.md seção 0.
 export const CHANGELOG = [
   {
+    versao: '1.25.4',
+    data: '2026-12-31',
+    texto: 'Mercado: agora dá para escanear o código de barras de um item que você já colocou na lista. Toque no item e no ícone ao lado do nome: o app mostra o produto lido para você vincular (e escolher se quer usar o nome dele), avisa se parece outro produto ou se o código já está em outro item, e pede o nome completo quando ninguém cadastrou aquele código ainda. Com código vinculado, o ícone fica verde. E cada produto escaneado passa a ajudar a base de produtos de todo mundo, com o nome mais completo que o app conhece.',
+  },
+  {
     versao: '1.25.3',
     data: '2026-12-30',
     texto: 'Finanças: dá para ver de quem é cada lançamento sem abrir. Nas Entradas, o rostinho do membro aparece no lugar do ícone, e o botão "Por data / Por pessoa" mostra as entradas separadas por pessoa, com o total de cada uma (o app lembra a sua escolha). No Cartão, o rostinho aparece em quem é membro (quem pegou o cartão emprestado continua como antes) e há uma aba nova, "Por pessoa". No Resumo, o quadro Cartões agora vem separado por pessoa, com o total de cada um e o que ainda está aguardando — fica fácil saber de quem cobrar.',

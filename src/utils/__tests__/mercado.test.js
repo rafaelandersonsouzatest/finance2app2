@@ -22,6 +22,10 @@ import {
   avisoDeProdutoErrado,
   filtrarItensPorTexto,
   semItensDaLista,
+  codigoBateComItem,
+  nomeCompleto,
+  produtoParaBaseCompartilhada,
+  camposAoVincular,
 } from '../mercado';
 
 describe('cálculo do item', () => {
@@ -324,5 +328,54 @@ describe('catálogo de códigos de barras', () => {
     expect(achado.origem).toBe('compartilhado');
     expect(await buscarEmFontes('12345678', [{ origem: 'a', buscar: async () => null }])).toBeNull();
     aviso.mockRestore();
+  });
+});
+
+// 1.25.4: escanear o código dentro do item.
+describe('código escaneado dentro do item', () => {
+  it('bate quando alguma palavra do item está no produto lido (sem acento, plural, tamanho)', () => {
+    expect(codigoBateComItem('Leite', 'Leite Integral Italac 1 L')).toBe(true);
+    expect(codigoBateComItem('Sabao', 'Sabão em pó Omo')).toBe(true);
+    expect(codigoBateComItem('Ovos', 'Ovo branco')).toBe(true);
+    expect(codigoBateComItem('LEITE 1L', 'leite desnatado')).toBe(true);
+  });
+
+  it('não bate com produto de outro tipo; tamanho e palavra curta não contam', () => {
+    expect(codigoBateComItem('Leite', 'Sabão em pó Omo 1,6 kg')).toBe(false);
+    expect(codigoBateComItem('Leite 1 L', 'Suco de uva 1 L')).toBe(false);
+    expect(codigoBateComItem('Pão de forma', 'Doce de leite')).toBe(false);
+  });
+
+  it('item sem nome (ou produto sem nome) conta como bate — não há com o que comparar', () => {
+    expect(codigoBateComItem('', 'Leite')).toBe(true);
+    expect(codigoBateComItem('Leite', '')).toBe(true);
+  });
+
+  it('nome completo = mais de uma palavra que diga o produto', () => {
+    expect(nomeCompleto('Leite')).toBe(false);
+    expect(nomeCompleto('Leite 1 L')).toBe(false);
+    expect(nomeCompleto('Leite integral')).toBe(true);
+    expect(nomeCompleto('Leite Italac 1 L')).toBe(true);
+  });
+
+  it('base compartilhada recebe o nome mais completo que o app conhece', () => {
+    const daBusca = { nome: 'Leite Integral Italac', tamanho: '1 L', unidade: 'un', secao: 'frios' };
+    // Apelido curto mantido + busca achou → vai o nome da busca.
+    expect(produtoParaBaseCompartilhada({ nome: 'Leite', codigoBarras: '7891234567890', secao: 'frios' }, daBusca))
+      .toEqual({ nome: 'Leite Integral Italac', tamanho: '1 L', unidade: 'un', secao: 'frios' });
+    // Apelido curto + código novo (nenhuma busca) → não vai.
+    expect(produtoParaBaseCompartilhada({ nome: 'Leite', codigoBarras: '7891234567890' })).toBeNull();
+    // Nome completo digitado → vai o digitado.
+    expect(produtoParaBaseCompartilhada({ nome: 'Leite Italac', tamanho: '1 L', codigoBarras: '7891234567890' }, daBusca).nome)
+      .toBe('Leite Italac');
+    // Código inválido → nada.
+    expect(produtoParaBaseCompartilhada({ nome: 'Leite Italac', codigoBarras: '12' })).toBeNull();
+  });
+
+  it('ao vincular: usa o nome lido (e o tamanho, se o item não tinha) ou mantém o do item', () => {
+    const lido = { nome: 'Leite Integral Italac', tamanho: '1 L' };
+    expect(camposAoVincular({ nome: 'Leite', tamanho: '' }, lido, true)).toEqual({ nome: 'Leite Integral Italac', tamanho: '1 L' });
+    expect(camposAoVincular({ nome: 'Leite', tamanho: '2 L' }, lido, true)).toEqual({ nome: 'Leite Integral Italac', tamanho: '2 L' });
+    expect(camposAoVincular({ nome: 'Leite', tamanho: '' }, lido, false)).toEqual({ nome: 'Leite', tamanho: '' });
   });
 });

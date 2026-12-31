@@ -174,20 +174,22 @@ export const useMercado = () => {
     codigoBarrasValido(codigo) ? lerProdutoDoCatalogo(doc(db, CATALOGO, codigo)) : Promise.resolve(null);
 
   // Guarda o produto do item no catálogo pessoal (sempre a versão mais
-  // recente da pessoa) e, com `compartilhar`, também no compartilhado — que
-  // só aceita código ainda não cadastrado (a regra recusa a sobrescrita, e
-  // tudo bem: quem cadastrou primeiro define). Sem `await` de propósito: sem
-  // internet, o Firestore guarda e envia depois; o item já está salvo na
-  // lista de qualquer jeito, então falha aqui não incomoda a pessoa.
-  const guardarCodigo = (item, { compartilhar = false } = {}) => {
+  // recente da pessoa, com o nome que ela deixou) e, com `compartilhado` (o
+  // produto já escolhido por produtoParaBaseCompartilhada: o nome mais
+  // completo conhecido), também no compartilhado — que só aceita código ainda
+  // não cadastrado (a regra recusa a sobrescrita, e tudo bem: quem cadastrou
+  // primeiro define). Sem `await` de propósito: sem internet, o Firestore
+  // guarda e envia depois; o item já está salvo na lista de qualquer jeito,
+  // então falha aqui não incomoda a pessoa.
+  const guardarCodigo = (item, { compartilhado = null } = {}) => {
     const produto = produtoParaCatalogo(item);
     if (!produto) return;
     const codigo = String(item.codigoBarras);
     setDoc(doc(db, caminho(CATALOGO), codigo), { ...produto, atualizadoEm: serverTimestamp() }).catch((e) =>
       console.warn('Não foi possível guardar o código no catálogo pessoal:', e?.message)
     );
-    if (compartilhar) {
-      setDoc(doc(db, CATALOGO, codigo), { ...produto, criadoEm: serverTimestamp() }).catch((e) =>
+    if (compartilhado) {
+      setDoc(doc(db, CATALOGO, codigo), { ...compartilhado, criadoEm: serverTimestamp() }).catch((e) =>
         console.warn('Código não entrou no catálogo compartilhado (já existe ou sem internet):', e?.message)
       );
     }

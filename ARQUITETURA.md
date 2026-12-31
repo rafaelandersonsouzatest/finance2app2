@@ -2276,3 +2276,15 @@ desenha o rosto (`RostoDaPessoa`), a linha de cada bloco (`CabecalhoPessoa`) e o
 (`AlternarPorPessoa`). Usado nas Entradas (`TelaPadrao` com `renderIconeItem` e `grupos`), no Cartão (aba "Por pessoa",
 rostinho no `GastoCartaoCard` e no `CartaoCard`) e no Resumo (`SecaoCartoes`, sempre por pessoa). Membros sempre do
 guardião único (`useMembros`).
+
+## 29. Código de barras do Mercado: escanear dentro do item (1.25.4)
+
+Dois caminhos levam a um código vinculado: o leitor do topo da lista (`LeitorCodigoModal`, cria item novo) e o ícone
+ao lado do nome no `ItemCompraModal` (vincula a um item que já existe). Os dois usam a mesma câmera (`CameraDeCodigo`,
+exportada de `LeitorCodigoModal.js`) e a mesma busca (`buscarProduto` na `ListaComprasScreen`: pessoal → compras →
+Open Food Facts → compartilhado). No ícone, câmera e resposta aparecem DENTRO da janela do item (nunca uma janela por
+cima da outra, por causa do iPhone) e o vínculo só vale ao Salvar (`aoSalvar(item, vinculo)`). Regras puras em
+`utils/mercado.js`, com testes: `codigoBateComItem` (aviso "parece outro produto"), `camposAoVincular` e
+`produtoParaBaseCompartilhada`. Na base compartilhada (`produtosCodigo`, só criação: quem cadastra primeiro define),
+todo código vinculado tenta entrar com o nome mais completo conhecido: o do item, se tiver 2+ palavras; senão o da
+busca; senão nada. O apelido curto da pessoa fica só no catálogo pessoal (`users/{uid}/produtosCodigo`).

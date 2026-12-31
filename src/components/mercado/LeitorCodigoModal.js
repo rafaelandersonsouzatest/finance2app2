@@ -12,17 +12,20 @@ import { colors } from '../../styles/colors';
 // chama procura o produto. Pede a permissão da câmera na primeira vez.
 const TIPOS = ['ean13', 'ean8', 'upc_a', 'upc_e'];
 
-export default function LeitorCodigoModal({ visivel, aoLer, aoFechar, onDismiss }) {
-  const insets = useSafeAreaInsets();
+// A câmera que lê o código (com o pedido de permissão), sem janela própria:
+// usada pelo leitor do topo da lista e DENTRO da janela do item (1.25.4 —
+// nunca uma janela por cima da outra, por causa do iPhone). `ativo`: liga a
+// câmera e volta a aceitar uma leitura.
+export function CameraDeCodigo({ ativo, aoLer, altura = 320 }) {
   const [permissao, pedirPermissao] = useCameraPermissions();
   // A câmera avisa o mesmo código várias vezes por segundo: só vale o primeiro.
   const leu = useRef(false);
 
   useEffect(() => {
-    if (!visivel) return;
+    if (!ativo) return;
     leu.current = false;
     if (permissao && !permissao.granted && permissao.canAskAgain) pedirPermissao();
-  }, [visivel, permissao?.granted]);
+  }, [ativo, permissao?.granted]);
 
   const aoEscanear = ({ data }) => {
     if (leu.current || !data) return;
@@ -30,11 +33,11 @@ export default function LeitorCodigoModal({ visivel, aoLer, aoFechar, onDismiss 
     aoLer(data);
   };
 
-  let conteudo;
   if (!permissao) {
-    conteudo = <ActivityIndicator color={colors.primary} style={{ marginVertical: 40 }} />;
-  } else if (!permissao.granted) {
-    conteudo = (
+    return <ActivityIndicator color={colors.primary} style={{ marginVertical: 40 }} />;
+  }
+  if (!permissao.granted) {
+    return (
       <View style={[globalStyles.emptyContainer, { paddingVertical: 32 }]}>
         <MaterialCommunityIcons name="camera-off-outline" size={48} color={colors.textSecondary} />
         <Text style={globalStyles.noDataText}>Sem acesso à câmera</Text>
@@ -50,20 +53,24 @@ export default function LeitorCodigoModal({ visivel, aoLer, aoFechar, onDismiss 
         )}
       </View>
     );
-  } else {
-    conteudo = (
-      <View style={[globalStyles.mercadoCameraCaixa, { height: 320, overflow: 'hidden' }]}>
-        {visivel && (
-          <CameraView
-            style={{ flex: 1 }}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: TIPOS }}
-            onBarcodeScanned={aoEscanear}
-          />
-        )}
-      </View>
-    );
   }
+  return (
+    <View style={[globalStyles.mercadoCameraCaixa, { height: altura, overflow: 'hidden' }]}>
+      {ativo && (
+        <CameraView
+          style={{ flex: 1 }}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: TIPOS }}
+          onBarcodeScanned={aoEscanear}
+        />
+      )}
+    </View>
+  );
+}
+
+export default function LeitorCodigoModal({ visivel, aoLer, aoFechar, onDismiss }) {
+  const insets = useSafeAreaInsets();
+  const [permissao] = useCameraPermissions();
 
   return (
     <JanelaModal visivel={visivel} aoFechar={aoFechar} onDismiss={onDismiss}>
@@ -74,7 +81,7 @@ export default function LeitorCodigoModal({ visivel, aoLer, aoFechar, onDismiss 
             <MaterialCommunityIcons name="close" size={28} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
-        {conteudo}
+        <CameraDeCodigo ativo={visivel} aoLer={aoLer} />
         {permissao?.granted && (
           <Text style={[globalStyles.textSecondary, globalStyles.textCenter, { marginTop: 12 }]}>
             Aponte a câmera para o código de barras do produto.

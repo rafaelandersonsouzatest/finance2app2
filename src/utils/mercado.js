@@ -283,6 +283,54 @@ export const avisoDeProdutoErrado = (codigo, nomeCatalogo, nomeDigitado) => {
   };
 };
 
+// ---------- Escanear dentro do item (1.25.4) ----------
+// Palavras que dizem QUAL é o produto: sem acento, sem número/tamanho ("1 L",
+// "500g"), sem palavra curta ("de", "em") nem embalagem/ligação ("pacote",
+// "com"), e no singular simples ("ovos" → "ovo").
+const PALAVRAS_SEM_PESO = new Set([
+  'com', 'sem', 'para', 'tipo', 'pct', 'und', 'unid', 'unidade', 'unidades', 'pacote', 'caixa', 'lata',
+  'litro', 'litros', 'grama', 'gramas', 'kilo', 'quilo', 'kgs', 'lts',
+]);
+export const palavrasDoProduto = (nome) =>
+  normalizarTexto(nome)
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length >= 3 && !/^\d/.test(p) && !PALAVRAS_SEM_PESO.has(p))
+    .map((p) => (p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p));
+
+// O código escaneado "bate" com o item da lista? Sim se alguma palavra do nome
+// do item aparece no nome do produto lido ("Leite" × "Leite Integral Italac
+// 1 L"). Sem palavras para comparar (item sem nome), conta como bate.
+export const codigoBateComItem = (nomeItem, nomeProduto) => {
+  const doItem = palavrasDoProduto(nomeItem);
+  const doProduto = new Set(palavrasDoProduto(nomeProduto));
+  if (doItem.length === 0 || doProduto.size === 0) return true;
+  return doItem.some((p) => doProduto.has(p));
+};
+
+// Nome bom para a base compartilhada: mais de uma palavra que diga o produto
+// ("Leite Italac", não só "Leite").
+export const nomeCompleto = (nome) => palavrasDoProduto(nome).length >= 2;
+
+// O que vai para a base compartilhada quando um código é vinculado: o nome
+// mais completo que o app conhece — o do item, se completo; senão o que veio
+// da busca (Open Food Facts…), se completo; senão nada. O apelido curto da
+// pessoa ("Leite") fica só no catálogo pessoal dela. null = não compartilhar.
+export const produtoParaBaseCompartilhada = (item, produtoDaBusca = null) => {
+  if (!codigoBarrasValido(item?.codigoBarras)) return null;
+  if (nomeCompleto(item.nome)) return produtoParaCatalogo(item);
+  if (produtoDaBusca && nomeCompleto(produtoDaBusca.nome)) {
+    return produtoParaCatalogo({ ...produtoDaBusca, codigoBarras: item.codigoBarras });
+  }
+  return null;
+};
+
+// Nome e tamanho do item depois de vincular: com `usarNomeDaBusca`, o nome do
+// produto lido (e o tamanho dele, se o item ainda não tinha); senão, ficam.
+export const camposAoVincular = ({ nome = '', tamanho = '' } = {}, produto = null, usarNomeDaBusca = false) => {
+  if (!usarNomeDaBusca || !produto?.nome) return { nome, tamanho };
+  return { nome: produto.nome, tamanho: (tamanho || '').trim() ? tamanho : produto.tamanho || '' };
+};
+
 // Procura o código nas fontes, na ordem dada (cada uma: async (codigo) →
 // produto | null). Fonte que falha (sem internet…) conta como "não achou".
 // → { produto, origem } | null.

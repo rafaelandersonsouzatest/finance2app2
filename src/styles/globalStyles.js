@@ -1868,6 +1868,101 @@ export const globalStyles = StyleSheet.create({
   },
 
   // ── 16. Mercado (lista de compras) ──────────────────────────────────
+  // 1.25.4 — escanear dentro do item: ícone ao lado do nome (cinza sem código,
+  // verde com selo ✓ quando vinculado)
+  botaoCodigoItem: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: 10
+  },
+  botaoCodigoItemVinculado: {
+    backgroundColor: colors.success + '1F',
+    borderColor: colors.success
+  },
+  seloCodigoVinculado: {
+    backgroundColor: colors.success,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.cardBackground
+  },
+  // Resposta do código lido: caixa (bateu / outro produto / novo na base)
+  codigoLidoCaixa: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14
+  },
+  codigoLidoCaixaBateu: {
+    borderColor: colors.success,
+    backgroundColor: colors.success + '1A'
+  },
+  codigoLidoCaixaNaoBate: {
+    borderColor: colors.pending,
+    backgroundColor: colors.pending + '1A'
+  },
+  codigoLidoCaixaNovo: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary + '1A'
+  },
+  codigoLidoTitulo: {
+    fontSize: 15,
+    fontWeight: '700'
+  },
+  codigoLidoTituloBateu: {
+    color: colors.success
+  },
+  codigoLidoTituloNaoBate: {
+    color: colors.pending
+  },
+  codigoLidoTituloNovo: {
+    color: colors.primary
+  },
+  codigoLidoTexto: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    lineHeight: 21
+  },
+  codigoLidoDestaque: {
+    color: colors.textPrimary,
+    fontWeight: '700'
+  },
+  // O produto que o código trouxe (nome + tamanho · seção)
+  produtoLidoCaixa: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14
+  },
+  produtoLidoNome: {
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '600'
+  },
+  produtoLidoDetalhe: {
+    color: colors.textSecondary,
+    fontSize: 13
+  },
+  // Botões de largura inteira: contorno (segunda opção) e só texto (cancelar)
+  botaoSecundarioLargo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 8,
+    paddingVertical: 12,
+    marginTop: 10
+  },
+  botaoSecundarioLargoTexto: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '600'
+  },
+  botaoTextoLargo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginTop: 4
+  },
   // "Produto errado? Nos avise!" — produto que veio do catálogo compartilhado
   mercadoAvisarProduto: {
     color: colors.primary,
